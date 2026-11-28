@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+**28 November.** Verified 36 synthetic route measurements on merged main. The [baseline table](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) covers all nine routes on four profiles.
+
 **28 November 2026.** `FREE-FRONTEND-DOCKER-LOCAL-01` merged via [#134](https://github.com/Rofikali/imgengine/pull/134), attempt 1 of 5. [PR CI](https://github.com/Rofikali/imgengine/actions/runs/45999263946) passed at `bbb3160`. [Main CI](https://github.com/Rofikali/imgengine/actions/runs/46001804676) passed at `69aad3a`. Local four-profile verification awaits the pinned browser image. Earlier local-only entries below describe pre-merge work.
 
 | `FREE-FRONTEND-DOCKER-LOCAL-01` | **COMPLETED — local branch / not integrated** | At `99ca654`, PR #133/main CI are successful. A lightweight Ubuntu 24.04 Free-only frontend service preserves P7 and keeps browser verification pinned-image-only. Its local units/typecheck/audit/static verifier passed; local browser evidence is NOT RUN because the pinned image pull stalled. `verify:free-publication-ready` passed as a compiled-candidate check only; detached F5 freeze/approval/hosting/provenance fields remain null and release remains blocked. | Owner/reviewer disposition before push or integration PR; retry only the matching browser image after registry recovery. |

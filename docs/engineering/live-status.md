@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+28 November, F6-00 evidence collection completed locally. Reconciled 36 unique route/profile pairs from browser job 140515170351 with the nine-route inventory. See the [measurements](../IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md).
+
 **28 November 2026.** Reconciled #134 against GitHub. PR commit `bbb3160` and merge `69aad3a` passed runs 45999263946 and 46001804676 respectively. Docker Desktop reported `linux`. The local image cache lacked `mcr.microsoft.com/playwright:v1.58.2-noble`. Local matrix verification remains open.
 
 ## Active work entry: FREE-FRONTEND-DOCKER-PROPOSAL-01

@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+When extracting `F6_STATIC_BASELINE` records, verify one record per route and profile before summarizing timings. The [28 November baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) includes 36 pairs.
+
 For the Free environment merged in #134, reuse the named dependency volume and check the browser image against the Playwright tag in the checked-out CI workflow. Record local browser execution separately from the GitHub run.
 
 **Free frontend local-first recipe:** The local branch provides `free-frontend`, a one-service Ubuntu 24.04 Node/Corepack/pnpm environment. Run it with `--no-deps`; do not start Rust/C/database services or install browsers/toolchains on Windows. Run the browser matrix only in `mcr.microsoft.com/playwright:v1.58.2-noble`. `verify:free-publication-ready` validates a static candidate, not external release approval. Exact commands and acceptance boundaries are in the [proposal](docs/engineering/FREE_FRONTEND_LOCAL_DOCKER_PROPOSAL.md).

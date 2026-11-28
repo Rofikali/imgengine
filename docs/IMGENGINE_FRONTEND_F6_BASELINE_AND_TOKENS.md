@@ -1,5 +1,21 @@
 # F6-00 / F6-01A — source baseline and first design tokens
 
+## Measured static routes on merged main
+
+The browser job at `69aad3afb53d427952c93d7dc2b65fa6f5a330d3` logged one navigation per route and profile. Times below are milliseconds from navigation start through the end of DOMContentLoaded on the CI static server, rounded to one decimal. All 36 documents fit the reported viewport width. These single observations support comparisons under the same test conditions. [Browser job 140515170351](https://github.com/Rofikali/imgengine/actions/runs/46001804676/job/140515170351)
+
+| Route | Desktop Chromium | Mobile Chromium | Firefox | WebKit |
+| --- | ---: | ---: | ---: | ---: |
+| `/` | 68.8 | 67.8 | 142.0 | 99.0 |
+| `/resize-image` | 64.3 | 65.9 | 145.0 | 93.0 |
+| `/crop-image` | 65.6 | 66.1 | 155.0 | 97.0 |
+| `/compress-image` | 56.6 | 61.5 | 175.0 | 103.0 |
+| `/rotate-image` | 59.2 | 65.7 | 136.0 | 103.0 |
+| `/convert-image` | 56.5 | 59.8 | 250.0 | 94.0 |
+| `/privacy` | 56.3 | 65.9 | 168.0 | 107.0 |
+| `/terms` | 54.2 | 59.9 | 226.0 | 103.0 |
+| `/support` | 55.2 | 58.6 | 251.0 | 109.0 |
+
 **Current checkpoint — 27 November 2026 (supersedes dated status below):** #130 merged as `92703496208572f1ff07ec1cedb065bcf9b5b8af`; exact PR head `a5908eca8a8d14806a8754791a3cd77ea42dfefa` passed 12/12 in [CI 45974115518](https://github.com/Rofikali/imgengine/actions/runs/45974115518). Head-to-merge comparison has no changed files; [main CI 45976692568](https://github.com/Rofikali/imgengine/actions/runs/45976692568) was still running at inspection. Isolated Free-only execution remains unproven by an eligible later PR. #128/#129 already merged; do not reopen them. F5 live retrieval failed again; no live TLS/headers, artifact provenance, account costs or release approval verified. F6-00 bundle evidence is partial; shell migration remains gated. The owner's approved Products disclosure / shared Free-Pro-Studio UI requirement is staged as F6-02B and UI-PLATFORM-01, not a paid feature. Preserve the five Free tools and scope; no new PR until a coherent eligible integration batch. Domain, finance and monetization remain deferred.
 
 ### F6-00 verified source-build evidence (partial)

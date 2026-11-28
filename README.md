@@ -1,5 +1,7 @@
 # imgengine
 
+[Free frontend route timings](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) cover nine static routes across four browser profiles in CI.
+
 The Free frontend Docker environment landed in [PR #134](https://github.com/Rofikali/imgengine/pull/134). From the repository root, run `docker compose -f infra/docker-compose.free-frontend-dev.yml run --rm --no-deps free-frontend pnpm --version` to check the project’s pinned package manager.
 
 **Free local-first Docker environment (27 November 2026):** The local branch implements one Ubuntu 24.04 frontend service for browser-local Free work, retaining P7 for integrated work and the pinned Playwright image for browser verification. It starts no backend and exposes no port. Local frontend checks passed; the browser image remains unavailable. A compiled-candidate check is not public-release authority. [Review the command, evidence and acceptance contract](docs/engineering/FREE_FRONTEND_LOCAL_DOCKER_PROPOSAL.md).

@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+Use the [merged-main route baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) for F6-00 comparisons at `69aad3a`.
+
 PR #134 merged on `main` at `69aad3a`. Use the dedicated Free Compose service for browser-local frontend work. See [current verification](next.md).
 
 **FREE-FRONTEND-DOCKER-LOCAL-01 — COMPLETED / NOT INTEGRATED (27 November 2026):** At current `main` `99ca654`, PR #133 and its main-push CI are complete. The local branch implements a one-service Ubuntu 24.04 Free frontend environment; it preserves P7 and uses the CI-pinned Playwright image separately for browser checks. Local units/typecheck/audit/static output passed; the local browser image remains unavailable. The compiled-candidate checker is not release authorization; F5 owner/legal/hosting/provenance gates remain blocked. No backend startup, push, deployment, release, spend, or provider action occurred. See [proposal](docs/engineering/FREE_FRONTEND_LOCAL_DOCKER_PROPOSAL.md).
