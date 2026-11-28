@@ -1,6 +1,10 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+**28 November 2026.** Reconciled #134 against GitHub. PR commit `bbb3160` and merge `69aad3a` passed runs 45999263946 and 46001804676 respectively. Docker Desktop reported `linux`. The local image cache lacked `mcr.microsoft.com/playwright:v1.58.2-noble`. Local matrix verification remains open.
+
 ## Active work entry: FREE-FRONTEND-DOCKER-PROPOSAL-01
+
+The 28 November retry completed one layer before cancellation. The pinned image was still absent at the final image inspection. Local browser, accessibility, privacy and no-upload verification is **NOT RUN**. GitHub reported 12 successful jobs for merge commit `69aad3a`.
 
 | Field | Actual recorded information |
 | --- | --- |
