@@ -2,6 +2,8 @@
 
 **Browser-cache recovery recipe (28 November):** the exact image digest `sha256:6446946a...` is cached locally. Verify its four engine directories and provide the approved Node 24 runtime before invoking pnpm. If the serial matrix has order-sensitive timeouts but a focused test passes, record **FAIL / environment diagnosis** and preserve both artifacts; do not raise timeouts, skip cases, or call the CI pass a local pass.
 
+**Live reconciliation recipe (28 November):** use an approved Ubuntu frontend container with `--no-deps` for read-only endpoint checks. Record redirects, all route status/title pairs, 404 behavior and response headers separately from account/artifact proof. A reachable `workers.dev` URL does not prove Cloudflare product mode, deployed Git SHA, analytics/billing settings, no-upload behavior or release authorization.
+
 When extracting `F6_STATIC_BASELINE` records, verify one record per route and profile before summarizing timings. The [28 November baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) includes 36 pairs.
 
 For the Free environment merged in #134, reuse the named dependency volume and check the browser image against the Playwright tag in the checked-out CI workflow. Record local browser execution separately from the GitHub run.

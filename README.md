@@ -2,6 +2,8 @@
 
 **28 November local browser evidence:** the CI-pinned Playwright image is now cached and its Ubuntu/Node/pnpm checks passed. A frozen reinstall plus static verifier passed, but the full local desktop-Chromium sequence has order-sensitive five-second image-selection timeouts; isolated affected tests pass. This is recorded as local **FAIL**, not a release or source-quality claim; do not change tests to conceal it.
 
+**28 November live checkpoint:** the owner-reported Workers URL is reachable and returns the nine intended routes, real 404 and restrictive static headers. Exact deployed source/artifact, provider account settings and release approval remain unverified; see [the live evidence record](docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md). The next UI implementation waits on repair of the local serial browser failure.
+
 [Free frontend route timings](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) cover nine static routes across four browser profiles in CI.
 
 The Free frontend Docker environment landed in [PR #134](https://github.com/Rofikali/imgengine/pull/134). From the repository root, run `docker compose -f infra/docker-compose.free-frontend-dev.yml run --rm --no-deps free-frontend pnpm --version` to check the project’s pinned package manager.
