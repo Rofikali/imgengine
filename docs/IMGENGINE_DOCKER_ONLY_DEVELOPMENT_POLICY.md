@@ -1,5 +1,7 @@
 # IMGENGINE — Docker-only development and new-session bootstrap
 
+**Free local browser recovery, 28 November 2026.** The cached `mcr.microsoft.com/playwright:v1.58.2-noble` digest `sha256:6446946a...` is the only approved browser runtime for this checkout. Reuse the named frontend dependency/Corepack volumes and a verified Node 24 runtime. If a serial local matrix fails but focused tests pass, retain failure artifacts and report the distinction; never compensate by using Windows tooling, changing deadlines, disabling tests, or treating a remote CI result as a local PASS.
+
 This standing local-development policy applies to every agent and engineer across milestones, worktrees and handoffs. Windows 11 provides the editor, Git and Docker Desktop orchestration. Ubuntu 24.04 containers provide the project runtime.
 
 At session start, run `docker info --format '{{.OSType}}'` and require `linux`. Select the service from the checked-out Compose configuration or the image from the relevant CI job. For browser verification use the image pinned by that revision's browser workflow. Have Docker acquire the image. Inside the selected container, check `/etc/os-release` for `ID=ubuntu` and `VERSION_ID="24.04"` before installing dependencies or running the project. If acquisition or runtime verification fails, record the failed step in the task board. Keep recovery within Docker as described in section B.

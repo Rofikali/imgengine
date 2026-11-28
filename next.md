@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+**28 November 2026 — local browser investigation:** `FREE-FRONTEND-DOCKER-LOCAL-01` remains merged at `69aad3a` (main CI passed). The exact pinned browser image, Ubuntu 24.04.5, Node v24.22.3 and pnpm 10.34.9 are verified; frozen install and 49-file static verification passed. The local serial desktop-Chromium sequence is **FAIL** with order-sensitive five-second image-selection timeouts, although the affected EXIF and Canvas cases pass in isolation. Preserve source/tests; diagnose Docker Desktop execution. No local browser PASS, release, push or new PR is authorized.
+
 **28 November.** Verified 36 synthetic route measurements on merged main. The [baseline table](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) covers all nine routes on four profiles.
 
 **28 November 2026.** `FREE-FRONTEND-DOCKER-LOCAL-01` merged via [#134](https://github.com/Rofikali/imgengine/pull/134), attempt 1 of 5. [PR CI](https://github.com/Rofikali/imgengine/actions/runs/45999263946) passed at `bbb3160`. [Main CI](https://github.com/Rofikali/imgengine/actions/runs/46001804676) passed at `69aad3a`. Local four-profile verification awaits the pinned browser image. Earlier local-only entries below describe pre-merge work.

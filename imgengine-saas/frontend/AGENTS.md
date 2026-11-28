@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE SaaS Frontend Engineering Constitution
 
+**28 November browser-cache checkpoint:** The exact CI image is cached and verified. Frozen install and Free static verification pass inside it; the serial desktop-Chromium suite has order-sensitive source-selection timeouts, while affected tests pass alone. Treat this as local **FAIL / Docker Desktop diagnosis**; do not alter product code, test deadlines, or no-upload assertions to make the matrix appear green.
+
 The `free-frontend` Compose service is available on main through #134. The [task board](../../next.md) tracks the outstanding local Playwright verification.
 
 **Free frontend local-first Docker — COMPLETED locally / not integrated (27 November 2026):** The local branch adds a one-service Ubuntu 24.04 environment for isolated Free checks; P7 remains available for integration. Do not start `rust-api`, compile native code, or use a Windows toolchain. Browser/a11y/privacy/no-upload evidence requires the separate CI-pinned Playwright image; absent image acquisition means **NOT RUN**. `verify:free-publication-ready` validates compiled candidate properties and does not authorize release. [Commands and evidence boundary](../../docs/engineering/FREE_FRONTEND_LOCAL_DOCKER_PROPOSAL.md).

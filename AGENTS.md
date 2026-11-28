@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+**Local browser checkpoint (28 November 2026):** Docker Desktop Linux, Ubuntu 24.04.5, Node v24.22.3, pnpm 10.34.9 and the exact CI-pinned Playwright digest `sha256:6446946a...` are verified. Frozen install and a 49-file static verifier passed in that image. The complete desktop-Chromium matrix is **FAIL / not release evidence**: order-sensitive five-second source-selection timeouts occur after earlier tests, while the same EXIF and Canvas cases pass in isolation. Do not weaken tests or infer a product regression; retain the merged-main CI pass at `69aad3a` and diagnose the local Docker Desktop execution separately.
+
 Use the [merged-main route baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) for F6-00 comparisons at `69aad3a`.
 
 PR #134 merged on `main` at `69aad3a`. Use the dedicated Free Compose service for browser-local frontend work. See [current verification](next.md).

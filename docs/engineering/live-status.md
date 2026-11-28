@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+**28 November 2026, browser-cache recovery.** Docker acquired the exact pinned image (`sha256:6446946a...`); Ubuntu 24.04.5, Node v24.22.3, pnpm 10.34.9 and all four required browser engine directories were verified. Frozen install and Free static verification (49 files, tree `148f0322...`) passed inside that browser container. The complete desktop-Chromium matrix is **FAIL**: sequential execution produces order-sensitive five-second image-selection timeouts. Focused EXIF and synchronous-Canvas cases passed alone (718 ms and 1.6 s). No source/test change was made; this is a Docker Desktop local execution diagnosis, not a product defect or release claim. Four-profile local verification remains incomplete.
+
 28 November, F6-00 evidence collection completed locally. Reconciled 36 unique route/profile pairs from browser job 140515170351 with the nine-route inventory. See the [measurements](../IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md).
 
 **28 November 2026.** Reconciled #134 against GitHub. PR commit `bbb3160` and merge `69aad3a` passed runs 45999263946 and 46001804676 respectively. Docker Desktop reported `linux`. The local image cache lacked `mcr.microsoft.com/playwright:v1.58.2-noble`. Local matrix verification remains open.
