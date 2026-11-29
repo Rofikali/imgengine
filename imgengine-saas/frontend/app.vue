@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import './assets/css/tokens.css'
-import FreeSiteFooter from './free-static/FreeSiteFooter.vue'
-import FreeSiteHeader from './free-static/FreeSiteHeader.vue'
+import FreeSiteFooter from './free-static/site/FreeSiteFooter.vue'
+import FreeSiteHeader from './free-static/site/FreeSiteHeader.vue'
 const showFreeNotices = useRuntimeConfig().public.imgengineFreeStatic === true
 </script>
 

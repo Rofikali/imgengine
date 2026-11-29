@@ -30,12 +30,12 @@ useHead({ title: 'Rotate an image locally — IMGENGINE' })
     <p class="status" role="status">{{ message }}</p><p v-if="error" class="error" role="alert">{{ error }}</p>
     <div v-if="source" class="result"><img :src="source.url" alt="Local source image"></div>
     <section v-if="result" class="result" aria-label="Rotated image"><img :src="result" alt="Rotated PNG preview"><a class="primary" :href="result" download="imgengine-rotated.png">Download PNG</a></section>
-    <p><NuxtLink to="/resize-image">Resize locally</NuxtLink> · <NuxtLink to="/crop-image">Crop locally</NuxtLink> · <NuxtLink to="/compress-image">Compress locally</NuxtLink> · <NuxtLink to="/convert-image">Convert locally</NuxtLink> · <NuxtLink to="/">All Free tools</NuxtLink></p>
+    <FreeToolLinks current-path="/rotate-image" />
   </section></main>
 </template>
 
 <style scoped>
 .local-rotate > .help { margin-top: 1rem; } input[type=file] { max-width: 100%; }
 .rotation-options { display: flex; flex-wrap: wrap; gap: .5rem; } .rotation-options [aria-pressed=true] { outline: 3px solid #b7d0ff; outline-offset: 2px; }
-button:focus-visible, input:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; } a:not(.primary) { color: #b7d0ff; }
+button:focus-visible, input:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
 </style>

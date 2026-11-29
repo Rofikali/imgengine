@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { products } from './products'
-import { tools } from './tools'
+import { products } from '../config/products'
+import { tools } from '../config/tools'
 </script>
 
 <template>
@@ -8,7 +8,7 @@ import { tools } from './tools'
     <div class="footer-content">
       <section aria-labelledby="footer-tools"><h2 id="footer-tools">Free tools</h2><nav aria-label="Free tools in footer"><NuxtLink v-for="tool in tools" :key="tool.path" :to="tool.path">{{ tool.name }}</NuxtLink></nav></section>
       <section aria-labelledby="footer-products"><h2 id="footer-products">IMGENGINE products</h2><p v-for="product in products" :key="product.name"><NuxtLink v-if="product.path" :to="product.path">{{ product.name }} — {{ product.status }}</NuxtLink><span v-else>{{ product.name }} — {{ product.status }}</span></p></section>
-      <section aria-labelledby="footer-support"><h2 id="footer-support">Support and legal</h2><nav aria-label="Support, privacy and legal"><NuxtLink to="/support">Support</NuxtLink><NuxtLink to="/privacy">Privacy</NuxtLink><NuxtLink to="/terms">Terms</NuxtLink><a href="/_nuxt/third-party-licenses.txt">Licenses</a></nav></section>
+      <section aria-labelledby="footer-support"><h2 id="footer-support">About, support and legal</h2><nav aria-label="About, support, privacy and legal"><NuxtLink to="/about">About</NuxtLink><NuxtLink to="/contact">Contact</NuxtLink><NuxtLink to="/support">Support</NuxtLink><NuxtLink to="/privacy">Privacy</NuxtLink><NuxtLink to="/terms">Terms</NuxtLink><a href="/_nuxt/third-party-licenses.txt">Licenses</a></nav></section>
     </div>
     <p>IMGENGINE Free · browser-local tools</p>
   </footer>

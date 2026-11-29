@@ -10,7 +10,7 @@ const freeTools = [
 ] as const
 
 
-const freeRoutes = ['/', ...freeTools.map(item => item[1]), '/privacy', '/terms', '/support'] as const
+const freeRoutes = ['/', ...freeTools.map(item => item[1]), '/about', '/contact', '/privacy', '/terms', '/support'] as const
 
 // Independent URLs are independent tests: each route receives its own 30 s
 // navigation budget instead of competing for one 30 s aggregate loop budget.
@@ -149,21 +149,23 @@ for (const route of privacyRoutes) {
 
 
 for (const [route, heading] of [
+  ['/about', 'About IMGENGINE Free'],
+  ['/contact', 'Contact IMGENGINE Free'],
   ['/privacy', 'Privacy notice'],
   ['/terms', 'Terms of use'],
   ['/support', 'Support and contact'],
 ] as const) {
-  test(`Free legal notice ${route} shows the operator contact`, async ({ page, request }) => {
+  test(`Free information page ${route} is available without a server flow`, async ({ page, request }) => {
     const response = await request.get(route, { maxRedirects: 0 })
     expect(response.status(), route).toBe(200)
     await page.goto(route, { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'alirofikr@gmail.com' })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Support, privacy and legal' })).toBeVisible()
+    if (route !== '/about') await expect(page.getByRole('link', { name: 'alirofikr@gmail.com' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'About, support, privacy and legal' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Create printable photo layouts.' })).toHaveCount(0)
     await expect(page.getByText('Server print layouts (uploads on Render)')).toHaveCount(0)
-    const links = page.getByRole('navigation', { name: 'Support, privacy and legal' })
-    for (const [name, href] of [['Privacy', '/privacy'], ['Terms', '/terms'], ['Support', '/support']] as const) {
+    const links = page.getByRole('navigation', { name: 'About, support, privacy and legal' })
+    for (const [name, href] of [['About', '/about'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Support', '/support']] as const) {
       await expect(links.getByRole('link', { name })).toHaveAttribute('href', href)
     }
   })
@@ -172,8 +174,8 @@ for (const [route, heading] of [
 for (const [, route] of freeTools) {
   test(`Free tool ${route} links to legal notices without uploading`, async ({ page }) => {
     await page.goto(route, { waitUntil: 'domcontentloaded' })
-    const nav = page.getByRole('navigation', { name: 'Support, privacy and legal' })
-    await expect(nav.getByRole('link')).toHaveCount(4)
+    const nav = page.getByRole('navigation', { name: 'About, support, privacy and legal' })
+    await expect(nav.getByRole('link')).toHaveCount(6)
     await expect(nav.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
     await expect(nav.getByRole('link', { name: 'Licenses' })).toHaveAttribute('href', '/_nuxt/third-party-licenses.txt')
     await expect(page.getByRole('navigation', { name: 'Free tools in footer' }).getByRole('link')).toHaveCount(5)

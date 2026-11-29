@@ -42,7 +42,7 @@ useHead({ title: 'Resize an image locally — IMGENGINE' })
         <img :src="result" alt="Resized PNG preview">
         <a class="primary" :href="result" download="imgengine-resized.png">Download PNG</a>
       </section>
-      <p><NuxtLink to="/crop-image">Crop locally</NuxtLink> · <NuxtLink to="/rotate-image">Rotate locally</NuxtLink> · <NuxtLink to="/compress-image">Compress locally</NuxtLink> · <NuxtLink to="/convert-image">Convert locally</NuxtLink> · <NuxtLink to="/">All Free tools</NuxtLink></p>
+    <FreeToolLinks current-path="/resize-image" />
     </section>
   </main>
 </template>
@@ -50,6 +50,5 @@ useHead({ title: 'Resize an image locally — IMGENGINE' })
 <style scoped>
 .local-resize > .help { margin-top: 1rem; }
 input[type=file] { max-width: 100%; }
-a:not(.primary) { color: #b7d0ff; }
 input:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
 </style>

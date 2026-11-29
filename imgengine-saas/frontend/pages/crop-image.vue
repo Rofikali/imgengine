@@ -75,7 +75,7 @@ useHead({ title: 'Crop an image locally — IMGENGINE' })
     </form>
     <p class="status" role="status">{{ message }}</p><p v-if="error" class="error" role="alert">{{ error }}</p>
     <section v-if="result" class="result" aria-label="Cropped image"><img :src="result" alt="Cropped PNG preview"><a class="primary" :href="result" download="imgengine-cropped.png">Download PNG</a></section>
-    <p><NuxtLink to="/resize-image">Resize locally</NuxtLink> · <NuxtLink to="/rotate-image">Rotate locally</NuxtLink> · <NuxtLink to="/compress-image">Compress locally</NuxtLink> · <NuxtLink to="/convert-image">Convert locally</NuxtLink> · <NuxtLink to="/">All Free tools</NuxtLink></p>
+    <FreeToolLinks current-path="/crop-image" />
   </section></main>
 </template>
 <style scoped>
@@ -84,5 +84,5 @@ useHead({ title: 'Crop an image locally — IMGENGINE' })
 .crop-stage img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .selection-box { position: absolute; box-sizing: border-box; border: 2px solid white; outline: 1px solid black; box-shadow: 0 0 0 100vmax #0008; pointer-events: none; }
 .crop-stage:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
-input[type=file] { max-width: 100%; } a:not(.primary) { color: #b7d0ff; }
+input[type=file] { max-width: 100%; }
 </style>

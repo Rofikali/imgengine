@@ -16,6 +16,8 @@
 
 **F6-02D local checkpoint (29 November 2026):** The Free landing page now adds concise, truthful browser-local guidance without a new route, package, request, account flow or product claim. It passed 115 units, typecheck, zero-advisory audit, a 49-file static verifier and 220 pinned four-browser cases from the Linux-volume runner. It is local only.
 
+**F6 modular batch (29 November 2026):** F6-02E and F6-03A are being implemented as one local-only batch: static About/Contact routes plus `config`/`site`/`pages` ownership folders and the five-consumer `FreeToolLinks` component. The owner directed that final dependency, browser and aggregate verification wait until the eligible batch is complete. Treat this batch as **UNVERIFIED**; no release, push, PR, merge or deployment is authorized.
+
 Use the [merged-main route baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) for F6-00 comparisons at `69aad3a`.
 
 PR #134 merged on `main` at `69aad3a`. Use the dedicated Free Compose service for browser-local frontend work. See [current verification](next.md).

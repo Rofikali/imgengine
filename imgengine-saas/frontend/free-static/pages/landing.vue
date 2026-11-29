@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tools } from './tools'
+import { tools } from '../config/tools'
 
 useSeoMeta({
   title: 'Private image tools — IMGENGINE Free',

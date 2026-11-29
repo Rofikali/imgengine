@@ -15,6 +15,10 @@ app.vue
 
 `tools.ts` is the source of active five-tool paths. `products.ts` is the source of product availability: only Free is actionable; Pro and Studio are planned text. Tool processing, file lifecycle, validation, Worker execution, no-upload controls, notices and release artifacts remain owned by their existing modules.
 
+The Free static implementation is physically organized by responsibility: `free-static/config/` owns immutable navigation data, `free-static/site/` owns shell presentation, and `free-static/pages/` owns route content. Imports are explicit at those boundaries; this avoids duplicate lists and framework-discovery coupling while keeping the structure small enough for a single Free application.
+
+`components/free/FreeToolLinks.vue` is the first shared editor-adjacent component because it has five compatible consumers. It receives only the current route, derives alternatives from `config/tools.ts`, and owns no image state, file URL, Worker, validation, upload or download logic.
+
 ## LLD and design rules
 
 - A shell component may render current navigation/configuration; it must not process an image, manage entitlement or fetch a remote product catalogue.
@@ -42,4 +46,4 @@ Every shell change requires static route/404/CSP verification, keyboard/mobile/r
 
 ## F6-02D landing-page boundary
 
-The landing page remains the sole consumer of its privacy-orientation panel, so its semantic markup and native CSS stay co-located in `landing.vue`. The panel makes only already-supported statements: browser-local processing, no account requirement and user-initiated download. L1-L3 review covers readable semantics and reflow; L4-L5 preserve five-card navigation and static/privacy contracts; L6-L7 reject a premature component abstraction. CISSP confirms no new data flow, CCIE confirms no new origin, Linux/SRE retains the reproducible browser runner, and CA/MBA/management confirms no commercial or provider commitment. Rollback is a one-file template/CSS revert.
+The landing page remains the sole consumer of its privacy-orientation panel, so its semantic markup and native CSS stay co-located in `pages/landing.vue`. The panel makes only already-supported statements: browser-local processing, no account requirement and user-initiated download. L1-L3 review covers readable semantics and reflow; L4-L5 preserve five-card navigation and static/privacy contracts; L6-L7 reject a premature component abstraction. CISSP confirms no new data flow, CCIE confirms no new origin, Linux/SRE retains the reproducible browser runner, and CA/MBA/management confirms no commercial or provider commitment. Rollback is a one-file template/CSS revert.

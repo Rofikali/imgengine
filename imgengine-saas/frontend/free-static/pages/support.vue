@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import FreeNoticeContact from './FreeNoticeContact.vue'
+import FreeNoticeContact from '../site/FreeNoticeContact.vue'
 
 useSeoMeta({
   title: 'Support — IMGENGINE Free',

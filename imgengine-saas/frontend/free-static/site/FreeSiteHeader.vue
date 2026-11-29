@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { tools } from './tools'
-import { products } from './products'
+import { tools } from '../config/tools'
+import { products } from '../config/products'
 
 function closeMenu(event: KeyboardEvent) {
   const menu = event.currentTarget as HTMLDetailsElement

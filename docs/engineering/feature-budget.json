@@ -55,6 +55,18 @@
       "note": "First bounded landing-page refinement passed full local four-browser verification; no PR attempt has been opened."
     },
     {
+      "id": "F6-02E",
+      "prs": [],
+      "status": "IN_PROGRESS",
+      "note": "Static About/Contact route and allowlist work is locally implemented but owner-directed consolidated verification is deferred."
+    },
+    {
+      "id": "F6-03A",
+      "prs": [],
+      "status": "IN_PROGRESS",
+      "note": "Five-consumer Free editor navigation extraction is locally implemented but owner-directed consolidated verification is deferred."
+    },
+    {
       "id": "F6-00",
       "prs": [
         128,
