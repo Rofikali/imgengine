@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+F6-03B IN_PROGRESS. Extract shared editor status and error markup in `components/free/FreeEditorFeedback.vue` and the five image tool pages. PR #135 merged the earlier navigation change at `bc6a169`. All 12 main checks passed there. Local batch verification is deferred.
+
 F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
 
 **29 November 2026 — owner remote-write boundary:** Commit future work locally only; do not push, open/update PRs, merge, deploy, tag, mutate provider accounts or spend without a fresh explicit owner instruction. The existing pushed F6-02B review branch may be inspected only.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
 import { computed, ref } from 'vue'
 import { useLocalResize } from '~/composables/useLocalResize'
 import { RIGHT_ANGLE_ROTATIONS, rotatedSize, type RightAngleRotation } from '~/utils/local-rotate'
@@ -27,7 +28,7 @@ useHead({ title: 'Rotate an image locally — IMGENGINE' })
       </fieldset>
       <div class="selection-actions"><button v-if="source" type="submit" class="primary" :disabled="busy">Rotate locally</button><button v-if="busy" type="button" class="secondary" @click="cancel">Cancel</button><button v-if="source || busy || error" type="button" class="secondary" @click="remove">Remove image</button></div>
     </form>
-    <p class="status" role="status">{{ message }}</p><p v-if="error" class="error" role="alert">{{ error }}</p>
+    <FreeEditorFeedback :message="message" :error="error" />
     <div v-if="source" class="result"><img :src="source.url" alt="Local source image"></div>
     <section v-if="result" class="result" aria-label="Rotated image"><img :src="result" alt="Rotated PNG preview"><a class="primary" :href="result" download="imgengine-rotated.png">Download PNG</a></section>
     <FreeToolLinks current-path="/rotate-image" />

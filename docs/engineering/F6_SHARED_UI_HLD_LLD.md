@@ -1,5 +1,7 @@
 # F6 shared UI HLD/LLD — incremental Free-first boundary
 
+`FreeEditorFeedback` renders the two strings supplied by each editor. The persistent status paragraph announces progress and the alert appears on error. Validation near individual inputs stays in the owning form.
+
 Status: **F6-02C local implementation checkpoint, 29 November 2026.** This record governs incremental shared UI extraction. It does not create a package, Nuxt Layer, paid product, backend, route, entitlement or deployment.
 
 ## HLD

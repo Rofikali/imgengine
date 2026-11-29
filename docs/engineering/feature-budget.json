@@ -38,9 +38,9 @@
     },
     {
       "id": "F6-02B",
-      "prs": [],
-      "status": "READY_FOR_REVIEW",
-      "note": "First bounded shared product-navigation implementation is locally verified; no PR attempt has been opened."
+      "prs": [135],
+      "status": "MERGED",
+      "note": "Navigation merged via #135 at bc6a169 with 12 successful main checks."
     },
     {
       "id": "F6-02C",
@@ -65,6 +65,12 @@
       "prs": [],
       "status": "IN_PROGRESS",
       "note": "Five-consumer Free editor navigation extraction is locally implemented but owner-directed consolidated verification is deferred."
+    },
+    {
+      "id": "F6-03B",
+      "prs": [],
+      "status": "IN_PROGRESS",
+      "note": "Shared editor feedback implemented locally. Consolidated verification pending."
     },
     {
       "id": "F6-00",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
 import { ref } from 'vue'
 import { useLocalResize } from '~/composables/useLocalResize'
 const { source, result, width, height, locked, busy, error, message, dimensionsError, select, change, toggleLock, resize, cancel, reset } = useLocalResize()
@@ -32,8 +33,7 @@ useHead({ title: 'Resize an image locally — IMGENGINE' })
           <button v-if="source || busy || error" class="secondary" type="button" @click="remove">Remove image</button>
         </div>
       </form>
-      <p class="status" role="status">{{ message }}</p>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <FreeEditorFeedback :message="message" :error="error" />
       <div v-if="source" class="result">
         <p class="help">Source: {{ source.width }} × {{ source.height }} pixels.</p>
         <img :src="source.url" alt="Local source image">

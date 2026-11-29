@@ -1,5 +1,7 @@
 # imgengine
 
+The five Free image editors share status and error presentation. This local change awaits the consolidated F6 checks.
+
 F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
 
 **29 November owner boundary:** future work is committed locally only. Do not push, open/update a PR, merge or deploy without a new explicit instruction.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useLocalResize } from '~/composables/useLocalResize'
 import { initialCrop, moveCrop, parsePixelCrop, type PixelCrop } from '~/utils/local-crop'
@@ -73,7 +74,7 @@ useHead({ title: 'Crop an image locally — IMGENGINE' })
       <p v-if="source" id="crop-controls" class="help">Drag to move. Arrow keys move one pixel; Shift + arrow moves ten. Use the fields to resize. Selected: {{ selection ? `${selection.width} × ${selection.height} at ${selection.x}, ${selection.y}` : 'invalid' }}.</p>
       <div class="selection-actions"><button v-if="source" type="submit" class="primary" :disabled="busy || !!invalid">Crop locally</button><button v-if="busy" type="button" class="secondary" @click="cancel">Cancel</button><button v-if="source || busy || error" type="button" class="secondary" @click="remove">Remove image</button></div>
     </form>
-    <p class="status" role="status">{{ message }}</p><p v-if="error" class="error" role="alert">{{ error }}</p>
+    <FreeEditorFeedback :message="message" :error="error" />
     <section v-if="result" class="result" aria-label="Cropped image"><img :src="result" alt="Cropped PNG preview"><a class="primary" :href="result" download="imgengine-cropped.png">Download PNG</a></section>
     <FreeToolLinks current-path="/crop-image" />
   </section></main>

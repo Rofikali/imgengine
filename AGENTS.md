@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+F6-03B keeps shared editor announcements presentational. Tool composables supply the message and error strings.
+
 F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
 
 **Remote-write boundary (owner directive, 29 November 2026):** Commit future work locally only. Do not push branches, create/update PRs, merge, deploy, tag, alter provider settings or spend without a new explicit owner instruction. Existing pushed branch `docs/free-docker-postmerge-134` may be inspected read-only.

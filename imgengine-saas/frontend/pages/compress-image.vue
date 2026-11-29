@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
 import { ref } from 'vue'
 import { useLocalCompress } from '~/composables/useLocalCompress'
 
@@ -22,7 +23,7 @@ useHead({ title: 'Compress an image locally — IMGENGINE' })
       </fieldset>
       <div class="selection-actions"><button v-if="source" type="submit" class="primary" :disabled="busy">Compress locally</button><button v-if="busy" type="button" class="secondary" @click="cancel">Cancel</button><button v-if="source || busy || error" type="button" class="secondary" @click="remove">Remove image</button></div>
     </form>
-    <p class="status" role="status">{{ message }}</p><p v-if="error" class="error" role="alert">{{ error }}</p>
+    <FreeEditorFeedback :message="message" :error="error" />
     <div v-if="source" class="result"><p class="help">Source: {{ source.width }} × {{ source.height }} pixels.</p><img :src="source.url" alt="Local source image"></div>
     <section v-if="result" class="result" aria-label="Compressed image"><img :src="result" alt="Compressed JPEG preview"><a class="primary" :href="result" download="imgengine-compressed.jpg">Download JPEG</a></section>
     <FreeToolLinks current-path="/compress-image" />
