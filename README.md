@@ -1,5 +1,11 @@
 # imgengine
 
+**29 November owner boundary:** future work is committed locally only. Do not push, open/update a PR, merge or deploy without a new explicit instruction.
+
+**Shared UI structure:** the Free shell is being modularized incrementally around typed tool/product configuration, not a bulk rewrite. [HLD/LLD and engineering review boundaries](docs/engineering/F6_SHARED_UI_HLD_LLD.md).
+
+**29 November F6-02C local checkpoint:** the shared footer presents only real Free tools, product availability, Support/Privacy/Terms and shipped licenses. Units, typecheck, audit, static verification and all 220 four-browser cases passed; the change is local only.
+
 **28 November local browser evidence:** the CI-pinned Playwright image is now cached and its Ubuntu/Node/pnpm checks passed. A frozen reinstall plus static verifier passed, but the full local desktop-Chromium sequence has order-sensitive five-second image-selection timeouts; isolated affected tests pass. This is recorded as local **FAIL**, not a release or source-quality claim; do not change tests to conceal it.
 
 **28 November live checkpoint:** the owner-reported Workers URL is reachable and returns the nine intended routes, real 404 and restrictive static headers. Exact deployed source/artifact, provider account settings and release approval remain unverified; see [the live evidence record](docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md). The next UI implementation waits on repair of the local serial browser failure.

@@ -1,5 +1,11 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+**29 November remote-write rule:** Commit future IMGENGINE work locally only. Never push, create/update a PR, merge, deploy, tag, change a provider account or spend unless the owner gives a new explicit instruction.
+
+**Shared-UI architecture recipe:** apply composition and typed immutable configuration before creating folders/packages. Reuse shell presentation only; preserve tool workflows, privacy boundaries and independent product release contracts. See [F6 HLD/LLD](docs/engineering/F6_SHARED_UI_HLD_LLD.md).
+
+**F6-02C footer verification:** require real-link checks, static route/404/CSP, no-upload/privacy and all four browser profiles. The 29 November local footer revision passed 220 browser cases; retain local-only status until explicit remote authorization.
+
 **Browser-cache recovery recipe (28 November):** the exact image digest `sha256:6446946a...` is cached locally. Verify its four engine directories and provide the approved Node 24 runtime before invoking pnpm. If the serial matrix has order-sensitive timeouts but a focused test passes, record **FAIL / environment diagnosis** and preserve both artifacts; do not raise timeouts, skip cases, or call the CI pass a local pass.
 
 **Live reconciliation recipe (28 November):** use an approved Ubuntu frontend container with `--no-deps` for read-only endpoint checks. Record redirects, all route status/title pairs, 404 behavior and response headers separately from account/artifact proof. A reachable `workers.dev` URL does not prove Cloudflare product mode, deployed Git SHA, analytics/billing settings, no-upload behavior or release authorization.

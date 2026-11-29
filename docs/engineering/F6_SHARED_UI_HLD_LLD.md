@@ -1,0 +1,41 @@
+# F6 shared UI HLD/LLD — incremental Free-first boundary
+
+Status: **F6-02C local implementation checkpoint, 29 November 2026.** This record governs incremental shared UI extraction. It does not create a package, Nuxt Layer, paid product, backend, route, entitlement or deployment.
+
+## HLD
+
+The Free static shell is composed from small presentation components and typed configuration:
+
+```text
+app.vue
+ ├─ FreeSiteHeader ← tools.ts + products.ts
+ ├─ NuxtPage      ← five independent browser-local workflows
+ └─ FreeSiteFooter ← tools.ts + products.ts
+```
+
+`tools.ts` is the source of active five-tool paths. `products.ts` is the source of product availability: only Free is actionable; Pro and Studio are planned text. Tool processing, file lifecycle, validation, Worker execution, no-upload controls, notices and release artifacts remain owned by their existing modules.
+
+## LLD and design rules
+
+- A shell component may render current navigation/configuration; it must not process an image, manage entitlement or fetch a remote product catalogue.
+- Shared data is typed, immutable and dependency-free. This applies DRY to stable link/availability data without coupling distinct tool workflows.
+- Use composition over inheritance: `app.vue` composes header, page and footer. Use semantic HTML, native `details` disclosures, `nav` labels and visible planned non-links.
+- Keep single responsibility: header owns site/product discovery; footer owns supplementary links; tool pages own image-operation UX.
+- Preserve open/closed behavior: no fake URLs, no external font/UI framework, no contact backend, no analytics request and no new static route.
+- Extract a Nuxt Layer or internal package only after a second real consumer has compatible contracts, independent versioning/rollback needs and evidence that local components are insufficient.
+
+## Proportional review ledger
+
+| Lens | Applied control |
+| --- | --- |
+| L1–L3 | Semantic links/text, keyboard Escape/focus, typecheck, output and browser behavior |
+| L4–L5 | Reuse typed tool/product configuration; preserve route/static/privacy contracts and four-browser checks |
+| L6–L7 | Avoid premature platform packages; keep one brand with independently releasable future products |
+| CISSP | Planned products have no actionable endpoint; no new trust boundary, external request, secret or customer-data flow |
+| CCIE | Browser tests retain no-upload/network assertions; static links remain same-origin |
+| Linux/SRE | Reproducible Ubuntu 24.04 Docker/Linux-volume verification; no service or deployment mutation |
+| CA/MBA/management | No provider spend, billing, account or commercial claim; one bounded reversible component extraction with explicit rollback by reverting it |
+
+## Acceptance and rollback
+
+Every shell change requires static route/404/CSP verification, keyboard/mobile/reflow evidence, no-upload/privacy assertions and the applicable four-browser matrix. Roll back by reverting the bounded component/import/configuration commit; Free tools and independent routes remain intact.
