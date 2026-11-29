@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+Sample performance before resizing the viewport for reflow checks. Exercise both navigation disclosures while open.
+
 Compare route byte counts using the same server encoding and browser profile. Use the detached inventory for fixed gzip and Brotli sizes.
 
 For tool metadata, inspect the title and description in prerendered HTML and compare the description with the visible tool guide.

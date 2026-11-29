@@ -79,6 +79,12 @@
       "note": "Local tool guides and prerendered metadata assertions implemented. Consolidated verification pending."
     },
     {
+      "id": "F6-07",
+      "prs": [],
+      "status": "IN_PROGRESS",
+      "note": "Narrow reflow coverage implemented locally. Consolidated verification pending."
+    },
+    {
       "id": "F6-05",
       "prs": [],
       "status": "IN_PROGRESS",

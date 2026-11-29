@@ -53,4 +53,9 @@ summary:focus-visible { outline: 3px solid var(--img-color-link-focus); }
 .skip-content { position: absolute; top: .5rem; left: .5rem; padding: .75rem; z-index: 10; background: #fff; color: #152941; transform: translateY(-200%); }
 .skip-content:focus { transform: none; }
 @media (max-width: 44rem) { .desktop-tool { display: none; } .mobile-tools { display: block; } }
+@media (max-width: 28rem) {
+  .free-bar { flex-wrap: wrap; }
+  .wordmark { flex-basis: 100%; }
+  .product-menu { left: 0; right: auto; }
+}
 </style>

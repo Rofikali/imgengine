@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+F6-07 reflow increment implemented locally. The header wraps at narrow widths. Existing route tests cover all eleven pages at 320 CSS pixels and both open homepage menus. Browser execution and manual accessibility review are pending.
+
 F6-05 route byte breakdown implemented locally. Collect and compare the route/profile records in the consolidated run. Performance budgets and runtime measurements remain open.
 
 F6-05 IN_PROGRESS. Extend the route measurement in `imgengine-saas/frontend/tests/browser/free-static.spec.ts` and document its units in the F6 baseline. Collect results during consolidated Docker verification.

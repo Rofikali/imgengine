@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+F6-07 reflow increment implemented locally. The header wraps at narrow widths. Existing route tests cover all eleven pages at 320 CSS pixels and both open homepage menus. Browser execution and manual accessibility review are pending.
+
 F6-05 checkpoint. Source review confirmed the existing browser measurement combined CSS and JavaScript bytes. The per-kind breakdown reuses that measurement and preserves the historical total. Runtime evidence is pending.
 
 F6-05 IN_PROGRESS. Extend the route measurement in `imgengine-saas/frontend/tests/browser/free-static.spec.ts` and document its units in the F6 baseline. Collect results during consolidated Docker verification.

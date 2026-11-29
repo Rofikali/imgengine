@@ -1,5 +1,7 @@
 # F6 shared UI HLD/LLD — incremental Free-first boundary
 
+The header owns narrow-width wrapping. Route-level browser checks measure reflow after the performance sample so historical viewport measurements remain comparable.
+
 F6-05 measures route delivery in the browser test harness. One pass classifies same-origin asset requests and totals their encoded bytes by file type. The shell and editor components consume no measurement code.
 
 `FreeEditorFeedback` renders the two strings supplied by each editor. The persistent status paragraph announces progress and the alert appears on error. Validation near individual inputs stays in the owning form.

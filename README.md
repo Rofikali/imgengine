@@ -1,5 +1,7 @@
 # imgengine
 
+At narrow widths, the Free header places the site name on its own row above the navigation controls. Verification is queued for the F6 Docker run.
+
 F6 route measurements report CSS and JavaScript encoded body bytes separately for each browser profile. Collection is scheduled for consolidated verification.
 
 Each Free editor includes a short guide from image selection through download. The same text supplies its page description.

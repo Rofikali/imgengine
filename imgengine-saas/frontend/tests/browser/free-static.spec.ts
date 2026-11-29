@@ -87,9 +87,25 @@ for (const route of freeRoutes) {
       expect(Number.isFinite(value) && value >= 0).toBe(true)
     }
     expect(baseline.viewportWidth).toBeGreaterThan(0)
+    expect(baseline.documentWidth, route).toBeLessThanOrEqual(baseline.viewportWidth)
     console.log('F6_STATIC_BASELINE ' + JSON.stringify({
       route, project: test.info().project.name, ...baseline,
     }))
+    // Sample the configured profile above before resizing for the reflow check.
+    await page.setViewportSize({ width: 320, height: 720 })
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(320)
+    const overflow = () => page.evaluate(() =>
+      document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    await expect.poll(overflow, { message: route + ' at 320 CSS pixels' }).toBeLessThanOrEqual(0)
+    if (route === '/') {
+      const bar = page.getByRole('navigation', { name: 'Site navigation' })
+      for (const name of ['Products', 'Tools']) {
+        const toggle = bar.locator('summary').filter({ hasText: name })
+        await toggle.click()
+        await expect.poll(overflow, { message: name + ' disclosure at 320 CSS pixels' }).toBeLessThanOrEqual(0)
+        await toggle.click()
+      }
+    }
   })
 }
 
