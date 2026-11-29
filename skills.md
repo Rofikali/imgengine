@@ -4,6 +4,10 @@
 
 **Live reconciliation recipe (28 November):** use an approved Ubuntu frontend container with `--no-deps` for read-only endpoint checks. Record redirects, all route status/title pairs, 404 behavior and response headers separately from account/artifact proof. A reachable `workers.dev` URL does not prove Cloudflare product mode, deployed Git SHA, analytics/billing settings, no-upload behavior or release authorization.
 
+**Windows-host browser recipe (28 November):** browser source should be a disposable Docker-managed Linux volume, populated from `imgengine-saas/frontend` without `node_modules`, `.output`, `dist` or test artifacts. Mount the existing Linux `node_modules`, Corepack and approved Node volumes, then run the pinned Playwright image with `--network none` and `--shm-size=1g`. This avoids the demonstrated bind-mount timeout without changing test behavior.
+
+**F6-02B navigation review (29 November):** test product availability as content, not only appearance: Free is the sole link; planned products are non-links; each native disclosure must close on Escape and restore focus to its own summary. Retain the existing five-tool navigation, no-upload and four-browser matrix.
+
 When extracting `F6_STATIC_BASELINE` records, verify one record per route and profile before summarizing timings. The [28 November baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) includes 36 pairs.
 
 For the Free environment merged in #134, reuse the named dependency volume and check the browser image against the Playwright tag in the checked-out CI workflow. Record local browser execution separately from the GitHub run.

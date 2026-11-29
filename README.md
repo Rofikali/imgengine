@@ -4,6 +4,10 @@
 
 **28 November live checkpoint:** the owner-reported Workers URL is reachable and returns the nine intended routes, real 404 and restrictive static headers. Exact deployed source/artifact, provider account settings and release approval remain unverified; see [the live evidence record](docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md). The next UI implementation waits on repair of the local serial browser failure.
 
+**28 November local browser recovery:** the pinned container passes all 55 desktop-Chromium Free static tests when the frontend source is copied to a Docker-managed Linux volume. The Windows bind mount was the source of the earlier local timeout; use the Linux-volume runner for browser verification.
+
+**29 November F6-02B local checkpoint:** the shared Products disclosure now presents Free as active and Pro/Studio as planned non-links. Local Docker verification passed 115 units, typecheck, production audit, static verification, and all 220 four-browser static cases. The change is not yet pushed, merged, or deployed.
+
 [Free frontend route timings](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) cover nine static routes across four browser profiles in CI.
 
 The Free frontend Docker environment landed in [PR #134](https://github.com/Rofikali/imgengine/pull/134). From the repository root, run `docker compose -f infra/docker-compose.free-frontend-dev.yml run --rm --no-deps free-frontend pnpm --version` to check the project’s pinned package manager.

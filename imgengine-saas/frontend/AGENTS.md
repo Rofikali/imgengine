@@ -4,6 +4,10 @@
 
 **Live endpoint boundary (28 November):** the owner-reported Workers URL reached all intended static routes and has a real 404 plus restrictive response headers. It is not evidence of its deployed source SHA, a completed browser no-upload test, Cloudflare account configuration or release approval; use the [F5 reconciliation record](../../docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md).
 
+**F6-02B active scope (28 November):** extend the existing shared Free header with typed availability only: `Free` may link to `/`; `Pro` and `Studio` must display as planned non-links. Retain the five tools, native Tools disclosure, no-upload/static isolation and all existing route tests. Use the Docker Linux-volume browser runner; the Windows bind mount is not a valid browser verification filesystem on this host.
+
+**F6-02B local verification (29 November):** implementation is `READY_FOR_REVIEW` locally: the typed Products disclosure links only Free, labels Pro/Studio planned, and returns focus after Escape. 220 static browser cases passed across Chromium desktop/mobile, Firefox and WebKit from the Linux-volume runner. It is not yet in a remote branch, PR, main or the live Workers deployment.
+
 The `free-frontend` Compose service is available on main through #134. The [task board](../../next.md) tracks the outstanding local Playwright verification.
 
 **Free frontend local-first Docker — COMPLETED locally / not integrated (27 November 2026):** The local branch adds a one-service Ubuntu 24.04 environment for isolated Free checks; P7 remains available for integration. Do not start `rust-api`, compile native code, or use a Windows toolchain. Browser/a11y/privacy/no-upload evidence requires the separate CI-pinned Playwright image; absent image acquisition means **NOT RUN**. `verify:free-publication-ready` validates compiled candidate properties and does not authorize release. [Commands and evidence boundary](../../docs/engineering/FREE_FRONTEND_LOCAL_DOCKER_PROPOSAL.md).

@@ -37,6 +37,12 @@
       "note": "Three recorded attempts include inherited token changes. Independent acceptance remains partial."
     },
     {
+      "id": "F6-02B",
+      "prs": [],
+      "status": "READY_FOR_REVIEW",
+      "note": "First bounded shared product-navigation implementation is locally verified; no PR attempt has been opened."
+    },
+    {
       "id": "F6-00",
       "prs": [
         128,

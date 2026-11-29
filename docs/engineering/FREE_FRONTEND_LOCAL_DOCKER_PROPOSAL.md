@@ -1,6 +1,12 @@
 # Free frontend-only Docker environment — proposal
 
-Status: **IMPLEMENTED LOCALLY / NOT INTEGRATED** at `99ca654ac72c121d31a5956888dfe6e6ea76ef5a`. `infra/Dockerfile.free-frontend-dev` and `infra/docker-compose.free-frontend-dev.yml` implement the bounded design below. They are not a CI change, release artifact, or permission to retire the existing P7 Compose stack.
+Status: **IMPLEMENTED on main through #134** at `69aad3a`; local browser evidence is described below. `infra/Dockerfile.free-frontend-dev` and `infra/docker-compose.free-frontend-dev.yml` implement the bounded design below. They are not a CI change, release artifact, or permission to retire the existing P7 Compose stack.
+
+## Windows-host browser execution recovery (29 November 2026)
+
+The Windows source bind mount caused order-sensitive five-second Playwright selection timeouts even though focused tests passed. Do not alter product code, assertions or deadlines to compensate. Copy only `imgengine-saas/frontend` into a disposable Docker-managed Linux volume, excluding `node_modules`, `.output`, `dist` and test artifacts; mount the existing Linux dependency/Corepack/approved-Node volumes and invoke the CI-pinned browser image with `--network none --shm-size=1g`. The source copy is a verification workspace, never an artifact or source of truth.
+
+At the F6-02B local checkpoint, this runner passed the exact static build/verifier and 220 browser cases: 55 desktop Chromium, 55 mobile Chromium, 55 isolated Firefox shards and 55 isolated WebKit shards. The result validates local execution only and does not replace remote CI or authorize deployment.
 
 ## Intent and boundary
 

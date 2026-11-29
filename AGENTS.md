@@ -4,6 +4,10 @@
 
 **F5 live reconciliation (28 November 2026):** The owner-reported Workers endpoint is reachable with the intended routes, true 404 and strict static headers, but it is not yet bound to an exact source/artifact or verified Cloudflare account settings. [Evidence and remaining gates](docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md). Treat the online endpoint as deployment evidence only; it does not waive browser/privacy, provenance, legal, billing, approval or noindex-review gates.
 
+**F6 local browser runner (28 November 2026):** On this Windows host, copy only `imgengine-saas/frontend` (excluding dependencies/generated output) to a disposable Docker-managed Linux volume before Playwright execution. With the CI image, Node/pnpm, `--network none` and `/dev/shm` unchanged, that runner passed 55/55 desktop-Chromium static tests; do not credit Windows bind-mount results when they exhibit the known timeout.
+
+**F6-02B local checkpoint (29 November 2026):** The typed Products disclosure is locally verified in all four browser profiles. It links only Free and labels Pro/Studio as planned non-links; Escape restores focus to the disclosure that was closed. It is local `READY_FOR_REVIEW`, not uploaded to the owner-reported Workers endpoint.
+
 Use the [merged-main route baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) for F6-00 comparisons at `69aad3a`.
 
 PR #134 merged on `main` at `69aad3a`. Use the dedicated Free Compose service for browser-local frontend work. See [current verification](next.md).
