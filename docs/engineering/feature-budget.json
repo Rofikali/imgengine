@@ -79,6 +79,12 @@
       "note": "Local tool guides and prerendered metadata assertions implemented. Consolidated verification pending."
     },
     {
+      "id": "F6-05",
+      "prs": [],
+      "status": "IN_PROGRESS",
+      "note": "Route CSS and JS byte breakdown implemented locally. Measurements pending."
+    },
+    {
       "id": "F6-00",
       "prs": [
         128,

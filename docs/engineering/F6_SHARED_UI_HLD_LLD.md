@@ -1,5 +1,7 @@
 # F6 shared UI HLD/LLD — incremental Free-first boundary
 
+F6-05 measures route delivery in the browser test harness. One pass classifies same-origin asset requests and totals their encoded bytes by file type. The shell and editor components consume no measurement code.
+
 `FreeEditorFeedback` renders the two strings supplied by each editor. The persistent status paragraph announces progress and the alert appears on error. Validation near individual inputs stays in the owning form.
 
 Status: **F6-02C local implementation checkpoint, 29 November 2026.** This record governs incremental shared UI extraction. It does not create a package, Nuxt Layer, paid product, backend, route, entitlement or deployment.

@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+F6-05 route measurements belong in the browser harness. Keep the compression settings in the detached asset inventory.
+
 F6-04A uses each tool’s visible guide for its prerendered description. Check the original HTML response during consolidated verification.
 
 F6-03B keeps shared editor announcements presentational. Tool composables supply the message and error strings.

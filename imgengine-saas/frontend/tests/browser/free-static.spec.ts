@@ -52,20 +52,32 @@ for (const route of freeRoutes) {
     const baseline = await page.evaluate(() => {
       const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
       const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
-      const assets = resources.filter(entry => {
+      const encodedBytes = { css: 0, js: 0 }
+      let assetRequests = 0
+      let assetTransferBytes = 0
+      let assetDecodedBodyBytes = 0
+      for (const entry of resources) {
         const url = new URL(entry.name)
-        return url.origin === location.origin && /\.(?:css|m?js)$/i.test(url.pathname)
-      })
+        if (url.origin !== location.origin) continue
+        const extension = /\.(css|m?js)$/i.exec(url.pathname)?.[1]
+        if (!extension) continue
+        const kind = extension.toLowerCase() === 'css' ? 'css' : 'js'
+        encodedBytes[kind] += entry.encodedBodySize
+        assetRequests++
+        assetTransferBytes += entry.transferSize
+        assetDecodedBodyBytes += entry.decodedBodySize
+      }
       return {
         navigation: navigation ? {
           domContentLoadedMs: navigation.domContentLoadedEventEnd,
           loadMs: navigation.loadEventEnd,
           documentTransferBytes: navigation.transferSize,
         } : null,
-        assetRequests: assets.length,
-        assetTransferBytes: assets.reduce((sum, entry) => sum + entry.transferSize, 0),
-        assetEncodedBodyBytes: assets.reduce((sum, entry) => sum + entry.encodedBodySize, 0),
-        assetDecodedBodyBytes: assets.reduce((sum, entry) => sum + entry.decodedBodySize, 0),
+        assetRequests,
+        assetTransferBytes,
+        assetEncodedBodyBytes: encodedBytes.css + encodedBytes.js,
+        assetDecodedBodyBytes,
+        encodedBytes,
         viewportWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
       }

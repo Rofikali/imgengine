@@ -1,5 +1,7 @@
 # imgengine
 
+F6 route measurements report CSS and JavaScript encoded body bytes separately for each browser profile. Collection is scheduled for consolidated verification.
+
 Each Free editor includes a short guide from image selection through download. The same text supplies its page description.
 
 The five Free image editors share status and error presentation. This local change awaits the consolidated F6 checks.

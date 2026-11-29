@@ -1,5 +1,7 @@
 # F6-00 / F6-01A — source baseline and first design tokens
 
+F6-05 adds `encodedBytes.css` and `encodedBytes.js` to each synthetic route/profile record. The harness sums Resource Timing `encodedBodySize` for same-origin CSS and JavaScript requests observed at sampling time. The sum retains the existing `assetEncodedBodyBytes` field. Compare only runs with matching server encoding. The detached asset inventory owns gzip and Brotli sizing under fixed settings. First per-kind measurements are pending.
+
 ## Measured static routes on merged main
 
 The browser job at `69aad3afb53d427952c93d7dc2b65fa6f5a330d3` logged one navigation per route and profile. Times below are milliseconds from navigation start through the end of DOMContentLoaded on the CI static server, rounded to one decimal. All 36 documents fit the reported viewport width. These single observations support comparisons under the same test conditions. [Browser job 140515170351](https://github.com/Rofikali/imgengine/actions/runs/46001804676/job/140515170351)

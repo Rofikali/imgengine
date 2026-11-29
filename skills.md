@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+Compare route byte counts using the same server encoding and browser profile. Use the detached inventory for fixed gzip and Brotli sizes.
+
 For tool metadata, inspect the title and description in prerendered HTML and compare the description with the visible tool guide.
 
 Editor feedback uses a persistent status region and a conditional alert. Review both through the five existing tool workflows during consolidated verification.

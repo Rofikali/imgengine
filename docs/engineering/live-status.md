@@ -1,5 +1,9 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+F6-05 checkpoint. Source review confirmed the existing browser measurement combined CSS and JavaScript bytes. The per-kind breakdown reuses that measurement and preserves the historical total. Runtime evidence is pending.
+
+F6-05 IN_PROGRESS. Extend the route measurement in `imgengine-saas/frontend/tests/browser/free-static.spec.ts` and document its units in the F6 baseline. Collect results during consolidated Docker verification.
+
 F6-04A source checkpoint. Five tool pages share their guide text with their meta descriptions. The existing per-route browser checks now inspect response HTML before navigation. Runtime results pending.
 
 F6-04A IN_PROGRESS. Update the five editor pages and their static HTML assertions in `tests/browser/free-static.spec.ts`. Consolidated verification is pending.

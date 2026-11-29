@@ -1,5 +1,9 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+F6-05 route byte breakdown implemented locally. Collect and compare the route/profile records in the consolidated run. Performance budgets and runtime measurements remain open.
+
+F6-05 IN_PROGRESS. Extend the route measurement in `imgengine-saas/frontend/tests/browser/free-static.spec.ts` and document its units in the F6 baseline. Collect results during consolidated Docker verification.
+
 F6-04A IMPLEMENTED locally. Five editor guides and prerendered metadata assertions await the consolidated Docker run. Next is F6-05 asset measurement against the route baseline.
 
 F6-04A IN_PROGRESS. Update the five editor pages and their static HTML assertions in `tests/browser/free-static.spec.ts`. Consolidated verification is pending.
