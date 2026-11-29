@@ -1,5 +1,9 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+F6-04A source checkpoint. Five tool pages share their guide text with their meta descriptions. The existing per-route browser checks now inspect response HTML before navigation. Runtime results pending.
+
+F6-04A IN_PROGRESS. Update the five editor pages and their static HTML assertions in `tests/browser/free-static.spec.ts`. Consolidated verification is pending.
+
 F6-03B IN_PROGRESS. Extract shared editor status and error markup in `components/free/FreeEditorFeedback.vue` and the five image tool pages. PR #135 merged the earlier navigation change at `bc6a169`. All 12 main checks passed there. Local batch verification is deferred.
 
 F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.

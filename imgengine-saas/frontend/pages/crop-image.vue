@@ -51,12 +51,14 @@ function key(event: KeyboardEvent) {
 }
 function choose(event: Event) { const target = event.target as HTMLInputElement; void select(target.files?.[0]); target.value = '' }
 function remove() { stopDrag(); reset(); input.value?.focus() }
-useHead({ title: 'Crop an image locally — IMGENGINE' })
+const guide = 'Choose a JPEG or PNG, position the crop with the pointer or arrow keys, then download the selected region as a PNG.'
+useSeoMeta({ title: 'Crop an image locally — IMGENGINE', description: guide })
 </script>
 <template>
   <main class="page-shell"><section class="render-card local-crop" aria-labelledby="crop-title">
     <p class="eyebrow">IMGENGINE · LOCAL TOOL</p><h1 id="crop-title">Crop an image</h1>
-    <p class="intro">Select an exact pixel region and download a PNG. Your image stays on this device. No upload or account.</p>
+    <p class="intro">{{ guide }}</p>
+    <p class="help">No upload or account required.</p>
     <p class="help">JPEG/PNG up to 4 MiB, 4 megapixels and 8192 pixels per side. Stored pixels are shown without EXIF rotation; original metadata is not preserved. Colors may vary by browser.</p>
     <form class="render-form" @submit.prevent="resize">
       <label for="crop-file">Choose a JPEG or PNG</label><input id="crop-file" ref="input" type="file" accept="image/jpeg,image/png" @change="choose">

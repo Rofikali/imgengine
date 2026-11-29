@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+F6-04A uses each tool’s visible guide for its prerendered description. Check the original HTML response during consolidated verification.
+
 F6-03B keeps shared editor announcements presentational. Tool composables supply the message and error strings.
 
 F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.

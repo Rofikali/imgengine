@@ -19,6 +19,20 @@ for (const route of freeRoutes) {
     const response = await request.get(route, { maxRedirects: 0 })
     expect(response.status(), route).toBe(200)
     expect(response.headers()['content-type']).toContain('text/html')
+    const tool = freeTools.find(([, path]) => path === route)
+    if (tool) {
+      const metadata = await page.evaluate(html => {
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        return {
+          title: doc.title,
+          descriptions: Array.from(doc.querySelectorAll('meta[name="description"]'), meta => meta.getAttribute('content')),
+          guide: doc.querySelector('main .intro')?.textContent?.trim(),
+        }
+      }, await response.text())
+      expect(metadata.title).toBe(tool[0].split(' ')[0] + ' an image locally — IMGENGINE')
+      expect(metadata.guide).toContain('download')
+      expect(metadata.descriptions).toEqual([metadata.guide])
+    }
     const errors: string[] = []
     const origin = new URL(response.url()).origin
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })

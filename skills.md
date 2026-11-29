@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For tool metadata, inspect the title and description in prerendered HTML and compare the description with the visible tool guide.
+
 Editor feedback uses a persistent status region and a conditional alert. Review both through the five existing tool workflows during consolidated verification.
 
 F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.

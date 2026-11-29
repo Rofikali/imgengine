@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE SaaS Frontend Engineering Constitution
 
+Keep tool guide copy alongside the controls it describes. Use it for the visible introduction and SEO description.
+
 **29 November owner boundary:** Commit frontend work locally only. Do not push, create/update PRs, merge or deploy without a new explicit owner instruction.
 
 **F6 modular boundary:** use `free-static` shell components with `tools.ts`/`products.ts` typed configuration. Keep image workflows, workers, validation and privacy controls separate; no Nuxt Layer/package extraction before a second real consumer. [HLD/LLD](../../docs/engineering/F6_SHARED_UI_HLD_LLD.md).

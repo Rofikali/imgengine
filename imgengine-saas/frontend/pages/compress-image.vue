@@ -7,13 +7,15 @@ const { source, result, quality, busy, error, message, select, changeQuality, co
 const input = ref<HTMLInputElement | null>(null)
 function choose(event: Event) { const target = event.target as HTMLInputElement; void select(target.files?.[0]); target.value = '' }
 function remove() { reset(); input.value?.focus() }
-useHead({ title: 'Compress an image locally — IMGENGINE' })
+const guide = 'Choose a JPEG or PNG, adjust JPEG quality, then download the compressed JPEG. Your browser processes the image on your device.'
+useSeoMeta({ title: 'Compress an image locally — IMGENGINE', description: guide })
 </script>
 
 <template>
   <main class="page-shell"><section class="render-card local-compress" aria-labelledby="compress-title">
     <p class="eyebrow">IMGENGINE · LOCAL TOOL</p><h1 id="compress-title">Compress an image</h1>
-    <p class="intro">Compress one JPEG or PNG to a JPEG on this device. No upload or account.</p>
+    <p class="intro">{{ guide }}</p>
+    <p class="help">No upload or account required.</p>
     <p class="help">Up to 4 MiB, 4 megapixels and 8192 pixels per side. Output is JPEG, so PNG transparency is composited onto white; EXIF and other metadata are removed. JPEG quality controls file size and visible detail.</p>
     <form class="render-form" @submit.prevent="compress">
       <label for="compress-file">Choose a JPEG or PNG</label><input id="compress-file" ref="input" type="file" accept="image/jpeg,image/png" @change="choose">

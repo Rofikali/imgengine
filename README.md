@@ -1,5 +1,7 @@
 # imgengine
 
+Each Free editor includes a short guide from image selection through download. The same text supplies its page description.
+
 The five Free image editors share status and error presentation. This local change awaits the consolidated F6 checks.
 
 F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.

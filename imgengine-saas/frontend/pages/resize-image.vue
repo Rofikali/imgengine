@@ -6,7 +6,8 @@ const { source, result, width, height, locked, busy, error, message, dimensionsE
 const input = ref<HTMLInputElement | null>(null)
 function choose(event: Event) { const target = event.target as HTMLInputElement; void select(target.files?.[0]); target.value = '' }
 function remove() { reset(); input.value?.focus() }
-useHead({ title: 'Resize an image locally — IMGENGINE' })
+const guide = 'Choose a JPEG or PNG, set its width and height in pixels, then download the resized PNG. Your browser processes the image on your device.'
+useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide })
 </script>
 
 <template>
@@ -14,7 +15,8 @@ useHead({ title: 'Resize an image locally — IMGENGINE' })
     <section class="render-card local-resize" aria-labelledby="resize-title">
       <p class="eyebrow">IMGENGINE · LOCAL TOOL</p>
       <h1 id="resize-title">Resize an image</h1>
-      <p class="intro">Your image stays on this device. Resize one JPEG or PNG and download a PNG. No upload or account.</p>
+      <p class="intro">{{ guide }}</p>
+      <p class="help">No upload or account required.</p>
       <p class="help">Up to 4 MiB, 4 megapixels and 8192 pixels per side. Stored pixels are shown without EXIF rotation; metadata is not preserved. Colors may vary by browser.</p>
       <form class="render-form" @submit.prevent="resize">
         <label for="local-file">Choose a JPEG or PNG</label>

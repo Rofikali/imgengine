@@ -73,6 +73,12 @@
       "note": "Shared editor feedback implemented locally. Consolidated verification pending."
     },
     {
+      "id": "F6-04A",
+      "prs": [],
+      "status": "IN_PROGRESS",
+      "note": "Local tool guides and prerendered metadata assertions implemented. Consolidated verification pending."
+    },
+    {
       "id": "F6-00",
       "prs": [
         128,

@@ -10,13 +10,15 @@ const output = computed(() => source.value ? rotatedSize(source.value, rotation.
 function choose(event: Event) { const target = event.target as HTMLInputElement; void select(target.files?.[0]); target.value = '' }
 function chooseRotation(value: RightAngleRotation) { rotation.value = value; invalidate() }
 function remove() { reset(); input.value?.focus() }
-useHead({ title: 'Rotate an image locally — IMGENGINE' })
+const guide = 'Choose a JPEG or PNG, select a clockwise rotation, then download the rotated image as a PNG.'
+useSeoMeta({ title: 'Rotate an image locally — IMGENGINE', description: guide })
 </script>
 
 <template>
   <main class="page-shell"><section class="render-card local-rotate" aria-labelledby="rotate-title">
     <p class="eyebrow">IMGENGINE · LOCAL TOOL</p><h1 id="rotate-title">Rotate an image</h1>
-    <p class="intro">Rotate one JPEG or PNG by a right angle and download a PNG. Your image stays on this device. No upload or account.</p>
+    <p class="intro">{{ guide }}</p>
+    <p class="help">No upload or account required.</p>
     <p class="help">Up to 4 MiB, 4 megapixels and 8192 pixels per side. Stored pixels are used without EXIF auto-rotation; original metadata is not preserved. Export is re-encoded as PNG and colors may vary by browser.</p>
     <form class="render-form" @submit.prevent="resize">
       <label for="rotate-file">Choose a JPEG or PNG</label><input id="rotate-file" ref="input" type="file" accept="image/jpeg,image/png" @change="choose">
