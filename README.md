@@ -6,7 +6,7 @@
 
 **28 November local browser recovery:** the pinned container passes all 55 desktop-Chromium Free static tests when the frontend source is copied to a Docker-managed Linux volume. The Windows bind mount was the source of the earlier local timeout; use the Linux-volume runner for browser verification.
 
-**29 November F6-02B local checkpoint:** the shared Products disclosure now presents Free as active and Pro/Studio as planned non-links. Local Docker verification passed 115 units, typecheck, production audit, static verification, and all 220 four-browser static cases. The change is not yet pushed, merged, or deployed.
+**29 November F6-02B checkpoint:** the shared Products disclosure now presents Free as active and Pro/Studio as planned non-links. Local Docker verification passed 115 units, typecheck, production audit, static verification, and all 220 four-browser static cases. Commit `95bd596` is pushed for review; it is not merged or deployed.
 
 [Free frontend route timings](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) cover nine static routes across four browser profiles in CI.
 

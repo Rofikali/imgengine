@@ -6,7 +6,7 @@
 
 **F6 local browser runner (28 November 2026):** On this Windows host, copy only `imgengine-saas/frontend` (excluding dependencies/generated output) to a disposable Docker-managed Linux volume before Playwright execution. With the CI image, Node/pnpm, `--network none` and `/dev/shm` unchanged, that runner passed 55/55 desktop-Chromium static tests; do not credit Windows bind-mount results when they exhibit the known timeout.
 
-**F6-02B local checkpoint (29 November 2026):** The typed Products disclosure is locally verified in all four browser profiles. It links only Free and labels Pro/Studio as planned non-links; Escape restores focus to the disclosure that was closed. It is local `READY_FOR_REVIEW`, not uploaded to the owner-reported Workers endpoint.
+**F6-02B checkpoint (29 November 2026):** The typed Products disclosure is locally verified in all four browser profiles. It links only Free and labels Pro/Studio as planned non-links; Escape restores focus to the disclosure that was closed. Commit `95bd596` is pushed to `docs/free-docker-postmerge-134`; it has no PR, remote CI or deployment yet.
 
 Use the [merged-main route baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) for F6-00 comparisons at `69aad3a`.
 

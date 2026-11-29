@@ -8,6 +8,8 @@
 
 **F6-02B navigation review (29 November):** test product availability as content, not only appearance: Free is the sole link; planned products are non-links; each native disclosure must close on Escape and restore focus to its own summary. Retain the existing five-tool navigation, no-upload and four-browser matrix.
 
+**F6-02B remote state:** commit `95bd596` is on `docs/free-docker-postmerge-134`. It has no PR, remote CI result or deployment; local evidence does not substitute for required GitHub checks.
+
 When extracting `F6_STATIC_BASELINE` records, verify one record per route and profile before summarizing timings. The [28 November baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) includes 36 pairs.
 
 For the Free environment merged in #134, reuse the named dependency volume and check the browser image against the Playwright tag in the checked-out CI workflow. Record local browser execution separately from the GitHub run.
