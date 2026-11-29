@@ -1,6 +1,18 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+**28 November 2026 — F5-LIVE-RECON-01 PARTIAL / CHECKPOINTED.** The owner identified `https://white-tooth-f003.alirofikr.workers.dev/` as the first online Free release and authorized sequential A-to-Z documented frontend work. Approved Ubuntu-container read-only checks found root `200`, all five tools plus Privacy/Terms/Support as clean-path `307` then `200`, a genuine `404`, Cloudflare delivery and strict static headers. Deployment source/artifact provenance, account settings, billing, analytics/logging, browser no-upload/edit-export and release approval remain **NOT VERIFIED**. The complete evidence/boundary is [F5_LIVE_RECON_2026-11-28](../releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md). No deployment, provider/account change, spend, tag or product-source change occurred.
+
+**29 November 2026 — F6-02B READY_FOR_REVIEW.** The controlled Docker Linux-volume runner retained the exact pinned Playwright image, Node/pnpm, `--network none`, `/dev/shm` and static build, but eliminated the Windows bind-mount timeout. F6-02B adds typed product availability to the existing shared header: Free links to the active product; Pro and Studio are visible planned non-links, and either disclosure restores focus to its own summary on Escape. Local verification PASS: 115 Vitest tests, typecheck, zero-advisory production audit, static build/verifier (49 files; `1cc0083e...`), and 220 browser cases across desktop Chromium, mobile Chromium, 55 isolated Firefox shards and 55 isolated WebKit shards. Commit `95bd596` is pushed to `docs/free-docker-postmerge-134`; no PR is open and remote CI is NOT RUN. No route, runtime service, account, payment, upload, deployment or product processing changed; do not claim the live Workers endpoint contains this source.
+
+**28 November 2026, browser-cache recovery.** Docker acquired the exact pinned image (`sha256:6446946a...`); Ubuntu 24.04.5, Node v24.22.3, pnpm 10.34.9 and all four required browser engine directories were verified. Frozen install and Free static verification (49 files, tree `148f0322...`) passed inside that browser container. The complete desktop-Chromium matrix is **FAIL**: sequential execution produces order-sensitive five-second image-selection timeouts. Focused EXIF and synchronous-Canvas cases passed alone (718 ms and 1.6 s). No source/test change was made; this is a Docker Desktop local execution diagnosis, not a product defect or release claim. Four-profile local verification remains incomplete.
+
+28 November, F6-00 evidence collection completed locally. Reconciled 36 unique route/profile pairs from browser job 140515170351 with the nine-route inventory. See the [measurements](../IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md).
+
+**28 November 2026.** Reconciled #134 against GitHub. PR commit `bbb3160` and merge `69aad3a` passed runs 45999263946 and 46001804676 respectively. Docker Desktop reported `linux`. The local image cache lacked `mcr.microsoft.com/playwright:v1.58.2-noble`. Local matrix verification remains open.
+
 ## Active work entry: FREE-FRONTEND-DOCKER-PROPOSAL-01
+
+The 28 November retry completed one layer before cancellation. The pinned image was still absent at the final image inspection. Local browser, accessibility, privacy and no-upload verification is **NOT RUN**. GitHub reported 12 successful jobs for merge commit `69aad3a`.
 
 | Field | Actual recorded information |
 | --- | --- |
