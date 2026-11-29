@@ -16,7 +16,15 @@ useSeoMeta({
         <strong>{{ tool.name }}</strong><span>{{ tool.description }}</span><span class="arrow" aria-hidden="true">↗</span>
       </NuxtLink>
     </nav>
-    <p class="help">Each tool lists its supported formats and size limits. Exported images omit the original metadata.</p>
+    <section class="trust-panel" aria-labelledby="privacy-first-title">
+      <h2 id="privacy-first-title">Private by design</h2>
+      <ul>
+        <li>Selected images are processed in this browser.</li>
+        <li>No account is required to use the Free tools.</li>
+        <li>Download the result when you are ready.</li>
+      </ul>
+      <p>Each tool lists its supported formats and size limits. Exported images omit the original metadata.</p>
+    </section>
   </main>
 </template>
 
@@ -30,4 +38,6 @@ useSeoMeta({
 .tool-card strong { display: block; font-size: 1.45rem; }
 .tool-card span { display: block; margin-top: .5rem; color: #c0cfe2; font-weight: 400; line-height: 1.5; }
 .tool-card .arrow { position: absolute; top: .9rem; right: 1rem; color: var(--img-color-accent); }
+.trust-panel { max-width: 54rem; margin-top: 2rem; padding: 1.25rem 1.4rem; border-left: 3px solid var(--img-color-accent); background: #102038; }
+.trust-panel h2 { font-size: 1.25rem; }.trust-panel ul { display: grid; gap: .4rem; margin: .8rem 0; padding-left: 1.2rem; }.trust-panel p { margin: 0; color: var(--img-color-muted); line-height: 1.5; }
 </style>

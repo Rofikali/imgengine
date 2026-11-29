@@ -14,6 +14,8 @@
 
 **F6-02C local checkpoint (29 November 2026):** Shared Footer is `READY_FOR_REVIEW` locally. The typed tool/product configuration and real legal/license links passed units, typecheck, audit, static verification and all 220 four-browser cases. It is not pushed, merged or deployed.
 
+**F6-02D local checkpoint (29 November 2026):** The Free landing page now adds concise, truthful browser-local guidance without a new route, package, request, account flow or product claim. It passed 115 units, typecheck, zero-advisory audit, a 49-file static verifier and 220 pinned four-browser cases from the Linux-volume runner. It is local only.
+
 Use the [merged-main route baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) for F6-00 comparisons at `69aad3a`.
 
 PR #134 merged on `main` at `69aad3a`. Use the dedicated Free Compose service for browser-local frontend work. See [current verification](next.md).

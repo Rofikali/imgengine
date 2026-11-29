@@ -6,6 +6,8 @@
 
 **F6-02C footer verification:** require real-link checks, static route/404/CSP, no-upload/privacy and all four browser profiles. The 29 November local footer revision passed 220 browser cases; retain local-only status until explicit remote authorization.
 
+**F6-02D landing-page recipe:** improve orientation with source-backed, browser-local statements only. Preserve the five tool links, privacy/no-upload assertions, static route contract and layout-width test; do not create a shared component for one consumer. The 29 November local revision passed 220 browser cases.
+
 **Browser-cache recovery recipe (28 November):** the exact image digest `sha256:6446946a...` is cached locally. Verify its four engine directories and provide the approved Node 24 runtime before invoking pnpm. If the serial matrix has order-sensitive timeouts but a focused test passes, record **FAIL / environment diagnosis** and preserve both artifacts; do not raise timeouts, skip cases, or call the CI pass a local pass.
 
 **Live reconciliation recipe (28 November):** use an approved Ubuntu frontend container with `--no-deps` for read-only endpoint checks. Record redirects, all route status/title pairs, 404 behavior and response headers separately from account/artifact proof. A reachable `workers.dev` URL does not prove Cloudflare product mode, deployed Git SHA, analytics/billing settings, no-upload behavior or release authorization.

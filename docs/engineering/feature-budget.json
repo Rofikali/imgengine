@@ -49,6 +49,12 @@
       "note": "First bounded shared-footer implementation passed full local four-browser verification; no PR attempt has been opened."
     },
     {
+      "id": "F6-02D",
+      "prs": [],
+      "status": "READY_FOR_REVIEW",
+      "note": "First bounded landing-page refinement passed full local four-browser verification; no PR attempt has been opened."
+    },
+    {
       "id": "F6-00",
       "prs": [
         128,
