@@ -1,5 +1,7 @@
 # imgengine
 
+F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
+
 **29 November owner boundary:** future work is committed locally only. Do not push, open/update a PR, merge or deploy without a new explicit instruction.
 
 **Shared UI structure:** the Free shell is being modularized incrementally around typed tool/product configuration, not a bulk rewrite. [HLD/LLD and engineering review boundaries](docs/engineering/F6_SHARED_UI_HLD_LLD.md).

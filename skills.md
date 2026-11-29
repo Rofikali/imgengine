@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
+
 **29 November remote-write rule:** Commit future IMGENGINE work locally only. Never push, create/update a PR, merge, deploy, tag, change a provider account or spend unless the owner gives a new explicit instruction.
 
 **Shared-UI architecture recipe:** apply composition and typed immutable configuration before creating folders/packages. Reuse shell presentation only; preserve tool workflows, privacy boundaries and independent product release contracts. See [F6 HLD/LLD](docs/engineering/F6_SHARED_UI_HLD_LLD.md).

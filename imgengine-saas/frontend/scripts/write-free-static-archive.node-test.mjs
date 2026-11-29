@@ -12,7 +12,7 @@ import { writeFreeArchiveCandidate } from './write-free-static-archive.mjs'
 const sha = 'a'.repeat(40)
 const routes = [
   '/', '/resize-image', '/crop-image', '/compress-image', '/rotate-image',
-  '/convert-image', '/privacy', '/terms', '/support',
+  '/convert-image', '/about', '/contact', '/privacy', '/terms', '/support',
 ]
 
 function withFixture(fn) {

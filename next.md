@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
+
 **29 November 2026 — owner remote-write boundary:** Commit future work locally only; do not push, open/update PRs, merge, deploy, tag, mutate provider accounts or spend without a fresh explicit owner instruction. The existing pushed F6-02B review branch may be inspected only.
 
 **29 November 2026 — F6-02C IMPLEMENTED / READY_FOR_REVIEW / local only:** The existing Free footer was extracted into a shared component that exposes only real current links: five Free tools, active/planned product status, Support/Privacy/Terms and the existing shipped licenses file. No new page, company claim, account, contact backend, external request, package or product logic was added. Static route/privacy/broken-link tests and mandatory documentation were updated; the checkpoint is committed locally only.

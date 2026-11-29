@@ -6,14 +6,14 @@ import { fileURLToPath } from 'node:url'
 
 test('Free public notice sources contain the operator contact component and final copy', () => {
   for (const name of ['privacy', 'terms', 'support']) {
-    const source = readFileSync(fileURLToPath(new URL('../free-static/' + name + '.vue', import.meta.url)), 'utf8')
+    const source = readFileSync(fileURLToPath(new URL('../free-static/pages/' + name + '.vue', import.meta.url)), 'utf8')
     assert.doesNotMatch(source, /PRE-LAUNCH DRAFT|pending actual publication approval/i)
     assert.ok(source.includes('<FreeNoticeContact />'))
   }
 })
 
 test('Shared metadata identifies the contact and effective event', () => {
-  const source = readFileSync(new URL('../free-static/FreeNoticeContact.vue', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../free-static/site/FreeNoticeContact.vue', import.meta.url), 'utf8')
   assert.match(source, /Rofik Ali — Independent operator of IMGENGINE/)
   assert.ok(source.includes('href="mailto:alirofikr@gmail.com"'))
   assert.match(source, /Effective from first public availability/)

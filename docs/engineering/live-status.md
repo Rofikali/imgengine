@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
+
 **29 November 2026 — owner remote-write boundary.** Future work is committed locally only. Do not push branches, create/update PRs, merge, deploy, tag, mutate provider accounts or spend unless the owner gives a fresh explicit instruction. The existing F6-02B review branch is read-only for this purpose.
 
 **29 November 2026 — F6-02C IMPLEMENTED / READY_FOR_REVIEW / local only.** The bounded shared-footer increment moved existing footer links into a Free static component: five active Free tools, typed active/planned product status, Support/Privacy/Terms and the existing generated license text. No new route, contact backend, service, dependency, external request, product capability, provider action or deployment. Changed source paths: `app.vue`, new `free-static/FreeSiteFooter.vue`, static browser test and mandatory documentation.

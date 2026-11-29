@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
+
 **Remote-write boundary (owner directive, 29 November 2026):** Commit future work locally only. Do not push branches, create/update PRs, merge, deploy, tag, alter provider settings or spend without a new explicit owner instruction. Existing pushed branch `docs/free-docker-postmerge-134` may be inspected read-only.
 
 **Local browser checkpoint (28 November 2026):** Docker Desktop Linux, Ubuntu 24.04.5, Node v24.22.3, pnpm 10.34.9 and the exact CI-pinned Playwright digest `sha256:6446946a...` are verified. Frozen install and a 49-file static verifier passed in that image. The complete desktop-Chromium matrix is **FAIL / not release evidence**: order-sensitive five-second source-selection timeouts occur after earlier tests, while the same EXIF and Canvas cases pass in isolation. Do not weaken tests or infer a product regression; retain the merged-main CI pass at `69aad3a` and diagnose the local Docker Desktop execution separately.
