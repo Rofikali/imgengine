@@ -36,7 +36,7 @@
         139
       ],
       "status": "PR_OPEN",
-      "note": "Fifth/final opened attempt #139: isolated Free homepage semantic roles and computed CSS regression checks. Exact-head CI pending; no sixth attempt. Broader design acceptance and F5 disposition open."
+      "note": "Fifth/final PR #139: run 46462334795 selected static-only, frontend verification passed, Firefox failed programmatic focus color assertion; same PR repair uses actual Tab/Shift+Tab. New head runtime evidence pending; no sixth attempt."
     },
     {
       "id": "F6-02B",
@@ -132,7 +132,7 @@
         138
       ],
       "status": "PARTIAL",
-      "note": "PR #138 merged at 0615b906; exact-head and main full CI both succeeded on attempt 2. Eligible subsequent Free-static selection to verify on #139."
+      "note": "PR #138 exact-head/main CI passed; #139 run 46462334795 proves free_only=true, two frontend jobs selected and seven unrelated skipped. Browser failure correctly rejected by aggregate. Postmerge selective proof remains pending."
     }
   ],
   "planning_prs": [

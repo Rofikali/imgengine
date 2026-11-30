@@ -154,10 +154,17 @@ test('Free landing page links to exactly five local tools', async ({ page }) => 
   await expect(page.getByRole('region', { name: 'Private by design' })).toHaveCSS('background-color', 'rgb(16, 32, 56)')
   const firstCard = nav.getByRole('link').first()
   await expect(firstCard.locator('span').first()).toHaveCSS('color', 'rgb(192, 207, 226)')
+  // Programmatic focus alone does not establish keyboard modality in every browser.
+  // Traverse adjacent links with the keyboard, then assert real focus-visible styling.
   await firstCard.focus()
+  await page.keyboard.press('Tab')
+  await expect(nav.getByRole('link').nth(1)).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(firstCard).toBeFocused()
   await expect(firstCard).toHaveCSS('background-color', 'rgb(24, 44, 72)')
   await expect(firstCard).toHaveCSS('border-top-color', 'rgb(137, 182, 255)')
-  await firstCard.blur()
+  await page.keyboard.press('Tab')
+  await expect(nav.getByRole('link').nth(1)).toBeFocused()
   await expect(firstCard).toHaveCSS('background-color', 'rgb(18, 33, 57)')
   for (const [name, path, heading] of freeTools) {
     await expect(nav.getByRole('link', { name: new RegExp('^' + name.split(' ')[0] + ' ') })).toHaveAttribute('href', path)
