@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+Free header disclosures share the native HTML group name. Check switching directly from one open menu to the other during narrow viewport verification.
+
 F6-07 route reflow checks run after the configured profile’s baseline sample.
 
 F6-05 route measurements belong in the browser harness. Keep the compression settings in the detached asset inventory.

@@ -101,10 +101,18 @@ for (const route of freeRoutes) {
       const bar = page.getByRole('navigation', { name: 'Site navigation' })
       for (const name of ['Products', 'Tools']) {
         const toggle = bar.locator('summary').filter({ hasText: name })
-        await toggle.click()
+        await toggle.focus()
+        await toggle.press('Space')
+        await expect(toggle.locator('..')).toHaveJSProperty('open', true)
+        await expect(bar.locator('details[open]')).toHaveCount(1)
         await expect.poll(overflow, { message: name + ' disclosure at 320 CSS pixels' }).toBeLessThanOrEqual(0)
-        await toggle.click()
       }
+      const toolsToggle = bar.locator('summary').filter({ hasText: 'Tools' })
+      await page.keyboard.press('Tab')
+      await expect(bar.getByRole('link', { name: 'Resize', exact: true })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(toolsToggle).toBeFocused()
+      await expect(bar.locator('details[open]')).toHaveCount(0)
     }
   })
 }

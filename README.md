@@ -1,5 +1,7 @@
 # imgengine
 
+On small screens, opening Tools closes Products. Escape from a tool link returns keyboard focus to Tools.
+
 At narrow widths, the Free header places the site name on its own row above the navigation controls. Verification is queued for the F6 Docker run.
 
 F6 route measurements report CSS and JavaScript encoded body bytes separately for each browser profile. Collection is scheduled for consolidated verification.

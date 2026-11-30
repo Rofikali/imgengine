@@ -17,7 +17,7 @@ function closeMenu(event: KeyboardEvent) {
       <NuxtLink class="wordmark" to="/" aria-label="IMGENGINE home"><span aria-hidden="true" class="mark"></span>IMGENGINE</NuxtLink>
       <NuxtLink to="/">Home</NuxtLink>
       <NuxtLink v-for="tool in tools" :key="tool.path" class="desktop-tool" :to="tool.path">{{ tool.name }}</NuxtLink>
-      <details class="products-menu" @keydown.esc="closeMenu">
+      <details name="free-header-menu" class="products-menu" @keydown.esc="closeMenu">
         <summary>Products</summary>
         <div class="product-menu" role="group" aria-label="Product availability">
           <template v-for="product in products" :key="product.name">
@@ -26,7 +26,7 @@ function closeMenu(event: KeyboardEvent) {
           </template>
         </div>
       </details>
-      <details class="mobile-tools" @keydown.esc="closeMenu">
+      <details name="free-header-menu" class="mobile-tools" @keydown.esc="closeMenu">
         <summary>Tools</summary>
         <div class="tool-menu">
           <a v-for="tool in tools" :key="tool.path" :href="tool.path" :aria-current="$route.path === tool.path ? 'page' : undefined">{{ tool.name }}</a>
