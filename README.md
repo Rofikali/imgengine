@@ -1,5 +1,7 @@
 # imgengine
 
+**F6-01A integration checkpoint:** [Draft PR #137](https://github.com/Rofikali/imgengine/pull/137) is the fourth recorded attempt (4/5); exact-head CI and applicable F5/baseline acceptance remain pending. No release or deployment.
+
 PR #136 merged at `8acaa6cc01b90b44b9b8a4bc1d69e3bb4504a92c`; [main CI](https://github.com/Rofikali/imgengine/actions/runs/46400221750) and [Free evidence CI](https://github.com/Rofikali/imgengine/actions/runs/46400221731) succeeded. PR #136 records 115 units, 77 script fixtures, 244 browser cases, 44 route/profile observations and 56-file artifact `fc28e011c8b7f3751461f0c805de7cedc6503aa20e27f0675dd6bf140943564b`; owner-reported keyboard, screen-reader and zoom checks lack browser/AT versions. These are historical candidate results, not live deployment proof.
 
 **F6-01A continuation candidate:** Extract five existing homepage color values into semantic tokens, preserving resolved values and all five tools. No dependency, markup, runtime, privacy, route or release change. Source substitution checked; Nuxt build/typecheck/browser/visual checks NOT RUN at preparation. F5 live/provenance/legal/account disposition and baseline acceptance remain open; draft integration only until those prerequisites are resolved. No new feature identifier or extra attempt budget.

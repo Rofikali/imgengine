@@ -31,10 +31,11 @@
       "prs": [
         128,
         129,
-        130
+        130,
+        137
       ],
-      "status": "PARTIAL",
-      "note": "Three recorded attempts include inherited token changes. Independent acceptance remains partial."
+      "status": "PR_OPEN",
+      "note": "Fourth recorded attempt, draft PR #137; five homepage token roles preserve values. Source substitution parity checked; exact-head CI and F5/baseline disposition remain pending. No release."
     },
     {
       "id": "F6-02B",

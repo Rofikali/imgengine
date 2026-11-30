@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+**F6-01A integration checkpoint:** [Draft PR #137](https://github.com/Rofikali/imgengine/pull/137) is the fourth recorded attempt (4/5); exact-head CI and applicable F5/baseline acceptance remain pending. No release or deployment.
+
 **30 November 2026 — owner-authorized GitHub continuation:** The owner explicitly authorizes remote source/documentation branches, PRs and existing CI for IMGENGINE. This supersedes the 29 November local-only rule for authorized repository work; preserve one bounded integration at a time, protected main, five opened PRs per stable feature, exact-head checks and review. No implicit production deployment, tag, provider/account changes, spending, or release approval. `go ahead` selects the next eligible task from next.md; it is not a scheduler.
 
 **F6-01A continuation candidate:** Extract five existing homepage color values into semantic tokens, preserving resolved values and all five tools. No dependency, markup, runtime, privacy, route or release change. Source substitution checked; Nuxt build/typecheck/browser/visual checks NOT RUN at preparation. F5 live/provenance/legal/account disposition and baseline acceptance remain open; draft integration only until those prerequisites are resolved. No new feature identifier or extra attempt budget.

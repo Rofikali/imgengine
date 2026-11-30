@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+**F6-01A integration checkpoint:** [Draft PR #137](https://github.com/Rofikali/imgengine/pull/137) is the fourth recorded attempt (4/5); exact-head CI and applicable F5/baseline acceptance remain pending. No release or deployment.
+
 **30 November 2026 — owner-authorized GitHub continuation:** The owner explicitly authorizes remote source/documentation branches, PRs and existing CI for IMGENGINE. This supersedes the 29 November local-only rule for authorized repository work; preserve one bounded integration at a time, protected main, five opened PRs per stable feature, exact-head checks and review. No implicit production deployment, tag, provider/account changes, spending, or release approval. `go ahead` selects the next eligible task from next.md; it is not a scheduler.
 
 PR #136 merged at `8acaa6cc01b90b44b9b8a4bc1d69e3bb4504a92c`; [main CI](https://github.com/Rofikali/imgengine/actions/runs/46400221750) and [Free evidence CI](https://github.com/Rofikali/imgengine/actions/runs/46400221731) succeeded. PR #136 records 115 units, 77 script fixtures, 244 browser cases, 44 route/profile observations and 56-file artifact `fc28e011c8b7f3751461f0c805de7cedc6503aa20e27f0675dd6bf140943564b`; owner-reported keyboard, screen-reader and zoom checks lack browser/AT versions. These are historical candidate results, not live deployment proof.
