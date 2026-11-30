@@ -35,7 +35,7 @@
         137
       ],
       "status": "PARTIAL",
-      "note": "Fourth attempt #137 merged at 6ffe0347. Exact-head isolated CI passed (5 success, 7 skipped). Palette baseline only; semantic token implementation remains deferred."
+      "note": "Four opened attempts, #137 merged and baseline passed. Fifth candidate staged without PR: five Free-home scoped semantic roles, expanded computed-style regression assertions. Shared stylesheet unchanged; broader design acceptance pending."
     },
     {
       "id": "F6-02B",
@@ -127,10 +127,11 @@
       "prs": [
         130,
         131,
-        132
+        132,
+        138
       ],
       "status": "PARTIAL",
-      "note": "Three opened attempts. Fourth candidate staged without PR: exact current Free path inventory and non-executable planning metadata; policy rollout full CI requires explicit disposition."
+      "note": "PR #138 merged at 0615b906; exact-head full CI passed attempt 2 (12/12); postmerge CI and eligible subsequent Free-only proof pending."
     }
   ],
   "planning_prs": [

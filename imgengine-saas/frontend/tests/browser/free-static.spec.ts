@@ -152,6 +152,13 @@ test('Free landing page links to exactly five local tools', async ({ page }) => 
     await expect(card).toHaveCSS('border-top-color', 'rgb(53, 77, 110)')
   }
   await expect(page.getByRole('region', { name: 'Private by design' })).toHaveCSS('background-color', 'rgb(16, 32, 56)')
+  const firstCard = nav.getByRole('link').first()
+  await expect(firstCard.locator('span').first()).toHaveCSS('color', 'rgb(192, 207, 226)')
+  await firstCard.focus()
+  await expect(firstCard).toHaveCSS('background-color', 'rgb(24, 44, 72)')
+  await expect(firstCard).toHaveCSS('border-top-color', 'rgb(137, 182, 255)')
+  await firstCard.blur()
+  await expect(firstCard).toHaveCSS('background-color', 'rgb(18, 33, 57)')
   for (const [name, path, heading] of freeTools) {
     await expect(nav.getByRole('link', { name: new RegExp('^' + name.split(' ')[0] + ' ') })).toHaveAttribute('href', path)
     await nav.getByRole('link', { name: new RegExp('^' + name.split(' ')[0] + ' ') }).click()
