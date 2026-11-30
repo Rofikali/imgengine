@@ -32,10 +32,11 @@
         128,
         129,
         130,
-        137
+        137,
+        139
       ],
-      "status": "PARTIAL",
-      "note": "Four opened attempts, #137 merged and baseline passed. Fifth candidate staged without PR: five Free-home scoped semantic roles, expanded computed-style regression assertions. Shared stylesheet unchanged; broader design acceptance pending."
+      "status": "PR_OPEN",
+      "note": "Fifth/final opened attempt #139: isolated Free homepage semantic roles and computed CSS regression checks. Exact-head CI pending; no sixth attempt. Broader design acceptance and F5 disposition open."
     },
     {
       "id": "F6-02B",
@@ -131,7 +132,7 @@
         138
       ],
       "status": "PARTIAL",
-      "note": "PR #138 merged at 0615b906; exact-head full CI passed attempt 2 (12/12); postmerge CI and eligible subsequent Free-only proof pending."
+      "note": "PR #138 merged at 0615b906; exact-head and main full CI both succeeded on attempt 2. Eligible subsequent Free-static selection to verify on #139."
     }
   ],
   "planning_prs": [
