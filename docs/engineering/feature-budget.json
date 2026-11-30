@@ -31,64 +31,84 @@
       "prs": [
         128,
         129,
-        130
+        130,
+        137
       ],
       "status": "PARTIAL",
-      "note": "Three recorded attempts include inherited token changes. Independent acceptance remains partial."
+      "note": "Fourth attempt #137 merged at 6ffe0347. Exact-head isolated CI passed (5 success, 7 skipped). Palette baseline only; semantic token implementation remains deferred."
     },
     {
       "id": "F6-02B",
-      "prs": [135, 136],
-      "status": "PR_OPEN",
-      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+      "prs": [
+        135,
+        136
+      ],
+      "status": "PARTIAL",
+      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
     },
     {
       "id": "F6-02C",
-      "prs": [136],
-      "status": "PR_OPEN",
-      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+      "prs": [
+        136
+      ],
+      "status": "PARTIAL",
+      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
     },
     {
       "id": "F6-02D",
-      "prs": [136],
-      "status": "PR_OPEN",
-      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+      "prs": [
+        136
+      ],
+      "status": "PARTIAL",
+      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
     },
     {
       "id": "F6-02E",
-      "prs": [136],
-      "status": "PR_OPEN",
-      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+      "prs": [
+        136
+      ],
+      "status": "PARTIAL",
+      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
     },
     {
       "id": "F6-03A",
-      "prs": [136],
-      "status": "PR_OPEN",
-      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+      "prs": [
+        136
+      ],
+      "status": "PARTIAL",
+      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
     },
     {
       "id": "F6-03B",
-      "prs": [136],
-      "status": "PR_OPEN",
-      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+      "prs": [
+        136
+      ],
+      "status": "PARTIAL",
+      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
     },
     {
       "id": "F6-04A",
-      "prs": [136],
-      "status": "PR_OPEN",
-      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+      "prs": [
+        136
+      ],
+      "status": "PARTIAL",
+      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
     },
     {
       "id": "F6-07",
-      "prs": [136],
-      "status": "PR_OPEN",
-      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+      "prs": [
+        136
+      ],
+      "status": "PARTIAL",
+      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
     },
     {
       "id": "F6-05",
-      "prs": [136],
-      "status": "PR_OPEN",
-      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+      "prs": [
+        136
+      ],
+      "status": "PARTIAL",
+      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
     },
     {
       "id": "F6-00",
@@ -110,7 +130,7 @@
         132
       ],
       "status": "PARTIAL",
-      "note": "#130 introduced the scope policy. #131 and #132 extended Free frontend execution and selection."
+      "note": "Three opened attempts. Fourth candidate staged without PR: exact current Free path inventory and non-executable planning metadata; policy rollout full CI requires explicit disposition."
     }
   ],
   "planning_prs": [

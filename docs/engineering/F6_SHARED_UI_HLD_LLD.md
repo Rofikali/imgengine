@@ -1,5 +1,34 @@
 # F6 shared UI HLD/LLD — incremental Free-first boundary
 
+**30 November 2026 — #137 merged / GOV-FREE-SCOPE-01 development candidate:** PR #137 merged at `6ffe0347d7223a2f42db7a56dc1c470813d4c4f5`; [exact head CI](https://github.com/Rofikali/imgengine/actions/runs/46423558425) five succeeded, seven unrelated jobs skipped. Main run [46425616838](https://github.com/Rofikali/imgengine/actions/runs/46425616838) still running at inspection; seven unrelated jobs skipped. Palette baseline only; deferred token code remains in history. Reconcile #136 and #137 ledger; F6-01A 4/5, GOV-FREE-SCOPE-01 3/5 until a PR is actually opened. This branch candidate updates exact reviewed existing Free shell/config/landing paths and non-executable metadata paths, with selector fixtures. No product code moves, new dependencies, workflows, gate changes, deployment or cost. Candidate Node tests and CI NOT RUN. Do not open policy PR until owner explicitly accepts one-time full trusted-base verification; ordinary Free work remains static-only.
+
+## Proposed professional folder layout (incremental, not a migration)
+
+```text
+imgengine-saas/frontend/
+  app.vue                       # existing shared composition root
+  pages/                        # thin Nuxt route adapters (retain paths)
+  free-static/
+    config/                     # typed navigation and product availability
+    site/                       # header, footer, notice contact
+    pages/                      # landing and information views
+    empty-server/               # existing static build isolation; never runtime code
+    features/                   # proposed only after approved extraction
+      photo-sheet/              # future separate scope: geometry, editor, render
+  components/free/              # compatible editor presentation only
+  assets/css/                   # shared semantic design tokens
+  composables/                  # existing operation lifecycle controllers
+  utils/                        # pure geometry, validation and image processing
+  workers/                      # bounded local execution
+  server/api/                   # existing server-backed routes, excluded from Free
+  tests/browser/                # existing browser fixtures and privacy gates
+  scripts/                      # artifact preparation, validation and test runners
+infra/                          # existing separate Free Docker and integrated services
+docs/engineering/              # HLD/LLD, activity, feature-attempt ledger
+```
+
+Keep Nuxt route discovery, component auto-imports, explicit imports, eleven static routes, true 404, CSP, no-upload and current processing behavior. Proposed feature folders are not created until they have a real consumer and stable ownership. Do not migrate shared local processing into Free-only merely to avoid tests. Avoid barrel exports across product boundaries, circular imports, speculative layers or a parallel frontend workspace. Folder moves, additions, deletions, configuration and runtime boundary changes require separately reviewed impact and applicable tests; unknown paths remain fail closed. One product feature at a time. Review DRY/KISS/YAGNI/SOLID, ownership, HLD/LLD, security, browser performance and business cost. Rollback by reverting a bounded extraction. The current policy candidate only reconciles existing paths; the future Photo Sheet Maker remains planned.
+
 The shell keys FreeSiteHeader by route path. When the page changes, Vue mounts a header with fresh native disclosure state.
 
 FreeToolLinks derives its current-path type from the tool catalog. CSS gap spaces adjacent links while their visible text supplies their accessible names.

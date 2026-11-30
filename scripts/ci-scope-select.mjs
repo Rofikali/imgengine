@@ -29,12 +29,17 @@ const PLANNING_DOCS = new Set([
   "docs/IMGENGINE_F6_SHARED_UI_DOMAIN_MONETIZATION_ROADMAP.md",
   "docs/IMGENGINE_FRONTEND_EXCELLENCE_PROGRAM_F6.md",
   "docs/IMGENGINE_FRONTEND_EXCELLENCE_F6_ACCEPTANCE_MATRIX.md",
-  "docs/IMGENGINE_COMMERCIAL_READINESS_AND_UNIT_ECONOMICS.md"
+  "docs/IMGENGINE_COMMERCIAL_READINESS_AND_UNIT_ECONOMICS.md",
+  "docs/engineering/F6_SHARED_UI_HLD_LLD.md",
+  // Non-executable, agent-maintained attempt records; never authority for scope.
+  "docs/engineering/feature-budget.json"
 ])
 const FREE_ONLY = new Set([
-  'imgengine-saas/frontend/free-static/FreeSiteHeader.vue',
-  'imgengine-saas/frontend/free-static/landing.vue',
-  'imgengine-saas/frontend/free-static/tools.ts',
+  'imgengine-saas/frontend/free-static/site/FreeSiteHeader.vue',
+  'imgengine-saas/frontend/free-static/site/FreeSiteFooter.vue',
+  'imgengine-saas/frontend/free-static/pages/landing.vue',
+  'imgengine-saas/frontend/free-static/config/tools.ts',
+  'imgengine-saas/frontend/free-static/config/products.ts',
   'imgengine-saas/frontend/tests/browser/free-static.spec.ts',
 ])
 const REVIEWED_LOCAL_FRONTEND = new Set([
@@ -68,16 +73,10 @@ const REVIEWED_LOCAL_FRONTEND = new Set([
   "imgengine-saas/frontend/tests/browser/orientation.ts",
   "imgengine-saas/frontend/tests/browser/static-payload.ts"
 ])
-const FRONTEND_SHELL = new Set([
-  "imgengine-saas/frontend/app.vue",
-  "imgengine-saas/frontend/free-static/FreeSiteHeader.vue",
-  "imgengine-saas/frontend/free-static/landing.vue",
-  "imgengine-saas/frontend/free-static/tools.ts"
-])
 
 function impact(path) {
   if (PLANNING_DOCS.has(path)) return new Set()
-  if (FREE_ONLY.has(path) || REVIEWED_LOCAL_FRONTEND.has(path) || FRONTEND_SHELL.has(path)) return FRONTEND
+  if (FREE_ONLY.has(path) || REVIEWED_LOCAL_FRONTEND.has(path)) return FRONTEND
   if (['README.md', 'next.md', 'next-history.md', 'docs/README.md'].includes(path) || /^docs\/notes\/[^/]+\.md$/.test(path)) return new Set()
   if (/^docs\/(FRONTEND_[A-Z0-9_]+|IMGENGINE_FRONTEND_[A-Z0-9_]+)\.md$/.test(path)) return FRONTEND
   if (path === 'docs/api.md' || /^docs\/P1[23]_[A-Z0-9_]+\.md$/.test(path)) return HTTP

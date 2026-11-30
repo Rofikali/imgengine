@@ -65,8 +65,8 @@ test('push, merge queue, unknown event always full', () => {
 test('full policy has no missing job', () => assert.deepEqual(names(full()), all))
 
 // Mandatory doc-sync must not turn an otherwise isolated frontend PR into full CI.
-const planningDocs = ["AGENTS.md","skills.md","docs/engineering/live-status.md","imgengine-saas/frontend/AGENTS.md","docs/IMGENGINE_F6_SHARED_UI_DOMAIN_MONETIZATION_ROADMAP.md","docs/IMGENGINE_FRONTEND_EXCELLENCE_PROGRAM_F6.md","docs/IMGENGINE_FRONTEND_EXCELLENCE_F6_ACCEPTANCE_MATRIX.md","docs/IMGENGINE_COMMERCIAL_READINESS_AND_UNIT_ECONOMICS.md"]
-const shellPaths = ["imgengine-saas/frontend/app.vue","imgengine-saas/frontend/free-static/FreeSiteHeader.vue","imgengine-saas/frontend/free-static/landing.vue","imgengine-saas/frontend/free-static/tools.ts"]
+const planningDocs = ["AGENTS.md","skills.md","docs/engineering/live-status.md","imgengine-saas/frontend/AGENTS.md","docs/IMGENGINE_F6_SHARED_UI_DOMAIN_MONETIZATION_ROADMAP.md","docs/IMGENGINE_FRONTEND_EXCELLENCE_PROGRAM_F6.md","docs/IMGENGINE_FRONTEND_EXCELLENCE_F6_ACCEPTANCE_MATRIX.md","docs/IMGENGINE_COMMERCIAL_READINESS_AND_UNIT_ECONOMICS.md","docs/engineering/F6_SHARED_UI_HLD_LLD.md","docs/engineering/feature-budget.json"]
+const shellPaths = ["imgengine-saas/frontend/app.vue","imgengine-saas/frontend/free-static/site/FreeSiteHeader.vue","imgengine-saas/frontend/free-static/pages/landing.vue","imgengine-saas/frontend/free-static/config/tools.ts"]
 for (const path of planningDocs) test('planning only: ' + path, () => assert.deepEqual(names(classifyDiff(record(path))), []))
 for (const path of shellPaths) test('shell + mandatory docs: ' + path, () => assert.deepEqual(names(classifyDiff(planningDocs.map(p => record(p)).join('') + record(path))), frontend))
 test('PR 127 planning-only path set selects no runtime jobs', () => assert.deepEqual(names(classifyDiff([...planningDocs, 'README.md', 'next.md'].map(p => record(p)).join(''))), []))
@@ -74,7 +74,7 @@ for (const path of ['docs/releases/free/v1.0.0/release-manifest.json','docs/engi
 test('planning deletion still fails closed', () => assert.deepEqual(names(classifyDiff(record('AGENTS.md', 'D'))), all))
 
 test('only existing Free presentation paths plus planning docs opt in', () => {
-  for (const path of ['FreeSiteHeader.vue', 'landing.vue', 'tools.ts']) {
+  for (const path of ['site/FreeSiteHeader.vue', 'site/FreeSiteFooter.vue', 'pages/landing.vue', 'config/tools.ts', 'config/products.ts']) {
     const d = classifyDiff(record('AGENTS.md') + record('imgengine-saas/frontend/free-static/' + path))
     assert.equal(d.freeOnly, true)
     assert.deepEqual(names(d), frontend)
@@ -82,7 +82,7 @@ test('only existing Free presentation paths plus planning docs opt in', () => {
   }
 })
 test('mixed, added, unknown, config, native and full scope never opt in', () => {
-  const freePath = 'imgengine-saas/frontend/free-static/landing.vue'
+  const freePath = 'imgengine-saas/frontend/free-static/pages/landing.vue'
   for (const path of ['imgengine-saas/frontend/app.vue', 'imgengine-saas/frontend/assets/css/tokens.css', 'imgengine-saas/frontend/pages/resize-image.vue', 'imgengine-saas/frontend/free-static/unknown.vue', 'imgengine-saas/frontend/nuxt.config.ts', 'imgengine/src/a.c', '.github/workflows/ci.yml']) {
     assert.equal(classifyDiff(record(freePath) + record(path)).freeOnly, false)
   }
@@ -112,14 +112,14 @@ const pushGit = raw => args => {
   throw Error('unexpected git command')
 }
 test('main push selects only verified isolated or shared frontend boundaries', () => {
-  const isolated = selectFromEvent('push', push, pushGit(record('imgengine-saas/frontend/free-static/FreeSiteHeader.vue') + record('AGENTS.md')))
+  const isolated = selectFromEvent('push', push, pushGit(record('imgengine-saas/frontend/free-static/site/FreeSiteHeader.vue') + record('AGENTS.md')))
   assert.deepEqual(names(isolated), frontend); assert.equal(isolated.freeOnly, true)
   const local = selectFromEvent('push', push, pushGit(record('imgengine-saas/frontend/pages/resize-image.vue')))
   assert.deepEqual(names(local), frontend); assert.equal(local.freeOnly, false)
   assert.deepEqual(names(selectFromEvent('push', push, pushGit(record('README.md')))), [])
 })
 test('main push fails closed for mixed, unknown, new, deleted, policy and native changes', () => {
-  for (const raw of [record('imgengine/src/a.c'), record('scripts/ci-scope-select.mjs'), record('.github/workflows/ci.yml'), record('imgengine-saas/frontend/pages/new.vue','A'), record('imgengine-saas/frontend/free-static/tools.ts','D'), record('imgengine-saas/frontend/free-static/tools.ts') + record('backend/imgengine-api/src/lib.rs'), record('imgengine-saas/frontend/components/unknown.vue')]) {
+  for (const raw of [record('imgengine/src/a.c'), record('scripts/ci-scope-select.mjs'), record('.github/workflows/ci.yml'), record('imgengine-saas/frontend/pages/new.vue','A'), record('imgengine-saas/frontend/free-static/config/tools.ts','D'), record('imgengine-saas/frontend/free-static/config/tools.ts') + record('backend/imgengine-api/src/lib.rs'), record('imgengine-saas/frontend/components/unknown.vue')]) {
     assert.equal(selectFromEvent('push', push, pushGit(raw)).full, true)
   }
 })
@@ -135,4 +135,30 @@ test('static-specific spec selects isolated lane; normal-mode local spec does no
 
 test('multi-commit main push cannot narrow verification', () => {
   assert.equal(selectFromEvent('push', push, args => args[0] === 'rev-parse' && args[1] === b + '^' ? 'c'.repeat(40) : pushGit(record('README.md'))(args)).full, true)
+})
+
+// GOV-FREE-SCOPE-01: actual post-#136 path inventory, no prefix exemption.
+test('relocated Free shell paths plus synchronized metadata select static only', () => {
+  const paths = ["imgengine-saas/frontend/free-static/site/FreeSiteHeader.vue","imgengine-saas/frontend/free-static/site/FreeSiteFooter.vue","imgengine-saas/frontend/free-static/pages/landing.vue","imgengine-saas/frontend/free-static/config/tools.ts","imgengine-saas/frontend/free-static/config/products.ts"]
+  for (const path of paths) {
+    const raw = record(path) + record('docs/engineering/feature-budget.json') + record('docs/engineering/F6_SHARED_UI_HLD_LLD.md') + record('AGENTS.md')
+    const d = classifyDiff(raw)
+    assert.equal(d.freeOnly, true)
+    assert.deepEqual(names(d), frontend)
+    assert.equal(selectFromEvent('push', push, pushGit(raw)).freeOnly, true)
+    assert.equal(classifyDiff(record(path, 'A')).freeOnly, false)
+    assert.equal(classifyDiff(record(path, 'D')).full, true)
+  }
+})
+test('obsolete, unknown, legal, config and security paths remain fail closed', () => {
+  for (const path of ["imgengine-saas/frontend/free-static/FreeSiteHeader.vue","imgengine-saas/frontend/free-static/landing.vue","imgengine-saas/frontend/free-static/tools.ts","imgengine-saas/frontend/free-static/site/new.vue","imgengine-saas/frontend/free-static/pages/privacy.vue","imgengine-saas/frontend/free-static/pages/terms.vue","imgengine-saas/frontend/free-static/site/FreeNoticeContact.vue","imgengine-saas/frontend/free-static/empty-server/new.ts","imgengine-saas/frontend/nuxt.config.ts","docs/security.md","docs/releases/free/v1.0.0/release-manifest.json"]) {
+    assert.equal(classifyDiff(record(path)).full, true, path)
+  }
+})
+test('shared stylesheet and Free editor presentation retain normal frontend mode', () => {
+  for (const path of ['imgengine-saas/frontend/assets/css/tokens.css','imgengine-saas/frontend/app.vue','imgengine-saas/frontend/components/free/FreeEditorFeedback.vue']) {
+    const d = classifyDiff(record('imgengine-saas/frontend/free-static/pages/landing.vue') + record(path))
+    assert.deepEqual(names(d), frontend)
+    assert.equal(d.freeOnly, false)
+  }
 })
