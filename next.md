@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+The verified Free UI batch is open for integration review in [PR #136](https://github.com/Rofikali/imgengine/pull/136). Track required CI and review on this PR.
+
 30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
 
 30 November · Corrected F6 candidate `fc28e011…` passed all 244 browser cases. All 44 route/profile observations are recorded in the F6 baseline. The outstanding integration gate is the owner's manual keyboard, screen-reader and zoom review.

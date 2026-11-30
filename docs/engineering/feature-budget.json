@@ -2,7 +2,7 @@
   "schema_version": 1,
   "policy": "maximum-five-opened-prs-per-stable-feature",
   "limit": 5,
-  "as_of": "2026-11-28",
+  "as_of": "2026-11-30",
   "enforcement": "agent-maintained; CI enforcement not implemented",
   "historical_inventory": "partial; reconcile prior PRs before opening more feature PRs",
   "features": [
@@ -38,57 +38,57 @@
     },
     {
       "id": "F6-02B",
-      "prs": [135],
-      "status": "MERGED",
-      "note": "Navigation merged via #135 at bc6a169 with 12 successful main checks."
+      "prs": [135, 136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-02C",
-      "prs": [],
-      "status": "READY_FOR_REVIEW",
-      "note": "First bounded shared-footer implementation passed full local four-browser verification; no PR attempt has been opened."
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-02D",
-      "prs": [],
-      "status": "READY_FOR_REVIEW",
-      "note": "First bounded landing-page refinement passed full local four-browser verification; no PR attempt has been opened."
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-02E",
-      "prs": [],
-      "status": "IN_PROGRESS",
-      "note": "Static About/Contact route and allowlist work is locally implemented but owner-directed consolidated verification is deferred."
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-03A",
-      "prs": [],
-      "status": "IN_PROGRESS",
-      "note": "Five-consumer Free editor navigation extraction is locally implemented but owner-directed consolidated verification is deferred."
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-03B",
-      "prs": [],
-      "status": "IN_PROGRESS",
-      "note": "Shared editor feedback implemented locally. Consolidated verification pending."
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-04A",
-      "prs": [],
-      "status": "IN_PROGRESS",
-      "note": "Local tool guides and prerendered metadata assertions implemented. Consolidated verification pending."
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-07",
-      "prs": [],
-      "status": "IN_PROGRESS",
-      "note": "Narrow reflow coverage implemented locally. Consolidated verification pending."
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-05",
-      "prs": [],
-      "status": "IN_PROGRESS",
-      "note": "Route CSS and JS byte breakdown implemented locally. Measurements pending."
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-00",

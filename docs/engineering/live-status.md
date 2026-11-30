@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+The verified Free UI batch is open for integration review in [PR #136](https://github.com/Rofikali/imgengine/pull/136). Track required CI and review on this PR.
+
 30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
 
 30 November · Final Docker container `f6-reflow-verification` exited 0. The matrix reported success for desktop Chromium, mobile Chromium, Firefox and WebKit, 61 cases each. The retained log supplied 44 unique route/profile records. Manual review pending.
