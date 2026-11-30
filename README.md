@@ -1,12 +1,8 @@
 # imgengine
 
-**F6-01A integration checkpoint:** [Draft PR #137](https://github.com/Rofikali/imgengine/pull/137) is the fourth recorded attempt (4/5); exact-head CI and applicable F5/baseline acceptance remain pending. No release or deployment.
+**30 November 2026 — F6-01A / PR #137 scope repair (4/5):** Owner explicitly authorized GitHub source/docs/CI work and requires isolated Free-static verification. Prior candidate `3ec42ea06c9ba9ee468708bcec9476d5aed048fd` retained in branch history; full CI [46422536353](https://github.com/Rofikali/imgengine/actions/runs/46422536353) selected `shared-policy-unknown-or-high-risk`, and unrelated Rust/Docker jobs failed downloading Ubuntu apt indexes. This same PR now contains only the already-allowlisted static browser spec and planning docs; five-token implementation, new standalone HLD and machine ledger changes are deferred, not merged or discarded. Record attempt #137 (fourth) in this manual checkpoint; machine ledger needs later reconciliation. Exact-head CI NOT RUN at preparation. F5 disposition remains open; no release/deploy.
 
-PR #136 merged at `8acaa6cc01b90b44b9b8a4bc1d69e3bb4504a92c`; [main CI](https://github.com/Rofikali/imgengine/actions/runs/46400221750) and [Free evidence CI](https://github.com/Rofikali/imgengine/actions/runs/46400221731) succeeded. PR #136 records 115 units, 77 script fixtures, 244 browser cases, 44 route/profile observations and 56-file artifact `fc28e011c8b7f3751461f0c805de7cedc6503aa20e27f0675dd6bf140943564b`; owner-reported keyboard, screen-reader and zoom checks lack browser/AT versions. These are historical candidate results, not live deployment proof.
-
-**F6-01A continuation candidate:** Extract five existing homepage color values into semantic tokens, preserving resolved values and all five tools. No dependency, markup, runtime, privacy, route or release change. Source substitution checked; Nuxt build/typecheck/browser/visual checks NOT RUN at preparation. F5 live/provenance/legal/account disposition and baseline acceptance remain open; draft integration only until those prerequisites are resolved. No new feature identifier or extra attempt budget.
-
-Future browser-local Photo Sheet Maker remains planned, separate Free v1.x scope; no sixth route or current release expansion. See [proposal](docs/engineering/FREE_PHOTO_SHEET_HLD_LLD.md). The current product remains the five browser-local tools.
+Current five tools remain unchanged. The static browser spec records the homepage palette before a later semantic token refactor; new Photo Sheet Maker is planned only.
 
 30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
 
