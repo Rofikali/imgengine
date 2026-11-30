@@ -58,10 +58,11 @@
     {
       "id": "F6-02D",
       "prs": [
-        136
+        136,
+        140
       ],
       "status": "PARTIAL",
-      "note": "One prior opened attempt #136. Independent homepage visual hierarchy candidate staged: five decorative inline SVG tool icons in typed catalog and landing, existing static spec extended. No PR opened yet; runtime NOT RUN."
+      "note": "Second attempt #140 merged at ba7c3fe4; PR CI 46469855057 passed 5 jobs, 7 skipped. Postmerge CI 46471940920 running at inspection. Next bounded homepage hierarchy candidate staged without PR: responsive 1/2/3 columns, labelled tools heading, aligned trust panel. Runtime NOT RUN; manual visual/F5 acceptance open."
     },
     {
       "id": "F6-02E",
@@ -132,7 +133,7 @@
         138
       ],
       "status": "PARTIAL",
-      "note": "#138 full PR/main CI succeeded; #139 selective PR passed 5/7 skipped. #139 selective main run 46468843101 underway; aggregate pending."
+      "note": "#138 full PR/main CI succeeded. #139 selective PR and main CI passed five jobs, seven unrelated skipped; #140 selective PR passed. Narrow selector rollout verified for covered paths; remaining scope inventory/unknown-path limitations retained."
     }
   ],
   "planning_prs": [
