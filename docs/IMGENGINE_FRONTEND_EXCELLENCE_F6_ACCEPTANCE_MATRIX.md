@@ -1,5 +1,9 @@
 # IMGENGINE F6 — Frontend acceptance, tests, benchmark and release evidence matrix
 
+PR #136 merged at `8acaa6cc01b90b44b9b8a4bc1d69e3bb4504a92c`; [main CI](https://github.com/Rofikali/imgengine/actions/runs/46400221750) and [Free evidence CI](https://github.com/Rofikali/imgengine/actions/runs/46400221731) succeeded. PR #136 records 115 units, 77 script fixtures, 244 browser cases, 44 route/profile observations and 56-file artifact `fc28e011c8b7f3751461f0c805de7cedc6503aa20e27f0675dd6bf140943564b`; owner-reported keyboard, screen-reader and zoom checks lack browser/AT versions. These are historical candidate results, not live deployment proof.
+
+F6-01A candidate: verify all five substituted values, no new external request, static 11-route/404/CSP contract, 320px reflow, keyboard and four profiles, source/output fidelity, contrast and reviewed screenshots. Record exact candidate SHA, artifact and actual PASS/FAIL/NOT_RUN. Future themes need contrast/focus and reduced-motion tests in each supported theme. Photo sheet acceptance is separately defined in [its HLD/LLD](engineering/FREE_PHOTO_SHEET_HLD_LLD.md).
+
 30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
 
 Automated verification completed for corrected artifact `fc28e011…`: 244 cases passed across four profiles, including editor reflow at 320 CSS pixels. Owner observations for keyboard, screen reader and 200%/400% zoom are pending.

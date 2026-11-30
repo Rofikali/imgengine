@@ -1,5 +1,9 @@
 # F6-00 / F6-01A — source baseline and first design tokens
 
+**F6-01A continuation candidate:** Extract five existing homepage color values into semantic tokens, preserving resolved values and all five tools. No dependency, markup, runtime, privacy, route or release change. Source substitution checked; Nuxt build/typecheck/browser/visual checks NOT RUN at preparation. F5 live/provenance/legal/account disposition and baseline acceptance remain open; draft integration only until those prerequisites are resolved. No new feature identifier or extra attempt budget.
+
+Five added roles preserve original values exactly: `#122139`, `#354d6e`, `#182c48`, `#c0cfe2`, `#102038`. Historical measurements below remain historical. No new runtime or asset-size measurement claimed; compare cold/warm controlled samples, screenshot/reflow and fixed compressed asset inventory before claiming improvement.
+
 ## Consolidated local F6 run, 30 November
 
 The corrected artifact `fc28e011…` produced 44 distinct route/profile records. Each cell gives DOMContentLoaded in milliseconds followed by encoded CSS and JS body bytes. The earlier CI table provides historical context for nine routes under different runner conditions. About and Contact have their first local observations here.

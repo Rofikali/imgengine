@@ -1,5 +1,9 @@
 # F6 shared UI HLD/LLD — incremental Free-first boundary
 
+**F6-01A continuation candidate:** Extract five existing homepage color values into semantic tokens, preserving resolved values and all five tools. No dependency, markup, runtime, privacy, route or release change. Source substitution checked; Nuxt build/typecheck/browser/visual checks NOT RUN at preparation. F5 live/provenance/legal/account disposition and baseline acceptance remain open; draft integration only until those prerequisites are resolved. No new feature identifier or extra attempt budget.
+
+Extend existing token roles before introducing themes. Candidate homepage roles are tool-card surface, border, interactive surface, description and trust-panel surface. Future shared file picker emits selection only; per-tool workflow owns validation, decode, cancel, output and cleanup. Responsive workspace/preview primitives require compatible consumers and independent regression tests. Apply DRY, KISS, YAGNI, SOLID where beneficial, separation of concerns, composition, explicit resource ownership, secure-by-default fail-closed validation, accessibility and measured performance. Use risk-proportional HLD/LLD/ADR, DSA and source-backed patterns, not pattern quotas. Review L1 Junior through L7 Distinguished, CISSP, CCIE, Linux/SRE, CA/MBA and management. Synchronize four root documents plus relevant scoped records.
+
 The shell keys FreeSiteHeader by route path. When the page changes, Vue mounts a header with fresh native disclosure state.
 
 FreeToolLinks derives its current-path type from the tool catalog. CSS gap spaces adjacent links while their visible text supplies their accessible names.

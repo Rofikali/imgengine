@@ -1,5 +1,13 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+**30 November 2026 — owner-authorized GitHub continuation:** The owner explicitly authorizes remote source/documentation branches, PRs and existing CI for IMGENGINE. This supersedes the 29 November local-only rule for authorized repository work; preserve one bounded integration at a time, protected main, five opened PRs per stable feature, exact-head checks and review. No implicit production deployment, tag, provider/account changes, spending, or release approval. `go ahead` selects the next eligible task from next.md; it is not a scheduler.
+
+PR #136 merged at `8acaa6cc01b90b44b9b8a4bc1d69e3bb4504a92c`; [main CI](https://github.com/Rofikali/imgengine/actions/runs/46400221750) and [Free evidence CI](https://github.com/Rofikali/imgengine/actions/runs/46400221731) succeeded. PR #136 records 115 units, 77 script fixtures, 244 browser cases, 44 route/profile observations and 56-file artifact `fc28e011c8b7f3751461f0c805de7cedc6503aa20e27f0675dd6bf140943564b`; owner-reported keyboard, screen-reader and zoom checks lack browser/AT versions. These are historical candidate results, not live deployment proof.
+
+**F6-01A continuation candidate:** Extract five existing homepage color values into semantic tokens, preserving resolved values and all five tools. No dependency, markup, runtime, privacy, route or release change. Source substitution checked; Nuxt build/typecheck/browser/visual checks NOT RUN at preparation. F5 live/provenance/legal/account disposition and baseline acceptance remain open; draft integration only until those prerequisites are resolved. No new feature identifier or extra attempt budget.
+
+Review scope: security/threat-model, native ABI/Rust, infrastructure and finance contracts reviewed at documentation level; no contract change. Actual runtime tests await CI. Ledger reconciles nine stale #136 entries; historical attempt counts unchanged until new PR assigned.
+
 The verified Free UI batch is open for integration review in [PR #136](https://github.com/Rofikali/imgengine/pull/136). Track required CI and review on this PR.
 
 30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.

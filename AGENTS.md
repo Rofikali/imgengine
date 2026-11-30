@@ -1,5 +1,13 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+**30 November 2026 — owner-authorized GitHub continuation:** The owner explicitly authorizes remote source/documentation branches, PRs and existing CI for IMGENGINE. This supersedes the 29 November local-only rule for authorized repository work; preserve one bounded integration at a time, protected main, five opened PRs per stable feature, exact-head checks and review. No implicit production deployment, tag, provider/account changes, spending, or release approval. `go ahead` selects the next eligible task from next.md; it is not a scheduler.
+
+**F6-01A continuation candidate:** Extract five existing homepage color values into semantic tokens, preserving resolved values and all five tools. No dependency, markup, runtime, privacy, route or release change. Source substitution checked; Nuxt build/typecheck/browser/visual checks NOT RUN at preparation. F5 live/provenance/legal/account disposition and baseline acceptance remain open; draft integration only until those prerequisites are resolved. No new feature identifier or extra attempt budget.
+
+Apply DRY, KISS, YAGNI, SOLID where beneficial, separation of concerns, composition, explicit resource ownership, secure-by-default fail-closed validation, accessibility and measured performance. Use risk-proportional HLD/LLD/ADR, DSA and source-backed patterns, not pattern quotas. Review L1 Junior through L7 Distinguished, CISSP, CCIE, Linux/SRE, CA/MBA and management. Synchronize four root documents plus relevant scoped records.
+
+Future browser-local Photo Sheet Maker remains planned, separate Free v1.x scope; no sixth route or current release expansion. See [HLD/LLD](docs/engineering/FREE_PHOTO_SHEET_HLD_LLD.md).
+
 F6 consolidated verification uses the checked-out workflow files for release fixtures. Run Nuxt prepare before Vitest when starting with a fresh Linux source volume.
 
 The Free header scopes its native disclosure state to the current page path.

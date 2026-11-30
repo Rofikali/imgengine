@@ -1,5 +1,9 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+**F6-01A continuation candidate:** Extract five existing homepage color values into semantic tokens, preserving resolved values and all five tools. No dependency, markup, runtime, privacy, route or release change. Source substitution checked; Nuxt build/typecheck/browser/visual checks NOT RUN at preparation. F5 live/provenance/legal/account disposition and baseline acceptance remain open; draft integration only until those prerequisites are resolved. No new feature identifier or extra attempt budget.
+
+Apply DRY, KISS, YAGNI, SOLID where beneficial, separation of concerns, composition, explicit resource ownership, secure-by-default fail-closed validation, accessibility and measured performance. Use risk-proportional HLD/LLD/ADR, DSA and source-backed patterns, not pattern quotas. Review L1 Junior through L7 Distinguished, CISSP, CCIE, Linux/SRE, CA/MBA and management. Synchronize four root documents plus relevant scoped records. Check exact CSS values, all consumers, frozen install, typecheck, units, static build/verifier, supply-chain audit and four-profile browser matrix in approved Ubuntu Docker. Capture identical-view screenshots, compare accessibility and asset budgets; do not claim visual parity from source inspection alone. Future browser-local Photo Sheet Maker remains planned, separate Free v1.x scope; no sixth route or current release expansion. See [engineering recipe](docs/engineering/FREE_PHOTO_SHEET_HLD_LLD.md).
+
 For narrow editor overflow, inspect the file input and its implicit grid track at 320 CSS pixels. Recheck the complete route matrix against the rebuilt artifact.
 
 Exercise the Products → Free return link during the editor navigation journey and inspect the destination header’s open disclosures.
