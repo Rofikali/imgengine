@@ -1,7 +1,7 @@
 export const tools = [
-  { name: 'Resize', path: '/resize-image', description: 'Set the width and height in pixels.' },
-  { name: 'Crop', path: '/crop-image', description: 'Keep the part of the image you want.' },
-  { name: 'Compress', path: '/compress-image', description: 'Reduce the file size for sharing.' },
-  { name: 'Rotate', path: '/rotate-image', description: 'Turn a sideways image upright.' },
-  { name: 'Convert', path: '/convert-image', description: 'Change between JPEG and PNG.' },
+  { name: 'Resize', iconPath: 'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M4 4l5 5 M20 20l-5-5', path: '/resize-image', description: 'Set the width and height in pixels.' },
+  { name: 'Crop', iconPath: 'M6 3v15h15 M3 6h15v15', path: '/crop-image', description: 'Keep the part of the image you want.' },
+  { name: 'Compress', iconPath: 'M4 4l6 6 M4 10h6V4 M20 20l-6-6 M14 20v-6h6', path: '/compress-image', description: 'Reduce the file size for sharing.' },
+  { name: 'Rotate', iconPath: 'M3 11a9 9 0 1 1 2.6 6.4 M3 4v7h7', path: '/rotate-image', description: 'Turn a sideways image upright.' },
+  { name: 'Convert', iconPath: 'M4 7h15 M15 3l4 4-4 4 M20 17H5 M9 13l-4 4 4 4', path: '/convert-image', description: 'Change between JPEG and PNG.' },
 ] as const
