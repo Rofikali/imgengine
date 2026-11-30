@@ -149,7 +149,10 @@ test('Free landing page links to exactly five local tools', async ({ page }) => 
     await expect(nav.getByRole('link', { name: new RegExp('^' + name.split(' ')[0] + ' ') })).toHaveAttribute('href', path)
     await nav.getByRole('link', { name: new RegExp('^' + name.split(' ')[0] + ' ') }).click()
     await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-    await page.goto('/')
+    await productToggle.click()
+    await products.getByRole('link', { name: 'Free — available' }).click()
+    await expect(nav).toBeVisible()
+    await expect(header.locator('details[open]')).toHaveCount(0)
   }
 })
 test('forbidden dynamic endpoints are true HTTP 404, never SPA fallback success', async ({ request }) => {

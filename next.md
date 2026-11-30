@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+F6-02B local follow-up implemented. The header resets on page-path changes. The five-editor journey now returns via Products → Free and checks the destination menu state. Consolidated runtime verification is deferred.
+
 30 November · F6-03A source checkpoint. FreeToolLinks uses CSS spacing and typed editor paths. Existing cases for all five editors now assert the exact names and destinations of the four alternatives and the home link. Docker verification is deferred.
 
 30 November · F6-07 menu switching implemented locally. The Free header groups its native disclosures. The existing narrow homepage case covers Space, switching, Tab and Escape. Browser verification is pending.

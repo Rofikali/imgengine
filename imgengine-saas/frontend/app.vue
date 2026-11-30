@@ -7,7 +7,7 @@ const showFreeNotices = useRuntimeConfig().public.imgengineFreeStatic === true
 
 <template>
   <div>
-    <FreeSiteHeader v-if="showFreeNotices" />
+    <FreeSiteHeader v-if="showFreeNotices" :key="$route.path" />
     <div v-if="showFreeNotices" id="free-content" tabindex="-1"><NuxtPage /></div>
     <NuxtPage v-else />
     <FreeSiteFooter v-if="showFreeNotices" />

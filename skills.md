@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+Exercise the Products → Free return link during the editor navigation journey and inspect the destination header’s open disclosures.
+
 Scope cross-editor link checks to the Other Free tools navigation landmark. Match each accessible name and destination together.
 
 Exercise the menu switch with the first disclosure still open. Check the destination link’s keyboard focus and the return target after Escape.

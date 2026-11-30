@@ -1,5 +1,7 @@
 # imgengine
 
+Following Products → Free from an editor returns to the tool directory with the header menus closed.
+
 Each Free editor links to the other four tools and back to the tool directory.
 
 On small screens, opening Tools closes Products. Escape from a tool link returns keyboard focus to Tools.

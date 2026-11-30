@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+The Free header scopes its native disclosure state to the current page path.
+
 F6-03A cross-editor links use the typed tool paths and the shared link color token.
 
 Free header disclosures share the native HTML group name. Check switching directly from one open menu to the other during narrow viewport verification.

@@ -1,5 +1,7 @@
 # F6 shared UI HLD/LLD — incremental Free-first boundary
 
+The shell keys FreeSiteHeader by route path. When the page changes, Vue mounts a header with fresh native disclosure state.
+
 FreeToolLinks derives its current-path type from the tool catalog. CSS gap spaces adjacent links while their visible text supplies their accessible names.
 
 The header owns narrow-width wrapping. Route-level browser checks measure reflow after the performance sample so historical viewport measurements remain comparable.
