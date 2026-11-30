@@ -32,10 +32,11 @@
         128,
         129,
         130,
-        137
+        137,
+        139
       ],
-      "status": "PARTIAL",
-      "note": "Fourth attempt #137 merged at 6ffe0347. Exact-head isolated CI passed (5 success, 7 skipped). Palette baseline only; semantic token implementation remains deferred."
+      "status": "PR_OPEN",
+      "note": "Fifth/final PR #139: run 46462334795 selected static-only, frontend verification passed, Firefox failed programmatic focus color assertion; same PR repair uses actual Tab/Shift+Tab. New head runtime evidence pending; no sixth attempt."
     },
     {
       "id": "F6-02B",
@@ -127,10 +128,11 @@
       "prs": [
         130,
         131,
-        132
+        132,
+        138
       ],
       "status": "PARTIAL",
-      "note": "Three opened attempts. Fourth candidate staged without PR: exact current Free path inventory and non-executable planning metadata; policy rollout full CI requires explicit disposition."
+      "note": "PR #138 exact-head/main CI passed; #139 run 46462334795 proves free_only=true, two frontend jobs selected and seven unrelated skipped. Browser failure correctly rejected by aggregate. Postmerge selective proof remains pending."
     }
   ],
   "planning_prs": [

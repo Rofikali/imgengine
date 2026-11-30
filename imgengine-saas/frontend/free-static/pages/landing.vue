@@ -29,15 +29,21 @@ useSeoMeta({
 </template>
 
 <style scoped>
-.home { max-width: 66rem; margin: 0 auto; padding: clamp(2rem, 6vw, 5rem) 1.5rem 2rem; }
+.home {
+  --free-home-card-surface: #122139;
+  --free-home-card-border: #354d6e;
+  --free-home-card-interactive: #182c48;
+  --free-home-card-description: #c0cfe2;
+  --free-home-trust-surface: #102038;
+  max-width: 66rem; margin: 0 auto; padding: clamp(2rem, 6vw, 5rem) 1.5rem 2rem; }
 .home h1 { max-width: 16ch; font-size: clamp(2.5rem, 6vw, 4.75rem); line-height: 1.02; letter-spacing: -.045em; }
 .summary { color: var(--img-color-muted); max-width: 54ch; line-height: 1.6; font-size: 1.1rem; }
 .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .85rem; margin: 2rem 0 1rem; }
-.tool-card { position: relative; padding: 1.4rem 2.5rem 1.4rem 1.4rem; background: #122139; border: 1px solid #354d6e; text-decoration: none; color: var(--img-color-text); }
-.tool-card:hover, .tool-card:focus-visible { border-color: var(--img-color-accent); background: #182c48; }
+.tool-card { position: relative; padding: 1.4rem 2.5rem 1.4rem 1.4rem; background: var(--free-home-card-surface); border: 1px solid var(--free-home-card-border); text-decoration: none; color: var(--img-color-text); }
+.tool-card:hover, .tool-card:focus-visible { border-color: var(--img-color-accent); background: var(--free-home-card-interactive); }
 .tool-card strong { display: block; font-size: 1.45rem; }
-.tool-card span { display: block; margin-top: .5rem; color: #c0cfe2; font-weight: 400; line-height: 1.5; }
+.tool-card span { display: block; margin-top: .5rem; color: var(--free-home-card-description); font-weight: 400; line-height: 1.5; }
 .tool-card .arrow { position: absolute; top: .9rem; right: 1rem; color: var(--img-color-accent); }
-.trust-panel { max-width: 54rem; margin-top: 2rem; padding: 1.25rem 1.4rem; border-left: 3px solid var(--img-color-accent); background: #102038; }
+.trust-panel { max-width: 54rem; margin-top: 2rem; padding: 1.25rem 1.4rem; border-left: 3px solid var(--img-color-accent); background: var(--free-home-trust-surface); }
 .trust-panel h2 { font-size: 1.25rem; }.trust-panel ul { display: grid; gap: .4rem; margin: .8rem 0; padding-left: 1.2rem; }.trust-panel p { margin: 0; color: var(--img-color-muted); line-height: 1.5; }
 </style>
