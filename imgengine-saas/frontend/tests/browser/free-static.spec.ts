@@ -145,6 +145,13 @@ test('Free landing page links to exactly five local tools', async ({ page }) => 
   await expect(header.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
   const nav = page.getByRole('navigation', { name: 'Free image tools' })
   await expect(nav.getByRole('link')).toHaveCount(5)
+  // Capture the existing dark palette before the planned semantic token refactor.
+  // An intentional theme change must update this reviewed baseline.
+  for (const card of await nav.getByRole('link').all()) {
+    await expect(card).toHaveCSS('background-color', 'rgb(18, 33, 57)')
+    await expect(card).toHaveCSS('border-top-color', 'rgb(53, 77, 110)')
+  }
+  await expect(page.getByRole('region', { name: 'Private by design' })).toHaveCSS('background-color', 'rgb(16, 32, 56)')
   for (const [name, path, heading] of freeTools) {
     await expect(nav.getByRole('link', { name: new RegExp('^' + name.split(' ')[0] + ' ') })).toHaveAttribute('href', path)
     await nav.getByRole('link', { name: new RegExp('^' + name.split(' ')[0] + ' ') }).click()

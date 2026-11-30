@@ -1,5 +1,11 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+**30 November 2026 — F6-01A / PR #137 scope repair (4/5):** Owner explicitly authorized GitHub source/docs/CI work and requires isolated Free-static verification. Prior candidate `3ec42ea06c9ba9ee468708bcec9476d5aed048fd` retained in branch history; full CI [46422536353](https://github.com/Rofikali/imgengine/actions/runs/46422536353) selected `shared-policy-unknown-or-high-risk`, and unrelated Rust/Docker jobs failed downloading Ubuntu apt indexes. This same PR now contains only the already-allowlisted static browser spec and planning docs; five-token implementation, new standalone HLD and machine ledger changes are deferred, not merged or discarded. Record attempt #137 (fourth) in this manual checkpoint; machine ledger needs later reconciliation. Exact-head CI NOT RUN at preparation. F5 disposition remains open; no release/deploy.
+
+Use existing `infra/docker-compose.free-frontend-dev.yml` and `infra/Dockerfile.free-frontend-dev` with service `free-frontend`, `--no-deps`; Ubuntu 24.04 Node/Corepack only, separate pinned Playwright browser image. Preserve frozen install, Nuxt prepare/typecheck, local units, security/license audit, static build/verification, publication preflight, full four-profile static matrix and three always-on CI jobs. No native, Rust, SaaS/P7, P8 or unrelated Docker execution for approved isolated Free changes.
+
+Apply DRY, KISS, YAGNI, SOLID as appropriate, composition, HLD/LLD/ADR, DSA, explicit ownership, secure-by-default fail-closed validation and risk-proportional L1–L7/CISSP/CCIE/Linux-SRE/CA-MBA-management review. Preserve current five-tool release and independent privacy boundaries.
+
 For narrow editor overflow, inspect the file input and its implicit grid track at 320 CSS pixels. Recheck the complete route matrix against the rebuilt artifact.
 
 Exercise the Products → Free return link during the editor navigation journey and inspect the destination header’s open disclosures.
