@@ -58,10 +58,12 @@
     {
       "id": "F6-02D",
       "prs": [
-        136
+        136,
+        140,
+        141
       ],
-      "status": "PARTIAL",
-      "note": "One prior opened attempt #136. Independent homepage visual hierarchy candidate staged: five decorative inline SVG tool icons in typed catalog and landing, existing static spec extended. No PR opened yet; runtime NOT RUN."
+      "status": "PR_OPEN",
+      "note": "Third attempt #141. Run 46472838136 static-only selected correctly; existing WebKit rotate route full-load CSP timeout, no assertion weakening. Owner Free-only strategy documented in same PR; new head CI pending."
     },
     {
       "id": "F6-02E",
@@ -132,7 +134,7 @@
         138
       ],
       "status": "PARTIAL",
-      "note": "#138 full PR/main CI succeeded; #139 selective PR passed 5/7 skipped. #139 selective main run 46468843101 underway; aggregate pending."
+      "note": "#138 full PR/main CI succeeded. #139 selective PR and main CI passed five jobs, seven unrelated skipped; #140 selective PR passed. Narrow selector rollout verified for covered paths; remaining scope inventory/unknown-path limitations retained."
     }
   ],
   "planning_prs": [

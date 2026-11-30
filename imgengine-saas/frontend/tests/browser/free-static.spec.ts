@@ -145,6 +145,18 @@ test('Free landing page links to exactly five local tools', async ({ page }) => 
   await expect(header.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
   const nav = page.getByRole('navigation', { name: 'Free image tools' })
   await expect(nav.getByRole('link')).toHaveCount(5)
+  await expect(page.getByRole('heading', { level: 2, name: 'Choose an image tool' })).toBeVisible()
+  // Check the actual layout at representative CSS viewport widths, not a screenshot.
+  const originalViewport = page.viewportSize()
+  if (!originalViewport) throw new Error('Free static profile must define a viewport')
+  for (const [width, columns] of [[320, 1], [640, 2], [1024, 3]] as const) {
+    await page.setViewportSize({ width, height: originalViewport.height })
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
+    await expect.poll(() => nav.evaluate(element => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length)).toBe(columns)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  }
+  await page.setViewportSize(originalViewport)
+  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(originalViewport.width)
   // Decorative, local SVGs must not change the link name or keyboard order.
   await expect(nav.locator('svg.tool-icon[aria-hidden="true"][focusable="false"]')).toHaveCount(5)
   for (const card of await nav.getByRole('link').all()) {
