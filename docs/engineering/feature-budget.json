@@ -59,10 +59,11 @@
       "id": "F6-02D",
       "prs": [
         136,
-        140
+        140,
+        141
       ],
-      "status": "PARTIAL",
-      "note": "Second attempt #140 merged at ba7c3fe4; PR CI 46469855057 passed 5 jobs, 7 skipped. Postmerge CI 46471940920 running at inspection. Next bounded homepage hierarchy candidate staged without PR: responsive 1/2/3 columns, labelled tools heading, aligned trust panel. Runtime NOT RUN; manual visual/F5 acceptance open."
+      "status": "PR_OPEN",
+      "note": "Third attempt #141. Run 46472838136 static-only selected correctly; existing WebKit rotate route full-load CSP timeout, no assertion weakening. Owner Free-only strategy documented in same PR; new head CI pending."
     },
     {
       "id": "F6-02E",
