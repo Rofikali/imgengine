@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+F6 consolidated verification uses the checked-out workflow files for release fixtures. Run Nuxt prepare before Vitest when starting with a fresh Linux source volume.
+
 The Free header scopes its native disclosure state to the current page path.
 
 F6-03A cross-editor links use the typed tool paths and the shared link color token.

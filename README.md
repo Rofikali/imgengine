@@ -1,5 +1,11 @@
 # imgengine
 
+30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
+
+All 244 local browser cases passed on the corrected Free editor layout. Manual accessibility review is pending.
+
+The Free file picker now fits the editor column on narrow screens. The corrected static candidate is under local browser and manual accessibility review.
+
 Following Products → Free from an editor returns to the tool directory with the header menus closed.
 
 Each Free editor links to the other four tools and back to the tool directory.

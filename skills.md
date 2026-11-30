@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For narrow editor overflow, inspect the file input and its implicit grid track at 320 CSS pixels. Recheck the complete route matrix against the rebuilt artifact.
+
 Exercise the Products → Free return link during the editor navigation journey and inspect the destination header’s open disclosures.
 
 Scope cross-editor link checks to the Other Free tools navigation landmark. Match each accessible name and destination together.

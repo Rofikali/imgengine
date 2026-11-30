@@ -1,5 +1,13 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
+
+30 November · Final Docker container `f6-reflow-verification` exited 0. The matrix reported success for desktop Chromium, mobile Chromium, Firefox and WebKit, 61 cases each. The retained log supplied 44 unique route/profile records. Manual review pending.
+
+Consolidated F6 verification. Ubuntu 24.04.5, Node 24.22.3, pnpm 10.34.9. Units: 115 passed. Production audit: zero advisories. All 77 script fixtures passed after correcting the stale file count and including workflow inputs in the runner. Initial Chromium matrix: 56 passed, five editor reflow failures. Corrected artifact: 56 files, 436838 bytes, SHA-256 `fc28e011c8b7f3751461f0c805de7cedc6503aa20e27f0675dd6bf140943564b`. Typecheck, static verification and publication preflight passed. Browser matrix and manual review in progress.
+
+30 November · Reviewed F6-05/F6-07 prerequisites at `a219bb4`. The four browser profiles and route instrumentation are present. Manual assistive-technology observations and 44 route/profile measurements are outstanding. Prepared the acceptance worksheet before execution.
+
 F6-02B local follow-up implemented. The header resets on page-path changes. The five-editor journey now returns via Products → Free and checks the destination menu state. Consolidated runtime verification is deferred.
 
 30 November · F6-03A source checkpoint. FreeToolLinks uses CSS spacing and typed editor paths. Existing cases for all five editors now assert the exact names and destinations of the four alternatives and the home link. Docker verification is deferred.

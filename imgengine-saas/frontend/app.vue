@@ -31,6 +31,8 @@ h1, h2 { margin: 0; line-height: 1.1; } h1 { font-size: clamp(2rem, 6vw, 3.8rem)
 .mode-tab { min-height: 2.5rem; padding: .5rem .9rem; border: 1px solid #617da7; background: transparent; color: #edf4ff; }
 .mode-tab[aria-pressed="true"] { border-color: #8bb8ff; background: #18345a; }
 .render-form { display: grid; gap: 1rem; margin-top: 2rem; }
+#free-content .render-form { grid-template-columns: minmax(0, 1fr); }
+#free-content input[type=file] { min-width: 0; }
 .layout-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0; padding: 1rem; border: 1px solid #2f4568; border-radius: .85rem; }
 .layout-fields legend { padding: 0 .35rem; font-weight: 700; }.layout-fields label { display: grid; gap: .35rem; color: var(--img-color-muted); font-size: .9rem; }.layout-fields input, .layout-fields select { min-width: 0; padding: .55rem; border: 1px solid #617da7; border-radius: .45rem; background: #07101d; color: var(--img-color-text); }.layout-note { grid-column: 1 / -1; margin: 0; }
 .drop-zone { display: grid; gap: .5rem; min-height: 10rem; place-content: center; box-sizing: border-box; padding: 1.5rem; border: 1px dashed #6987b8; border-radius: .85rem; text-align: center; cursor: pointer; background: #0a1526; }

@@ -1,5 +1,21 @@
 # IMGENGINE F6 — Frontend acceptance, tests, benchmark and release evidence matrix
 
+30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
+
+Automated verification completed for corrected artifact `fc28e011…`: 244 cases passed across four profiles, including editor reflow at 320 CSS pixels. Owner observations for keyboard, screen reader and 200%/400% zoom are pending.
+
+## F6 batch walkthrough for candidate `a219bb4`
+
+Record the actual source SHA, static tree hash, browser, assistive technology and zoom level with each observation. All entries below await execution.
+
+| Activity | Evidence to record |
+| --- | --- |
+| Keyboard navigation | Tab from the skip link into main content. Open Products and Tools with Space, reach Resize with Tab, close with Escape and record where focus lands. Follow Products → Free from an editor. |
+| Screen reader | Record the announced landmark names, disclosure state, file input label, progress message and validation alert. Use a synthetic image and observe focus after Remove image. |
+| Zoom and reflow | At 200% and 400% desktop zoom, inspect the header, open menus, editor controls and footer. Record clipped controls, horizontal scrolling or obscured focus. |
+| Route measurements | Collect one cold-page record for each of 11 routes on each of four profiles. Compare the nine established routes under matching conditions. Establish initial values for About and Contact. Record unavailable historical CSS/JS splits as missing. |
+| Verification handoff | Record the audit conclusion, static hash, typecheck, units, four browser process outcomes and any failing case. Associate each repair and rerun with its source revision. |
+
 At 320 CSS pixels, Space opens each header disclosure, opening Tools closes Products, Tab reaches Resize and Escape returns focus to Tools. Coverage is queued for the consolidated run.
 
 F6-07 adds a horizontal overflow assertion at 320 CSS pixels for all eleven Free routes and for both open homepage disclosures. Runtime and manual accessibility evidence are pending.

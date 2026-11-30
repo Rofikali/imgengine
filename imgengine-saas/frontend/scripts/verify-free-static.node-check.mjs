@@ -24,10 +24,10 @@ function withFixture(fn) {
   } finally { rmSync(root, { recursive: true, force: true }) }
 }
 
-test('allows all nine verified static routes and browser assets; produces deterministic digest', () => {
+test('counts every static route and supporting file and produces a deterministic digest', () => {
   withFixture(({root}) => {
     const a = auditFreeStatic(root), b = auditFreeStatic(root)
-    assert.equal(a.fileCount, 12)
+    assert.equal(a.fileCount, FREE_ROUTES.length + 3) // 404.html, assets.js, _headers
     assert.equal(a.staticTreeSha256, b.staticTreeSha256)
     assert.equal(a.staticTreeSha256.length, 64)
   })

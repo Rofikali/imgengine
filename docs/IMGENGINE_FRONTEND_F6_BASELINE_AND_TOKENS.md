@@ -1,5 +1,23 @@
 # F6-00 / F6-01A — source baseline and first design tokens
 
+## Consolidated local F6 run, 30 November
+
+The corrected artifact `fc28e011…` produced 44 distinct route/profile records. Each cell gives DOMContentLoaded in milliseconds followed by encoded CSS and JS body bytes. The earlier CI table provides historical context for nine routes under different runner conditions. About and Contact have their first local observations here.
+
+| Route | Desktop Chromium | Mobile Chromium | Firefox | WebKit |
+| --- | ---: | ---: | ---: | ---: |
+| `/` | 172.0 / 1431 / 198836 | 100.9 / 1431 / 198836 | 244.0 / 1431 / 198836 | 251.0 / 1443 / 198862 |
+| `/resize-image` | 83.8 / 353 / 212018 | 91.4 / 353 / 212018 | 199.0 / 353 / 212018 | 189.0 / 375 / 212081 |
+| `/crop-image` | 70.2 / 837 / 214300 | 72.3 / 837 / 214300 | 201.0 / 837 / 214300 | 171.0 / 860 / 214364 |
+| `/compress-image` | 71.1 / 355 / 208711 | 104.9 / 355 / 208711 | 220.0 / 355 / 208711 | 143.0 / 377 / 208762 |
+| `/rotate-image` | 74.7 / 564 / 211739 | 88.5 / 564 / 211739 | 258.0 / 564 / 211739 | 164.0 / 587 / 211802 |
+| `/convert-image` | 71.4 / 354 / 207399 | 74.5 / 354 / 207399 | 325.0 / 354 / 207399 | 166.0 / 376 / 207438 |
+| `/about` | 107.6 / 0 / 198490 | 70.7 / 0 / 198490 | 221.0 / 0 / 198490 | 158.0 / 0 / 198516 |
+| `/contact` | 93.8 / 0 / 199012 | 70.7 / 0 / 199012 | 313.0 / 0 / 199012 | 151.0 / 0 / 199050 |
+| `/privacy` | 105.5 / 0 / 200317 | 97.3 / 0 / 200317 | 233.0 / 0 / 200317 | 146.0 / 0 / 200355 |
+| `/terms` | 104.1 / 0 / 199730 | 67.0 / 0 / 199730 | 214.0 / 0 / 199730 | 159.0 / 0 / 199768 |
+| `/support` | 113.8 / 0 / 199426 | 68.0 / 0 / 199426 | 248.0 / 0 / 199426 | 159.0 / 0 / 199464 |
+
 F6-05 adds `encodedBytes.css` and `encodedBytes.js` to each synthetic route/profile record. The harness sums Resource Timing `encodedBodySize` for same-origin CSS and JavaScript requests observed at sampling time. The sum retains the existing `assetEncodedBodyBytes` field. Compare only runs with matching server encoding. The detached asset inventory owns gzip and Brotli sizing under fixed settings. First per-kind measurements are pending.
 
 ## Measured static routes on merged main

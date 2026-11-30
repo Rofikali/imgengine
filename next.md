@@ -1,5 +1,13 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
+
+30 November · Corrected F6 candidate `fc28e011…` passed all 244 browser cases. All 44 route/profile observations are recorded in the F6 baseline. The outstanding integration gate is the owner's manual keyboard, screen-reader and zoom review.
+
+Consolidated F6 run in progress on `a219bb4` with local fixture and reflow corrections. The fixture now counts eleven route files plus three supporting files. The Free form uses a shrinkable grid track after Chromium found overflow on all five editors. Manual review uses the corrected artifact `fc28e011…`.
+
+30 November · F6 batch checkpoint. Candidate source is `a219bb4`. The manual walkthrough and route measurements await a running candidate. Record results against the same source and artifact, resolve failures, then commit the evidence and use one authorized integration PR. See the [acceptance worksheet](docs/IMGENGINE_FRONTEND_EXCELLENCE_F6_ACCEPTANCE_MATRIX.md).
+
 F6-02B local follow-up implemented. The header resets on page-path changes. The five-editor journey now returns via Products → Free and checks the destination menu state. Consolidated runtime verification is deferred.
 
 30 November · F6-03A source checkpoint. FreeToolLinks uses CSS spacing and typed editor paths. Existing cases for all five editors now assert the exact names and destinations of the four alternatives and the home link. Docker verification is deferred.
