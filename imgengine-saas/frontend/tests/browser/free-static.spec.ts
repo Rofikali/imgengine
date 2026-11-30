@@ -145,6 +145,12 @@ test('Free landing page links to exactly five local tools', async ({ page }) => 
   await expect(header.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
   const nav = page.getByRole('navigation', { name: 'Free image tools' })
   await expect(nav.getByRole('link')).toHaveCount(5)
+  // Decorative, local SVGs must not change the link name or keyboard order.
+  await expect(nav.locator('svg.tool-icon[aria-hidden="true"][focusable="false"]')).toHaveCount(5)
+  for (const card of await nav.getByRole('link').all()) {
+    await expect(card.locator('svg.tool-icon path')).toHaveAttribute('d', /\S+/)
+    await expect(card.locator('svg.tool-icon')).toBeVisible()
+  }
   // Capture the existing dark palette before the planned semantic token refactor.
   // An intentional theme change must update this reviewed baseline.
   for (const card of await nav.getByRole('link').all()) {
