@@ -2,7 +2,7 @@
   "schema_version": 1,
   "policy": "maximum-five-opened-prs-per-stable-feature",
   "limit": 5,
-  "as_of": "2026-11-28",
+  "as_of": "2026-11-30",
   "enforcement": "agent-maintained; CI enforcement not implemented",
   "historical_inventory": "partial; reconcile prior PRs before opening more feature PRs",
   "features": [
@@ -38,9 +38,57 @@
     },
     {
       "id": "F6-02B",
-      "prs": [],
-      "status": "READY_FOR_REVIEW",
-      "note": "First bounded shared product-navigation implementation is locally verified; no PR attempt has been opened."
+      "prs": [135, 136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+    },
+    {
+      "id": "F6-02C",
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+    },
+    {
+      "id": "F6-02D",
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+    },
+    {
+      "id": "F6-02E",
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+    },
+    {
+      "id": "F6-03A",
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+    },
+    {
+      "id": "F6-03B",
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+    },
+    {
+      "id": "F6-04A",
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+    },
+    {
+      "id": "F6-07",
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
+    },
+    {
+      "id": "F6-05",
+      "prs": [136],
+      "status": "PR_OPEN",
+      "note": "Free UI batch under review in #136. Local verification and owner walkthrough recorded."
     },
     {
       "id": "F6-00",

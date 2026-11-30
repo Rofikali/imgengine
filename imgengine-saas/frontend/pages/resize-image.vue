@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
 import { ref } from 'vue'
 import { useLocalResize } from '~/composables/useLocalResize'
 const { source, result, width, height, locked, busy, error, message, dimensionsError, select, change, toggleLock, resize, cancel, reset } = useLocalResize()
 const input = ref<HTMLInputElement | null>(null)
 function choose(event: Event) { const target = event.target as HTMLInputElement; void select(target.files?.[0]); target.value = '' }
 function remove() { reset(); input.value?.focus() }
-useHead({ title: 'Resize an image locally — IMGENGINE' })
+const guide = 'Choose a JPEG or PNG, set its width and height in pixels, then download the resized PNG. Your browser processes the image on your device.'
+useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide })
 </script>
 
 <template>
@@ -13,7 +15,8 @@ useHead({ title: 'Resize an image locally — IMGENGINE' })
     <section class="render-card local-resize" aria-labelledby="resize-title">
       <p class="eyebrow">IMGENGINE · LOCAL TOOL</p>
       <h1 id="resize-title">Resize an image</h1>
-      <p class="intro">Your image stays on this device. Resize one JPEG or PNG and download a PNG. No upload or account.</p>
+      <p class="intro">{{ guide }}</p>
+      <p class="help">No upload or account required.</p>
       <p class="help">Up to 4 MiB, 4 megapixels and 8192 pixels per side. Stored pixels are shown without EXIF rotation; metadata is not preserved. Colors may vary by browser.</p>
       <form class="render-form" @submit.prevent="resize">
         <label for="local-file">Choose a JPEG or PNG</label>
@@ -32,8 +35,7 @@ useHead({ title: 'Resize an image locally — IMGENGINE' })
           <button v-if="source || busy || error" class="secondary" type="button" @click="remove">Remove image</button>
         </div>
       </form>
-      <p class="status" role="status">{{ message }}</p>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <FreeEditorFeedback :message="message" :error="error" />
       <div v-if="source" class="result">
         <p class="help">Source: {{ source.width }} × {{ source.height }} pixels.</p>
         <img :src="source.url" alt="Local source image">
@@ -42,7 +44,7 @@ useHead({ title: 'Resize an image locally — IMGENGINE' })
         <img :src="result" alt="Resized PNG preview">
         <a class="primary" :href="result" download="imgengine-resized.png">Download PNG</a>
       </section>
-      <p><NuxtLink to="/crop-image">Crop locally</NuxtLink> · <NuxtLink to="/rotate-image">Rotate locally</NuxtLink> · <NuxtLink to="/compress-image">Compress locally</NuxtLink> · <NuxtLink to="/convert-image">Convert locally</NuxtLink> · <NuxtLink to="/">All Free tools</NuxtLink></p>
+    <FreeToolLinks current-path="/resize-image" />
     </section>
   </main>
 </template>
@@ -50,6 +52,5 @@ useHead({ title: 'Resize an image locally — IMGENGINE' })
 <style scoped>
 .local-resize > .help { margin-top: 1rem; }
 input[type=file] { max-width: 100%; }
-a:not(.primary) { color: #b7d0ff; }
 input:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
 </style>

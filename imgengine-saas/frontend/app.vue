@@ -1,22 +1,16 @@
 <script setup lang="ts">
 import './assets/css/tokens.css'
-import FreeSiteHeader from './free-static/FreeSiteHeader.vue'
+import FreeSiteFooter from './free-static/site/FreeSiteFooter.vue'
+import FreeSiteHeader from './free-static/site/FreeSiteHeader.vue'
 const showFreeNotices = useRuntimeConfig().public.imgengineFreeStatic === true
 </script>
 
 <template>
   <div>
-    <FreeSiteHeader v-if="showFreeNotices" />
+    <FreeSiteHeader v-if="showFreeNotices" :key="$route.path" />
     <div v-if="showFreeNotices" id="free-content" tabindex="-1"><NuxtPage /></div>
     <NuxtPage v-else />
-    <footer v-if="showFreeNotices" class="free-site-footer">
-      <nav aria-label="Privacy, terms and support">
-        <NuxtLink to="/privacy">Privacy</NuxtLink>
-        <NuxtLink to="/terms">Terms</NuxtLink>
-        <NuxtLink to="/support">Support</NuxtLink>
-      </nav>
-      <p>IMGENGINE Free · browser-local tools</p>
-    </footer>
+    <FreeSiteFooter v-if="showFreeNotices" />
   </div>
 </template>
 
@@ -37,6 +31,8 @@ h1, h2 { margin: 0; line-height: 1.1; } h1 { font-size: clamp(2rem, 6vw, 3.8rem)
 .mode-tab { min-height: 2.5rem; padding: .5rem .9rem; border: 1px solid #617da7; background: transparent; color: #edf4ff; }
 .mode-tab[aria-pressed="true"] { border-color: #8bb8ff; background: #18345a; }
 .render-form { display: grid; gap: 1rem; margin-top: 2rem; }
+#free-content .render-form { grid-template-columns: minmax(0, 1fr); }
+#free-content input[type=file] { min-width: 0; }
 .layout-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0; padding: 1rem; border: 1px solid #2f4568; border-radius: .85rem; }
 .layout-fields legend { padding: 0 .35rem; font-weight: 700; }.layout-fields label { display: grid; gap: .35rem; color: var(--img-color-muted); font-size: .9rem; }.layout-fields input, .layout-fields select { min-width: 0; padding: .55rem; border: 1px solid #617da7; border-radius: .45rem; background: #07101d; color: var(--img-color-text); }.layout-note { grid-column: 1 / -1; margin: 0; }
 .drop-zone { display: grid; gap: .5rem; min-height: 10rem; place-content: center; box-sizing: border-box; padding: 1.5rem; border: 1px dashed #6987b8; border-radius: .85rem; text-align: center; cursor: pointer; background: #0a1526; }
@@ -48,11 +44,5 @@ h1, h2 { margin: 0; line-height: 1.1; } h1 { font-size: clamp(2rem, 6vw, 3.8rem)
 .status, .error { margin: 1.25rem 0 0; padding: .9rem 1rem; border-radius: .65rem; }.status { background: #142944; color: #c7dcff; }.error { background: #3b1720; color: #ffd1d7; }
 .result { display: grid; gap: 1rem; margin-top: 2rem; }.result img { width: 100%; max-height: 30rem; object-fit: contain; border-radius: .85rem; background: #07101d; }
 @media (max-width: 32rem) { .selection-actions, .layout-fields { display: grid; grid-template-columns: 1fr; }.primary, .secondary { width: 100%; } }
-.free-site-footer { padding: 1rem 1.5rem 2rem; color: var(--img-color-muted); text-align: center; font-size: .9rem; }
-.free-site-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
-.free-site-footer a, .free-notice a { color: var(--img-color-link-focus); }
-.free-site-footer p { margin: .75rem 0 0; }
-.free-notice { line-height: 1.6; }
-.free-notice h2 { font-size: 1.3rem; margin-top: 1.5rem; }
-.free-notice p { overflow-wrap: anywhere; }
+.free-notice { line-height: 1.6; }.free-notice a { color: var(--img-color-link-focus); }.free-notice h2 { font-size: 1.3rem; margin-top: 1.5rem; }.free-notice p { overflow-wrap: anywhere; }
 </style>

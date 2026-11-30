@@ -1,5 +1,47 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+The verified Free UI batch is open for integration review in [PR #136](https://github.com/Rofikali/imgengine/pull/136). Track required CI and review on this PR.
+
+30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
+
+30 November · Final Docker container `f6-reflow-verification` exited 0. The matrix reported success for desktop Chromium, mobile Chromium, Firefox and WebKit, 61 cases each. The retained log supplied 44 unique route/profile records. Manual review pending.
+
+Consolidated F6 verification. Ubuntu 24.04.5, Node 24.22.3, pnpm 10.34.9. Units: 115 passed. Production audit: zero advisories. All 77 script fixtures passed after correcting the stale file count and including workflow inputs in the runner. Initial Chromium matrix: 56 passed, five editor reflow failures. Corrected artifact: 56 files, 436838 bytes, SHA-256 `fc28e011c8b7f3751461f0c805de7cedc6503aa20e27f0675dd6bf140943564b`. Typecheck, static verification and publication preflight passed. Browser matrix and manual review in progress.
+
+30 November · Reviewed F6-05/F6-07 prerequisites at `a219bb4`. The four browser profiles and route instrumentation are present. Manual assistive-technology observations and 44 route/profile measurements are outstanding. Prepared the acceptance worksheet before execution.
+
+F6-02B local follow-up implemented. The header resets on page-path changes. The five-editor journey now returns via Products → Free and checks the destination menu state. Consolidated runtime verification is deferred.
+
+30 November · F6-03A source checkpoint. FreeToolLinks uses CSS spacing and typed editor paths. Existing cases for all five editors now assert the exact names and destinations of the four alternatives and the home link. Docker verification is deferred.
+
+30 November · F6-07 menu switching implemented locally. The Free header groups its native disclosures. The existing narrow homepage case covers Space, switching, Tab and Escape. Browser verification is pending.
+
+F6-07 reflow increment implemented locally. The header wraps at narrow widths. Existing route tests cover all eleven pages at 320 CSS pixels and both open homepage menus. Browser execution and manual accessibility review are pending.
+
+F6-05 checkpoint. Source review confirmed the existing browser measurement combined CSS and JavaScript bytes. The per-kind breakdown reuses that measurement and preserves the historical total. Runtime evidence is pending.
+
+F6-05 IN_PROGRESS. Extend the route measurement in `imgengine-saas/frontend/tests/browser/free-static.spec.ts` and document its units in the F6 baseline. Collect results during consolidated Docker verification.
+
+F6-04A source checkpoint. Five tool pages share their guide text with their meta descriptions. The existing per-route browser checks now inspect response HTML before navigation. Runtime results pending.
+
+F6-04A IN_PROGRESS. Update the five editor pages and their static HTML assertions in `tests/browser/free-static.spec.ts`. Consolidated verification is pending.
+
+F6-03B IN_PROGRESS. Extract shared editor status and error markup in `components/free/FreeEditorFeedback.vue` and the five image tool pages. PR #135 merged the earlier navigation change at `bc6a169`. All 12 main checks passed there. Local batch verification is deferred.
+
+F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
+
+**29 November 2026 — owner remote-write boundary.** Future work is committed locally only. Do not push branches, create/update PRs, merge, deploy, tag, mutate provider accounts or spend unless the owner gives a fresh explicit instruction. The existing F6-02B review branch is read-only for this purpose.
+
+**29 November 2026 — F6-02C IMPLEMENTED / READY_FOR_REVIEW / local only.** The bounded shared-footer increment moved existing footer links into a Free static component: five active Free tools, typed active/planned product status, Support/Privacy/Terms and the existing generated license text. No new route, contact backend, service, dependency, external request, product capability, provider action or deployment. Changed source paths: `app.vue`, new `free-static/FreeSiteFooter.vue`, static browser test and mandatory documentation.
+
+**29 November 2026 — F6-02C READY_FOR_REVIEW / local only.** `FreeSiteFooter.vue` now composes existing typed tools/product configuration with real Support/Privacy/Terms/license links. Local Docker verification PASS: typecheck, 115 unit tests, zero-advisory production audit, static build/verifier (49 files; `070416bb...`), and 220 browser cases across desktop Chromium, mobile Chromium, 55 isolated Firefox shards and 55 isolated WebKit shards. [F6_SHARED_UI_HLD_LLD](F6_SHARED_UI_HLD_LLD.md) records modular component boundaries, composition/DRY controls, L1–L7, CISSP, CCIE, Linux/SRE, CA, MBA and management review. No push, PR, merge, deployment, provider/account action or spend occurred.
+
+**29 November 2026 — F6-02D IMPLEMENTED / READY_FOR_REVIEW / local only.** The bounded landing-page refinement adds only truthful browser-local orientation to the existing five cards. It preserves the route/static/no-upload contract, uses existing Vue/CSS and dependencies, and deliberately avoids a one-consumer shared component. Docker verification PASS: 115 units, typecheck, zero-advisory audit, 49-file static verifier (`b406e875...`) and 220 pinned four-browser cases. Changed source paths: `free-static/landing.vue`, browser coverage and mandatory documentation; no push, PR, merge, deployment, provider/account action or spend occurred.
+
+**29 November 2026 — F6-02E IN_PROGRESS / local only.** The bounded static About/Contact increment adds email/support-first information pages and updates every route/payload/output/browser allowlist. It introduces no contact form, backend, account, analytics, external request or paid-product behavior. Changed paths: Free route templates, footer, Nuxt/static verifier/matrix contracts, browser tests and mandatory documentation.
+
+**29 November 2026 — F6-03A IN_PROGRESS / local only.** `components/free/FreeToolLinks.vue` is the five-consumer presentation boundary for alternate tool links, sourced from immutable Free configuration. Individual editor pages retain processing, validation, cleanup, state and download behavior. Per owner direction, dependency/browser/aggregate verification is deferred to the consolidated eligible F6 batch; no PASS is claimed.
+
 **28 November 2026 — F5-LIVE-RECON-01 PARTIAL / CHECKPOINTED.** The owner identified `https://white-tooth-f003.alirofikr.workers.dev/` as the first online Free release and authorized sequential A-to-Z documented frontend work. Approved Ubuntu-container read-only checks found root `200`, all five tools plus Privacy/Terms/Support as clean-path `307` then `200`, a genuine `404`, Cloudflare delivery and strict static headers. Deployment source/artifact provenance, account settings, billing, analytics/logging, browser no-upload/edit-export and release approval remain **NOT VERIFIED**. The complete evidence/boundary is [F5_LIVE_RECON_2026-11-28](../releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md). No deployment, provider/account change, spend, tag or product-source change occurred.
 
 **29 November 2026 — F6-02B READY_FOR_REVIEW.** The controlled Docker Linux-volume runner retained the exact pinned Playwright image, Node/pnpm, `--network none`, `/dev/shm` and static build, but eliminated the Windows bind-mount timeout. F6-02B adds typed product availability to the existing shared header: Free links to the active product; Pro and Studio are visible planned non-links, and either disclosure restores focus to its own summary on Escape. Local verification PASS: 115 Vitest tests, typecheck, zero-advisory production audit, static build/verifier (49 files; `1cc0083e...`), and 220 browser cases across desktop Chromium, mobile Chromium, 55 isolated Firefox shards and 55 isolated WebKit shards. Commit `95bd596` is pushed to `docs/free-docker-postmerge-134`; no PR is open and remote CI is NOT RUN. No route, runtime service, account, payment, upload, deployment or product processing changed; do not claim the live Workers endpoint contains this source.

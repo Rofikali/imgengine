@@ -1,5 +1,33 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For narrow editor overflow, inspect the file input and its implicit grid track at 320 CSS pixels. Recheck the complete route matrix against the rebuilt artifact.
+
+Exercise the Products → Free return link during the editor navigation journey and inspect the destination header’s open disclosures.
+
+Scope cross-editor link checks to the Other Free tools navigation landmark. Match each accessible name and destination together.
+
+Exercise the menu switch with the first disclosure still open. Check the destination link’s keyboard focus and the return target after Escape.
+
+Sample performance before resizing the viewport for reflow checks. Exercise both navigation disclosures while open.
+
+Compare route byte counts using the same server encoding and browser profile. Use the detached inventory for fixed gzip and Brotli sizes.
+
+For tool metadata, inspect the title and description in prerendered HTML and compare the description with the visible tool guide.
+
+Editor feedback uses a persistent status region and a conditional alert. Review both through the five existing tool workflows during consolidated verification.
+
+F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
+
+**29 November remote-write rule:** Commit future IMGENGINE work locally only. Never push, create/update a PR, merge, deploy, tag, change a provider account or spend unless the owner gives a new explicit instruction.
+
+**Shared-UI architecture recipe:** apply composition and typed immutable configuration before creating folders/packages. Reuse shell presentation only; preserve tool workflows, privacy boundaries and independent product release contracts. See [F6 HLD/LLD](docs/engineering/F6_SHARED_UI_HLD_LLD.md).
+
+**F6-02C footer verification:** require real-link checks, static route/404/CSP, no-upload/privacy and all four browser profiles. The 29 November local footer revision passed 220 browser cases; retain local-only status until explicit remote authorization.
+
+**F6-02D landing-page recipe:** improve orientation with source-backed, browser-local statements only. Preserve the five tool links, privacy/no-upload assertions, static route contract and layout-width test; do not create a shared component for one consumer. The 29 November local revision passed 220 browser cases.
+
+**F6 modular-batch rule:** create a shared component only after two compatible consumers exist; keep typed configuration, shell presentation, route content and editor processing separate. When an owner defers verification, record the batch as UNVERIFIED and run no partial substitute suite.
+
 **Browser-cache recovery recipe (28 November):** the exact image digest `sha256:6446946a...` is cached locally. Verify its four engine directories and provide the approved Node 24 runtime before invoking pnpm. If the serial matrix has order-sensitive timeouts but a focused test passes, record **FAIL / environment diagnosis** and preserve both artifacts; do not raise timeouts, skip cases, or call the CI pass a local pass.
 
 **Live reconciliation recipe (28 November):** use an approved Ubuntu frontend container with `--no-deps` for read-only endpoint checks. Record redirects, all route status/title pairs, 404 behavior and response headers separately from account/artifact proof. A reachable `workers.dev` URL does not prove Cloudflare product mode, deployed Git SHA, analytics/billing settings, no-upload behavior or release authorization.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { tools } from './tools'
-import { products } from './products'
+import { tools } from '../config/tools'
+import { products } from '../config/products'
 
 function closeMenu(event: KeyboardEvent) {
   const menu = event.currentTarget as HTMLDetailsElement
@@ -17,7 +17,7 @@ function closeMenu(event: KeyboardEvent) {
       <NuxtLink class="wordmark" to="/" aria-label="IMGENGINE home"><span aria-hidden="true" class="mark"></span>IMGENGINE</NuxtLink>
       <NuxtLink to="/">Home</NuxtLink>
       <NuxtLink v-for="tool in tools" :key="tool.path" class="desktop-tool" :to="tool.path">{{ tool.name }}</NuxtLink>
-      <details class="products-menu" @keydown.esc="closeMenu">
+      <details name="free-header-menu" class="products-menu" @keydown.esc="closeMenu">
         <summary>Products</summary>
         <div class="product-menu" role="group" aria-label="Product availability">
           <template v-for="product in products" :key="product.name">
@@ -26,7 +26,7 @@ function closeMenu(event: KeyboardEvent) {
           </template>
         </div>
       </details>
-      <details class="mobile-tools" @keydown.esc="closeMenu">
+      <details name="free-header-menu" class="mobile-tools" @keydown.esc="closeMenu">
         <summary>Tools</summary>
         <div class="tool-menu">
           <a v-for="tool in tools" :key="tool.path" :href="tool.path" :aria-current="$route.path === tool.path ? 'page' : undefined">{{ tool.name }}</a>
@@ -53,4 +53,9 @@ summary:focus-visible { outline: 3px solid var(--img-color-link-focus); }
 .skip-content { position: absolute; top: .5rem; left: .5rem; padding: .75rem; z-index: 10; background: #fff; color: #152941; transform: translateY(-200%); }
 .skip-content:focus { transform: none; }
 @media (max-width: 44rem) { .desktop-tool { display: none; } .mobile-tools { display: block; } }
+@media (max-width: 28rem) {
+  .free-bar { flex-wrap: wrap; }
+  .wordmark { flex-basis: 100%; }
+  .product-menu { left: 0; right: auto; }
+}
 </style>

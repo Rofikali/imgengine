@@ -1,5 +1,17 @@
 # AGENTS.md — IMGENGINE SaaS Frontend Engineering Constitution
 
+Keep tool guide copy alongside the controls it describes. Use it for the visible introduction and SEO description.
+
+**29 November owner boundary:** Commit frontend work locally only. Do not push, create/update PRs, merge or deploy without a new explicit owner instruction.
+
+**F6 modular boundary:** use `free-static` shell components with `tools.ts`/`products.ts` typed configuration. Keep image workflows, workers, validation and privacy controls separate; no Nuxt Layer/package extraction before a second real consumer. [HLD/LLD](../../docs/engineering/F6_SHARED_UI_HLD_LLD.md).
+
+**F6-02C local verification:** the extracted footer passed typecheck, 115 units, audit, static verifier and all 220 four-browser cases from the Linux-volume runner. It remains unpushed and undeployed.
+
+**F6-02D local verification:** the landing-page privacy orientation passed typecheck, 115 units, audit, static verifier and all 220 four-browser cases from the Linux-volume runner. Keep it source-backed and local only; do not add a one-consumer shared component.
+
+**F6 modular batch:** `free-static/config`, `free-static/site`, `free-static/pages` and `components/free` partition configuration, shell, route content and real shared editor presentation. F6-02E/F6-03A are unverified pending the owner-directed consolidated Docker run; preserve every existing test and static/privacy contract.
+
 **28 November browser-cache checkpoint:** The exact CI image is cached and verified. Frozen install and Free static verification pass inside it; the serial desktop-Chromium suite has order-sensitive source-selection timeouts, while affected tests pass alone. Treat this as local **FAIL / Docker Desktop diagnosis**; do not alter product code, test deadlines, or no-upload assertions to make the matrix appear green.
 
 **Live endpoint boundary (28 November):** the owner-reported Workers URL reached all intended static routes and has a real 404 plus restrictive response headers. It is not evidence of its deployed source SHA, a completed browser no-upload test, Cloudflare account configuration or release approval; use the [F5 reconciliation record](../../docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md).

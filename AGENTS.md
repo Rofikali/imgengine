@@ -1,5 +1,25 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+F6 consolidated verification uses the checked-out workflow files for release fixtures. Run Nuxt prepare before Vitest when starting with a fresh Linux source volume.
+
+The Free header scopes its native disclosure state to the current page path.
+
+F6-03A cross-editor links use the typed tool paths and the shared link color token.
+
+Free header disclosures share the native HTML group name. Check switching directly from one open menu to the other during narrow viewport verification.
+
+F6-07 route reflow checks run after the configured profile’s baseline sample.
+
+F6-05 route measurements belong in the browser harness. Keep the compression settings in the detached asset inventory.
+
+F6-04A uses each tool’s visible guide for its prerendered description. Check the original HTML response during consolidated verification.
+
+F6-03B keeps shared editor announcements presentational. Tool composables supply the message and error strings.
+
+F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
+
+**Remote-write boundary (owner directive, 29 November 2026):** Commit future work locally only. Do not push branches, create/update PRs, merge, deploy, tag, alter provider settings or spend without a new explicit owner instruction. Existing pushed branch `docs/free-docker-postmerge-134` may be inspected read-only.
+
 **Local browser checkpoint (28 November 2026):** Docker Desktop Linux, Ubuntu 24.04.5, Node v24.22.3, pnpm 10.34.9 and the exact CI-pinned Playwright digest `sha256:6446946a...` are verified. Frozen install and a 49-file static verifier passed in that image. The complete desktop-Chromium matrix is **FAIL / not release evidence**: order-sensitive five-second source-selection timeouts occur after earlier tests, while the same EXIF and Canvas cases pass in isolation. Do not weaken tests or infer a product regression; retain the merged-main CI pass at `69aad3a` and diagnose the local Docker Desktop execution separately.
 
 **F5 live reconciliation (28 November 2026):** The owner-reported Workers endpoint is reachable with the intended routes, true 404 and strict static headers, but it is not yet bound to an exact source/artifact or verified Cloudflare account settings. [Evidence and remaining gates](docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md). Treat the online endpoint as deployment evidence only; it does not waive browser/privacy, provenance, legal, billing, approval or noindex-review gates.
@@ -7,6 +27,14 @@
 **F6 local browser runner (28 November 2026):** On this Windows host, copy only `imgengine-saas/frontend` (excluding dependencies/generated output) to a disposable Docker-managed Linux volume before Playwright execution. With the CI image, Node/pnpm, `--network none` and `/dev/shm` unchanged, that runner passed 55/55 desktop-Chromium static tests; do not credit Windows bind-mount results when they exhibit the known timeout.
 
 **F6-02B checkpoint (29 November 2026):** The typed Products disclosure is locally verified in all four browser profiles. It links only Free and labels Pro/Studio as planned non-links; Escape restores focus to the disclosure that was closed. Commit `95bd596` is pushed to `docs/free-docker-postmerge-134`; it has no PR, remote CI or deployment yet.
+
+**F6 shared-UI architecture (29 November 2026):** Follow the [incremental HLD/LLD](docs/engineering/F6_SHARED_UI_HLD_LLD.md): shared shell components consume immutable typed configuration; tool workflows and processing remain separate. Do not perform a speculative bulk folder rewrite, Nuxt Layer or package extraction without a second real consumer and compatibility evidence.
+
+**F6-02C local checkpoint (29 November 2026):** Shared Footer is `READY_FOR_REVIEW` locally. The typed tool/product configuration and real legal/license links passed units, typecheck, audit, static verification and all 220 four-browser cases. It is not pushed, merged or deployed.
+
+**F6-02D local checkpoint (29 November 2026):** The Free landing page now adds concise, truthful browser-local guidance without a new route, package, request, account flow or product claim. It passed 115 units, typecheck, zero-advisory audit, a 49-file static verifier and 220 pinned four-browser cases from the Linux-volume runner. It is local only.
+
+**F6 modular batch (29 November 2026):** F6-02E and F6-03A are being implemented as one local-only batch: static About/Contact routes plus `config`/`site`/`pages` ownership folders and the five-consumer `FreeToolLinks` component. The owner directed that final dependency, browser and aggregate verification wait until the eligible batch is complete. Treat this batch as **UNVERIFIED**; no release, push, PR, merge or deployment is authorized.
 
 Use the [merged-main route baseline](docs/IMGENGINE_FRONTEND_F6_BASELINE_AND_TOKENS.md) for F6-00 comparisons at `69aad3a`.
 

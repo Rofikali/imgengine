@@ -15,7 +15,7 @@ try {
       plan.state !== 'READY_FOR_RELEASE_REVIEW' || plan.distribution.hosting_target !== 'cloudflare-pages' ||
       plan.distribution.type !== 'verified-static-assets-only') throw Error('Unexpected Free release plan')
   const audit = auditFreeStatic(output)
-  for (const name of ['privacy', 'terms', 'support', 'FreeNoticeContact']) {
+  for (const name of ['pages/privacy', 'pages/terms', 'pages/support', 'site/FreeNoticeContact']) {
     if (placeholders.test(readFileSync(join(frontend, 'free-static', name + '.vue'), 'utf8'))) throw Error('Placeholder in ' + name)
   }
   const report = readFileSync(join(output, '_nuxt/third-party-licenses.txt'))

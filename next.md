@@ -1,5 +1,47 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+The verified Free UI batch is open for integration review in [PR #136](https://github.com/Rofikali/imgengine/pull/136). Track required CI and review on this PR.
+
+30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
+
+30 November · Corrected F6 candidate `fc28e011…` passed all 244 browser cases. All 44 route/profile observations are recorded in the F6 baseline. The outstanding integration gate is the owner's manual keyboard, screen-reader and zoom review.
+
+Consolidated F6 run in progress on `a219bb4` with local fixture and reflow corrections. The fixture now counts eleven route files plus three supporting files. The Free form uses a shrinkable grid track after Chromium found overflow on all five editors. Manual review uses the corrected artifact `fc28e011…`.
+
+30 November · F6 batch checkpoint. Candidate source is `a219bb4`. The manual walkthrough and route measurements await a running candidate. Record results against the same source and artifact, resolve failures, then commit the evidence and use one authorized integration PR. See the [acceptance worksheet](docs/IMGENGINE_FRONTEND_EXCELLENCE_F6_ACCEPTANCE_MATRIX.md).
+
+F6-02B local follow-up implemented. The header resets on page-path changes. The five-editor journey now returns via Products → Free and checks the destination menu state. Consolidated runtime verification is deferred.
+
+30 November · F6-03A source checkpoint. FreeToolLinks uses CSS spacing and typed editor paths. Existing cases for all five editors now assert the exact names and destinations of the four alternatives and the home link. Docker verification is deferred.
+
+30 November · F6-07 menu switching implemented locally. The Free header groups its native disclosures. The existing narrow homepage case covers Space, switching, Tab and Escape. Browser verification is pending.
+
+F6-07 reflow increment implemented locally. The header wraps at narrow widths. Existing route tests cover all eleven pages at 320 CSS pixels and both open homepage menus. Browser execution and manual accessibility review are pending.
+
+F6-05 route byte breakdown implemented locally. Collect and compare the route/profile records in the consolidated run. Performance budgets and runtime measurements remain open.
+
+F6-05 IN_PROGRESS. Extend the route measurement in `imgengine-saas/frontend/tests/browser/free-static.spec.ts` and document its units in the F6 baseline. Collect results during consolidated Docker verification.
+
+F6-04A IMPLEMENTED locally. Five editor guides and prerendered metadata assertions await the consolidated Docker run. Next is F6-05 asset measurement against the route baseline.
+
+F6-04A IN_PROGRESS. Update the five editor pages and their static HTML assertions in `tests/browser/free-static.spec.ts`. Consolidated verification is pending.
+
+F6-03B IN_PROGRESS. Extract shared editor status and error markup in `components/free/FreeEditorFeedback.vue` and the five image tool pages. PR #135 merged the earlier navigation change at `bc6a169`. All 12 main checks passed there. Local batch verification is deferred.
+
+F6-02E local checkpoint. Publication checks follow the modular notice paths. Candidate evidence and browser fixtures cover eleven routes and 61 cases per profile. Runtime verification is pending the consolidated F6 run.
+
+**29 November 2026 — owner remote-write boundary:** Commit future work locally only; do not push, open/update PRs, merge, deploy, tag, mutate provider accounts or spend without a fresh explicit owner instruction. The existing pushed F6-02B review branch may be inspected only.
+
+**29 November 2026 — F6-02C IMPLEMENTED / READY_FOR_REVIEW / local only:** The existing Free footer was extracted into a shared component that exposes only real current links: five Free tools, active/planned product status, Support/Privacy/Terms and the existing shipped licenses file. No new page, company claim, account, contact backend, external request, package or product logic was added. Static route/privacy/broken-link tests and mandatory documentation were updated; the checkpoint is committed locally only.
+
+**29 November 2026 — F6-02C READY_FOR_REVIEW / local only:** Shared footer extraction is fully locally verified: typecheck, 115 unit tests, zero-advisory production audit, static build/verifier (49 files; `070416bb...`), and 220 browser cases across desktop Chromium, mobile Chromium, 55 isolated Firefox shards and 55 isolated WebKit shards all PASS from the Linux-volume runner. The [HLD/LLD](docs/engineering/F6_SHARED_UI_HLD_LLD.md) sets composition, typed configuration, DRY and deferred-package boundaries under L1–L7/CISSP/CCIE/Linux-SRE/CA-MBA-management review. No push, PR, merge or deployment is authorized.
+
+**29 November 2026 — F6-02D IMPLEMENTED / READY_FOR_REVIEW / local only:** The existing five-card Free landing page now includes concise, truthful browser-local guidance. Existing routes, cards, metadata, no-upload behavior and static asset budget remain preserved; no shared component was introduced for one consumer. Docker verification PASS: 115 units, typecheck, zero-advisory audit, 49-file static verifier (`b406e875...`) and 220 pinned four-browser cases. Changed paths are `free-static/landing.vue`, browser coverage and mandatory documentation; commit locally only.
+
+**29 November 2026 — F6-02E IN_PROGRESS / local only:** Add static About and Contact pages, their footer links and every explicit Free route/payload/output/browser allowlist. The bounded modular refactor now separates `config`, `site` and `pages` responsibilities with explicit imports. Content is email/support-first and must introduce no form backend, account, analytics, external request or paid-product behavior. Per owner direction, final dependency/browser/aggregate verification is deferred until the eligible F6 implementation batch is complete; no new PASS is claimed.
+
+**29 November 2026 — F6-03A IN_PROGRESS / local only:** Extract the five duplicated “other Free tools” link lists into `components/free/FreeToolLinks.vue`, backed by the immutable tool configuration. Preserve each page’s image lifecycle, controls, validation, output and no-upload behavior. Verification remains deferred to the owner-directed consolidated F6 batch; no PASS is claimed.
+
 **28 November 2026 — F5-LIVE-RECON-01 PARTIAL / CHECKPOINTED:** Owner confirmed the Workers URL as the first online Free release and authorized sequential documented frontend work. Read-only Ubuntu-container checks observed root `200`, nine intended routes (clean-path `307` then `200`), genuine `404`, Cloudflare delivery and strict static security headers. Exact deployed source/artifact, provider mode/account settings, billing, analytics/logging, browser edit/export/no-upload and release approval remain **NOT VERIFIED**; see [the evidence record](docs/releases/free/v1.0.0/F5_LIVE_RECON_2026-11-28.md). Changed paths: mandatory docs plus that record; no deployment/account/spend/tag/source UI change. First implementation remains blocked on the existing order-sensitive local serial Chromium failure.
 
 **29 November 2026 — F6-02B READY_FOR_REVIEW:** Typed product availability is implemented in the shared Free header: Free is a real link; Pro and Studio are visibly `planned` non-links. Products and mobile Tools disclosures restore focus to their own summaries on Escape. Docker Ubuntu checks passed: 115 unit tests, typecheck, zero-advisory production audit, 49-file static verifier (`1cc0083e...`), and the entire pinned four-profile static matrix: 55 desktop Chromium + 55 mobile Chromium + 55 isolated Firefox + 55 isolated WebKit, all PASS from the Docker-managed Linux-volume runner. Commit `95bd596` is pushed to `docs/free-docker-postmerge-134`; no PR is open, remote CI is NOT RUN, and this is not deployed to the Workers endpoint. No new route, package, backend, upload, entitlement, payment, account action or deployment.

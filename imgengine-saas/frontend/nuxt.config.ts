@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url'
 // F5-STATIC-01: build-time isolation. Never use this flag to authorize upload.
 const freeStatic = process.env.IMGENGINE_FREE_STATIC_BUILD === '1'
 const freeToolPaths = ['/', '/resize-image', '/crop-image', '/compress-image', '/rotate-image', '/convert-image']
-const freeNoticePaths = ['/privacy', '/terms', '/support']
-const freePaths = [...freeToolPaths, ...freeNoticePaths]
+const freeInfoPaths = ['/about', '/contact', '/privacy', '/terms', '/support']
+const freePaths = [...freeToolPaths, ...freeInfoPaths]
 const allowedFreePaths = new Set(freePaths)
 
 export default defineNuxtConfig({
@@ -19,12 +19,12 @@ export default defineNuxtConfig({
       }
       const home = pages.find(page => page.path === '/')
       if (!home) throw new Error('Free static homepage is missing')
-      home.file = fileURLToPath(new URL('./free-static/landing.vue', import.meta.url))
-      for (const route of freeNoticePaths) {
+      home.file = fileURLToPath(new URL('./free-static/pages/landing.vue', import.meta.url))
+      for (const route of freeInfoPaths) {
         pages.push({
           name: 'free-' + route.slice(1),
           path: route,
-          file: fileURLToPath(new URL('./free-static/' + route.slice(1) + '.vue', import.meta.url)),
+          file: fileURLToPath(new URL('./free-static/pages/' + route.slice(1) + '.vue', import.meta.url)),
         })
       }
     },

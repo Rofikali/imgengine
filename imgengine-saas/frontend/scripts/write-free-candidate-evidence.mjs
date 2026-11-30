@@ -5,12 +5,10 @@
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { auditFreeStatic } from './verify-free-static.mjs'
+import { auditFreeStatic, FREE_ROUTES as ROUTES } from './verify-free-static.mjs'
 
 const SHA = /^[a-f0-9]{40}$/
 const SHA256 = /^[a-f0-9]{64}$/
-const ROUTES = Object.freeze(['/', '/resize-image', '/crop-image', '/compress-image',
-  '/rotate-image', '/convert-image', '/privacy', '/terms', '/support'])
 
 export function createCandidateManifest(sourceSha, verified) {
   if (!SHA.test(sourceSha || '')) throw Error('Missing exact immutable Git source SHA')

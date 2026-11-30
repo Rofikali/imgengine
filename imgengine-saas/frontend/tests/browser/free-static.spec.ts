@@ -10,7 +10,7 @@ const freeTools = [
 ] as const
 
 
-const freeRoutes = ['/', ...freeTools.map(item => item[1]), '/privacy', '/terms', '/support'] as const
+const freeRoutes = ['/', ...freeTools.map(item => item[1]), '/about', '/contact', '/privacy', '/terms', '/support'] as const
 
 // Independent URLs are independent tests: each route receives its own 30 s
 // navigation budget instead of competing for one 30 s aggregate loop budget.
@@ -19,6 +19,20 @@ for (const route of freeRoutes) {
     const response = await request.get(route, { maxRedirects: 0 })
     expect(response.status(), route).toBe(200)
     expect(response.headers()['content-type']).toContain('text/html')
+    const tool = freeTools.find(([, path]) => path === route)
+    if (tool) {
+      const metadata = await page.evaluate(html => {
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        return {
+          title: doc.title,
+          descriptions: Array.from(doc.querySelectorAll('meta[name="description"]'), meta => meta.getAttribute('content')),
+          guide: doc.querySelector('main .intro')?.textContent?.trim(),
+        }
+      }, await response.text())
+      expect(metadata.title).toBe(tool[0].split(' ')[0] + ' an image locally — IMGENGINE')
+      expect(metadata.guide).toContain('download')
+      expect(metadata.descriptions).toEqual([metadata.guide])
+    }
     const errors: string[] = []
     const origin = new URL(response.url()).origin
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
@@ -38,20 +52,32 @@ for (const route of freeRoutes) {
     const baseline = await page.evaluate(() => {
       const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
       const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
-      const assets = resources.filter(entry => {
+      const encodedBytes = { css: 0, js: 0 }
+      let assetRequests = 0
+      let assetTransferBytes = 0
+      let assetDecodedBodyBytes = 0
+      for (const entry of resources) {
         const url = new URL(entry.name)
-        return url.origin === location.origin && /\.(?:css|m?js)$/i.test(url.pathname)
-      })
+        if (url.origin !== location.origin) continue
+        const extension = /\.(css|m?js)$/i.exec(url.pathname)?.[1]
+        if (!extension) continue
+        const kind = extension.toLowerCase() === 'css' ? 'css' : 'js'
+        encodedBytes[kind] += entry.encodedBodySize
+        assetRequests++
+        assetTransferBytes += entry.transferSize
+        assetDecodedBodyBytes += entry.decodedBodySize
+      }
       return {
         navigation: navigation ? {
           domContentLoadedMs: navigation.domContentLoadedEventEnd,
           loadMs: navigation.loadEventEnd,
           documentTransferBytes: navigation.transferSize,
         } : null,
-        assetRequests: assets.length,
-        assetTransferBytes: assets.reduce((sum, entry) => sum + entry.transferSize, 0),
-        assetEncodedBodyBytes: assets.reduce((sum, entry) => sum + entry.encodedBodySize, 0),
-        assetDecodedBodyBytes: assets.reduce((sum, entry) => sum + entry.decodedBodySize, 0),
+        assetRequests,
+        assetTransferBytes,
+        assetEncodedBodyBytes: encodedBytes.css + encodedBytes.js,
+        assetDecodedBodyBytes,
+        encodedBytes,
         viewportWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
       }
@@ -61,9 +87,33 @@ for (const route of freeRoutes) {
       expect(Number.isFinite(value) && value >= 0).toBe(true)
     }
     expect(baseline.viewportWidth).toBeGreaterThan(0)
+    expect(baseline.documentWidth, route).toBeLessThanOrEqual(baseline.viewportWidth)
     console.log('F6_STATIC_BASELINE ' + JSON.stringify({
       route, project: test.info().project.name, ...baseline,
     }))
+    // Sample the configured profile above before resizing for the reflow check.
+    await page.setViewportSize({ width: 320, height: 720 })
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(320)
+    const overflow = () => page.evaluate(() =>
+      document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    await expect.poll(overflow, { message: route + ' at 320 CSS pixels' }).toBeLessThanOrEqual(0)
+    if (route === '/') {
+      const bar = page.getByRole('navigation', { name: 'Site navigation' })
+      for (const name of ['Products', 'Tools']) {
+        const toggle = bar.locator('summary').filter({ hasText: name })
+        await toggle.focus()
+        await toggle.press('Space')
+        await expect(toggle.locator('..')).toHaveJSProperty('open', true)
+        await expect(bar.locator('details[open]')).toHaveCount(1)
+        await expect.poll(overflow, { message: name + ' disclosure at 320 CSS pixels' }).toBeLessThanOrEqual(0)
+      }
+      const toolsToggle = bar.locator('summary').filter({ hasText: 'Tools' })
+      await page.keyboard.press('Tab')
+      await expect(bar.getByRole('link', { name: 'Resize', exact: true })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(toolsToggle).toBeFocused()
+      await expect(bar.locator('details[open]')).toHaveCount(0)
+    }
   })
 }
 
@@ -99,7 +149,10 @@ test('Free landing page links to exactly five local tools', async ({ page }) => 
     await expect(nav.getByRole('link', { name: new RegExp('^' + name.split(' ')[0] + ' ') })).toHaveAttribute('href', path)
     await nav.getByRole('link', { name: new RegExp('^' + name.split(' ')[0] + ' ') }).click()
     await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-    await page.goto('/')
+    await productToggle.click()
+    await products.getByRole('link', { name: 'Free — available' }).click()
+    await expect(nav).toBeVisible()
+    await expect(header.locator('details[open]')).toHaveCount(0)
   }
 })
 test('forbidden dynamic endpoints are true HTTP 404, never SPA fallback success', async ({ request }) => {
@@ -149,32 +202,44 @@ for (const route of privacyRoutes) {
 
 
 for (const [route, heading] of [
+  ['/about', 'About IMGENGINE Free'],
+  ['/contact', 'Contact IMGENGINE Free'],
   ['/privacy', 'Privacy notice'],
   ['/terms', 'Terms of use'],
   ['/support', 'Support and contact'],
 ] as const) {
-  test(`Free legal notice ${route} shows the operator contact`, async ({ page, request }) => {
+  test(`Free information page ${route} is available without a server flow`, async ({ page, request }) => {
     const response = await request.get(route, { maxRedirects: 0 })
     expect(response.status(), route).toBe(200)
     await page.goto(route, { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'alirofikr@gmail.com' })).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Privacy, terms and support' })).toBeVisible()
+    if (route !== '/about') await expect(page.getByRole('link', { name: 'alirofikr@gmail.com' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'About, support, privacy and legal' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Create printable photo layouts.' })).toHaveCount(0)
     await expect(page.getByText('Server print layouts (uploads on Render)')).toHaveCount(0)
-    const links = page.getByRole('navigation', { name: 'Privacy, terms and support' })
-    for (const [name, href] of [['Privacy', '/privacy'], ['Terms', '/terms'], ['Support', '/support']] as const) {
+    const links = page.getByRole('navigation', { name: 'About, support, privacy and legal' })
+    for (const [name, href] of [['About', '/about'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Support', '/support']] as const) {
       await expect(links.getByRole('link', { name })).toHaveAttribute('href', href)
     }
   })
 }
 
 for (const [, route] of freeTools) {
-  test(`Free tool ${route} links to legal notices without uploading`, async ({ page }) => {
+  test(`Free tool ${route} links to the other editors, home and legal notices`, async ({ page }) => {
     await page.goto(route, { waitUntil: 'domcontentloaded' })
-    const nav = page.getByRole('navigation', { name: 'Privacy, terms and support' })
-    await expect(nav.getByRole('link')).toHaveCount(3)
+    const alternatives = page.getByRole('navigation', { name: 'Other Free tools' })
+    await expect(alternatives.getByRole('link')).toHaveCount(5)
+    for (const [label, path] of freeTools) {
+      if (path === route) continue
+      const name = label.split(' — ')[0]
+      await expect(alternatives.getByRole('link', { name, exact: true })).toHaveAttribute('href', path)
+    }
+    await expect(alternatives.getByRole('link', { name: 'All Free tools', exact: true })).toHaveAttribute('href', '/')
+    const nav = page.getByRole('navigation', { name: 'About, support, privacy and legal' })
+    await expect(nav.getByRole('link')).toHaveCount(6)
     await expect(nav.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
+    await expect(nav.getByRole('link', { name: 'Licenses' })).toHaveAttribute('href', '/_nuxt/third-party-licenses.txt')
+    await expect(page.getByRole('navigation', { name: 'Free tools in footer' }).getByRole('link')).toHaveCount(5)
   })
 }
 

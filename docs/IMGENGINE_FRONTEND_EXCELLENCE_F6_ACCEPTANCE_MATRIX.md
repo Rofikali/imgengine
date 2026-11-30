@@ -1,5 +1,25 @@
 # IMGENGINE F6 — Frontend acceptance, tests, benchmark and release evidence matrix
 
+30 November · The owner reports successful screen-reader use, Tab/Space/Escape navigation, and visible controls and focus at 200% and 400% zoom on the corrected Free preview. Browser and screen-reader names and versions were unspecified. The owner authorized this batch for integration review.
+
+Automated verification completed for corrected artifact `fc28e011…`: 244 cases passed across four profiles, including editor reflow at 320 CSS pixels. Owner observations for keyboard, screen reader and 200%/400% zoom are pending.
+
+## F6 batch walkthrough for candidate `a219bb4`
+
+Record the actual source SHA, static tree hash, browser, assistive technology and zoom level with each observation. All entries below await execution.
+
+| Activity | Evidence to record |
+| --- | --- |
+| Keyboard navigation | Tab from the skip link into main content. Open Products and Tools with Space, reach Resize with Tab, close with Escape and record where focus lands. Follow Products → Free from an editor. |
+| Screen reader | Record the announced landmark names, disclosure state, file input label, progress message and validation alert. Use a synthetic image and observe focus after Remove image. |
+| Zoom and reflow | At 200% and 400% desktop zoom, inspect the header, open menus, editor controls and footer. Record clipped controls, horizontal scrolling or obscured focus. |
+| Route measurements | Collect one cold-page record for each of 11 routes on each of four profiles. Compare the nine established routes under matching conditions. Establish initial values for About and Contact. Record unavailable historical CSS/JS splits as missing. |
+| Verification handoff | Record the audit conclusion, static hash, typecheck, units, four browser process outcomes and any failing case. Associate each repair and rerun with its source revision. |
+
+At 320 CSS pixels, Space opens each header disclosure, opening Tools closes Products, Tab reaches Resize and Escape returns focus to Tools. Coverage is queued for the consolidated run.
+
+F6-07 adds a horizontal overflow assertion at 320 CSS pixels for all eleven Free routes and for both open homepage disclosures. Runtime and manual accessibility evidence are pending.
+
 **Current checkpoint — 27 November 2026, F6-00 synthetic route baseline:** #132 merged as `bbb99511867bccc579dad21d2f40e72307603b1b`, [PR CI 45979999252](https://github.com/Rofikali/imgengine/actions/runs/45979999252) passed; #131 merged-main CI 45979597557 passed. #132 merged-main CI 45991316023 still running at inspection. CI-EFF-01 five opened attempts #128–#132 exhausted; no sixth CI-EFF PR. Independent F6-00 baseline change adds synthetic browser navigation/asset/layout measurements to the nine existing static-route tests (no new test or shard, no production code). The expected trusted selection is two frontend jobs and three always-on jobs, seven skipped; actual selection and measurement NOT RUN at preparation. Record exact source/run, all profiles and results; do not claim field CWV, CDN transfer, mobile memory, performance gains or release. Owner-reported live Workers URL inaccessible again; F5 hosting/provenance/cost/legal evidence remains open. No shell migration or Products dropdown until prerequisite disposition. Existing five Free tools and nine routes unchanged. #131 included F6-00 baseline docs (conservatively fourth attempt); this independent F6-00 candidate is the fifth at most once PR assigned. Reconcile numeric ledger at next eligible broader checkpoint; do not edit its non-allowlisted path to trigger unrelated CI on this isolated change. No new service, dependency, paid feature or C/Rust/Wasm work.
 
 
