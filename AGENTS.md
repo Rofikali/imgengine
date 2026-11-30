@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+F6-03A cross-editor links use the typed tool paths and the shared link color token.
+
 Free header disclosures share the native HTML group name. Check switching directly from one open menu to the other during narrow viewport verification.
 
 F6-07 route reflow checks run after the configured profile’s baseline sample.

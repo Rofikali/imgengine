@@ -222,8 +222,16 @@ for (const [route, heading] of [
 }
 
 for (const [, route] of freeTools) {
-  test(`Free tool ${route} links to legal notices without uploading`, async ({ page }) => {
+  test(`Free tool ${route} links to the other editors, home and legal notices`, async ({ page }) => {
     await page.goto(route, { waitUntil: 'domcontentloaded' })
+    const alternatives = page.getByRole('navigation', { name: 'Other Free tools' })
+    await expect(alternatives.getByRole('link')).toHaveCount(5)
+    for (const [label, path] of freeTools) {
+      if (path === route) continue
+      const name = label.split(' — ')[0]
+      await expect(alternatives.getByRole('link', { name, exact: true })).toHaveAttribute('href', path)
+    }
+    await expect(alternatives.getByRole('link', { name: 'All Free tools', exact: true })).toHaveAttribute('href', '/')
     const nav = page.getByRole('navigation', { name: 'About, support, privacy and legal' })
     await expect(nav.getByRole('link')).toHaveCount(6)
     await expect(nav.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')

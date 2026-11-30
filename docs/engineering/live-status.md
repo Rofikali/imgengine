@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+30 November · F6-03A source checkpoint. FreeToolLinks uses CSS spacing and typed editor paths. Existing cases for all five editors now assert the exact names and destinations of the four alternatives and the home link. Docker verification is deferred.
+
 30 November · F6-07 menu switching implemented locally. The Free header groups its native disclosures. The existing narrow homepage case covers Space, switching, Tab and Escape. Browser verification is pending.
 
 F6-07 reflow increment implemented locally. The header wraps at narrow widths. Existing route tests cover all eleven pages at 320 CSS pixels and both open homepage menus. Browser execution and manual accessibility review are pending.

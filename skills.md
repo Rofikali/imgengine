@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+Scope cross-editor link checks to the Other Free tools navigation landmark. Match each accessible name and destination together.
+
 Exercise the menu switch with the first disclosure still open. Check the destination link’s keyboard focus and the return target after Escape.
 
 Sample performance before resizing the viewport for reflow checks. Exercise both navigation disclosures while open.

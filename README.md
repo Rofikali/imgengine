@@ -1,5 +1,7 @@
 # imgengine
 
+Each Free editor links to the other four tools and back to the tool directory.
+
 On small screens, opening Tools closes Products. Escape from a tool link returns keyboard focus to Tools.
 
 At narrow widths, the Free header places the site name on its own row above the navigation controls. Verification is queued for the F6 Docker run.

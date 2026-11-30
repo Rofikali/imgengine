@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { tools } from '../../free-static/config/tools'
 
-const props = defineProps<{ currentPath: string }>()
+const props = defineProps<{ currentPath: (typeof tools)[number]['path'] }>()
 const alternatives = computed(() => tools.filter(tool => tool.path !== props.currentPath))
 </script>
 
@@ -14,7 +14,6 @@ const alternatives = computed(() => tools.filter(tool => tool.path !== props.cur
 </template>
 
 <style scoped>
-.free-tool-links { display: flex; flex-wrap: wrap; gap: .25rem .55rem; margin-top: 1.25rem; }
-.free-tool-links a { color: #b7d0ff; }
-.free-tool-links a + a::before { color: var(--img-color-muted); content: '·'; margin-right: .55rem; }
+.free-tool-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: 1.25rem; }
+.free-tool-links a { color: var(--img-color-link-focus); }
 </style>
