@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
+import FreeLocalFilePicker from '~/components/free/FreeLocalFilePicker.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useLocalResize } from '~/composables/useLocalResize'
 import { initialCrop, moveCrop, parsePixelCrop, type PixelCrop } from '~/utils/local-crop'
 const fields = reactive({ x: '0', y: '0', width: '1', height: '1' })
-const square = ref(false), input = ref<HTMLInputElement | null>(null)
+const square = ref(false), input = ref<InstanceType<typeof FreeLocalFilePicker> | null>(null)
 const { source, result, busy, error, message, select, resize, cancel, reset, invalidate } = useLocalResize((): PixelCrop => parsePixelCrop(fields, source.value!))
 const selection = computed(() => { try { return source.value ? parsePixelCrop(fields, source.value) : null } catch { return null } })
 const invalid = computed(() => {
@@ -49,8 +50,9 @@ function key(event: KeyboardEvent) {
   event.preventDefault(); const distance = event.shiftKey ? 10 : 1
   setSelection(moveCrop(selection.value, source.value, step[0] * distance, step[1] * distance))
 }
-function choose(event: Event) { const target = event.target as HTMLInputElement; void select(target.files?.[0]); target.value = '' }
-function remove() { stopDrag(); reset(); input.value?.focus() }
+const pickerError = ref('')
+function choose(file: File) { pickerError.value = ''; void select(file) }
+function remove() { pickerError.value = ''; stopDrag(); reset(); input.value?.focus() }
 const guide = 'Choose a JPEG or PNG, position the crop with the pointer or arrow keys, then download the selected region as a PNG.'
 useSeoMeta({ title: 'Crop an image locally — IMGENGINE', description: guide })
 </script>
@@ -61,7 +63,7 @@ useSeoMeta({ title: 'Crop an image locally — IMGENGINE', description: guide })
     <p class="help">No upload or account required.</p>
     <p class="help">JPEG/PNG up to 4 MiB, 4 megapixels and 8192 pixels per side. Stored pixels are shown without EXIF rotation; original metadata is not preserved. Colors may vary by browser.</p>
     <form class="render-form" @submit.prevent="resize">
-      <label for="crop-file">Choose a JPEG or PNG</label><input id="crop-file" ref="input" type="file" accept="image/jpeg,image/png" @change="choose">
+      <FreeLocalFilePicker ref="input" input-id="crop-file" @select="choose" @reject="pickerError = $event" />
       <fieldset v-if="source" class="layout-fields" :disabled="busy"><legend>Crop selection in pixels</legend>
         <label v-for="axis in (['x', 'y', 'width', 'height'] as const)" :key="axis">{{ { x: 'Left', y: 'Top', width: 'Width', height: 'Height' }[axis] }}<input :value="fields[axis]" inputmode="numeric" aria-describedby="crop-help" @input="edit(axis, ($event.target as HTMLInputElement).value)"></label>
         <label>Aspect ratio<select :value="square ? 'square' : 'free'" @change="aspect"><option value="free">Free</option><option value="square">Square</option></select></label>
@@ -74,9 +76,9 @@ useSeoMeta({ title: 'Crop an image locally — IMGENGINE', description: guide })
         <div v-if="selection" class="selection-box" :style="{ left: `${selection.x / source.width * 100}%`, top: `${selection.y / source.height * 100}%`, width: `${selection.width / source.width * 100}%`, height: `${selection.height / source.height * 100}%` }" />
       </div>
       <p v-if="source" id="crop-controls" class="help">Drag to move. Arrow keys move one pixel; Shift + arrow moves ten. Use the fields to resize. Selected: {{ selection ? `${selection.width} × ${selection.height} at ${selection.x}, ${selection.y}` : 'invalid' }}.</p>
-      <div class="selection-actions"><button v-if="source" type="submit" class="primary" :disabled="busy || !!invalid">Crop locally</button><button v-if="busy" type="button" class="secondary" @click="cancel">Cancel</button><button v-if="source || busy || error" type="button" class="secondary" @click="remove">Remove image</button></div>
+      <div class="selection-actions"><button v-if="source" type="submit" class="primary" :disabled="busy || !!invalid">Crop locally</button><button v-if="busy" type="button" class="secondary" @click="cancel">Cancel</button><button v-if="source || busy || error || pickerError" type="button" class="secondary" @click="remove">Remove image</button></div>
     </form>
-    <FreeEditorFeedback :message="message" :error="error" />
+    <FreeEditorFeedback :message="message" :error="pickerError || error" />
     <section v-if="result" class="result" aria-label="Cropped image"><img :src="result" alt="Cropped PNG preview"><a class="primary" :href="result" download="imgengine-cropped.png">Download PNG</a></section>
     <FreeToolLinks current-path="/crop-image" />
   </section></main>
@@ -87,5 +89,5 @@ useSeoMeta({ title: 'Crop an image locally — IMGENGINE', description: guide })
 .crop-stage img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .selection-box { position: absolute; box-sizing: border-box; border: 2px solid white; outline: 1px solid black; box-shadow: 0 0 0 100vmax #0008; pointer-events: none; }
 .crop-stage:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
-input[type=file] { max-width: 100%; }
+
 </style>

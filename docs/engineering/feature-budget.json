@@ -46,7 +46,7 @@
         142
       ],
       "status": "PARTIAL",
-      "note": "Third attempt #142 merged at e85803a9; exact-head CI 46479898119 passed five jobs/seven skipped. Main CI 46553603439 pending. Tablet breakpoint verified; broader manual visual/AT and F5 acceptance open."
+      "note": "Third attempt #142 merged at e85803a9; exact-head and main CI passed five jobs/seven skipped. Broader manual visual/AT and F5 acceptance open."
     },
     {
       "id": "F6-02C",
@@ -77,10 +77,11 @@
     {
       "id": "F6-03A",
       "prs": [
-        136
+        136,
+        143
       ],
       "status": "PARTIAL",
-      "note": "One opened attempt #136. Existing shared editor primitive milestone: resize-only native chooser/drop pilot staged without PR, one-file admission, multi-drop rejection preserves existing selection, existing resource lifetime test expanded. Shared frontend verification required; runtime NOT RUN."
+      "note": "Second attempt #143 merged at 87c5291b; exact-head shared frontend CI 46555224780 passed five jobs/seven skipped. Main CI 46556974904 pending. Next shared picker candidate staged without PR: all five consumers, one new Vue component, cross-tool tests. PR selects frontend; new path makes main full under current policy; explicit disposition before integration. Candidate runtime NOT RUN."
     },
     {
       "id": "F6-03B",

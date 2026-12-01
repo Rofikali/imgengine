@@ -28,3 +28,43 @@ test('the landing page exposes every browser-local Free tool in a labelled navig
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
+
+for (const [, path] of freeTools) {
+  test(`shared local picker accepts one file and rejects multiple on ${path}`, async ({ page }) => {
+    await page.goto(path, { waitUntil: 'domcontentloaded' })
+    const input = page.getByLabel('Choose a JPEG or PNG', { exact: true })
+    const picker = page.getByRole('group', { name: 'Local image selection' })
+    await expect(input).toBeEnabled()
+    await expect(picker).toBeVisible()
+    const posts: string[] = []
+    page.on('request', request => {
+      if (/^https?:/.test(request.url()) && (request.method() !== 'GET' || request.postData())) posts.push(request.method())
+    })
+    const drop = (count: number) => picker.evaluate(async (element, count) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 8; canvas.height = 6
+      canvas.getContext('2d')!.fillRect(0, 0, 8, 6)
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(Error('fixture encoding failed')), 'image/png'))
+      const transfer = new DataTransfer()
+      for (let i = 0; i < count; i++) transfer.items.add(new File([blob], 'synthetic-' + i + '.png', { type: 'image/png' }))
+      element.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }))
+    }, count)
+    await drop(2)
+    await expect(page.getByRole('alert')).toHaveText('Choose or drop one image at a time.')
+    await expect(page.getByAltText('Local source image')).toHaveCount(0)
+    await drop(1)
+    const source = page.getByAltText('Local source image')
+    await expect(source).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    const sourceUrl = await source.getAttribute('src')
+    expect(sourceUrl).toMatch(/^blob:/)
+    await drop(2)
+    await expect(page.getByRole('alert')).toHaveText('Choose or drop one image at a time.')
+    await expect(source).toHaveAttribute('src', sourceUrl!)
+    await page.getByRole('button', { name: 'Remove image' }).click()
+    await expect(source).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(input).toBeFocused()
+    expect(posts).toEqual([])
+  })
+}
