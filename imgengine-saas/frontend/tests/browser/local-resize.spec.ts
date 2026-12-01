@@ -102,6 +102,25 @@ test('repeated operations release URLs and Workers on replace, remove and route 
     await page.getByRole('button', { name: 'Resize locally', exact: true }).click()
     await expect(page.getByAltText('Resized PNG preview')).toBeVisible(); await expect.poll(resources).toEqual([2, 0])
   }
+  // Exercise the same local selection path through simulated OS file drops.
+  const picker = page.getByRole('group', { name: 'Local image selection' })
+  const dropFiles = (count: number) => picker.evaluate((element, { bytes, count }) => {
+    const transfer = new DataTransfer()
+    for (let i = 0; i < count; i++) {
+      transfer.items.add(new File([new Uint8Array(bytes)], 'synthetic-' + i + '.png', { type: 'image/png' }))
+    }
+    element.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }))
+  }, { bytes: Array.from(buffer), count })
+  await dropFiles(2)
+  await expect(page.getByRole('alert')).toHaveText('Choose or drop one image at a time.')
+  await expect(page.getByAltText('Resized PNG preview')).toBeVisible()
+  await expect.poll(resources).toEqual([2, 0])
+  await dropFiles(1)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByAltText('Local source image')).toBeVisible()
+  await expect(page.getByAltText('Resized PNG preview')).toHaveCount(0)
+  await expect.poll(resources).toEqual([1, 0])
+  await expect(page.getByLabel('Width', { exact: true })).toHaveValue('401')
   await page.getByRole('button', { name: 'Remove image' }).click(); await expect.poll(resources).toEqual([0, 0])
   await expect(page.getByLabel('Choose a JPEG or PNG', { exact: true })).toBeFocused()
   await select(page, buffer)
