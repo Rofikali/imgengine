@@ -79,10 +79,11 @@
         136,
         143,
         144,
-        145
+        145,
+        146
       ],
       "status": "PARTIAL",
-      "note": "PR #144 full PR/main CI passed. PR #145 merged at 84b2f1b2; exact-head CI 46565114674 passed five jobs/seven skipped, Resize non-file/malformed-drop/recovery evidence passed. Main CI 46566575919 pending at inspection. Shared helper parity candidate staged for other four editors, no new cases or production changes. New head runtime NOT RUN. Helper existing but not reviewed for main selective lane: full main CI expected if unchanged policy; review scope before integration. Manual OS drop/AT and F5 still open."
+      "note": "PR #146 merged at db6d8be1; exact-head CI 46567003284 passed five jobs/seven skipped, all five tools automated picker acceptance verified. #145 main CI passed; #146 full main CI 46568692538 pending. Manual real OS drop/assistive-technology evidence and F5 disposition remain blocked pending actual observations; no further artificial picker PRs. Resume manual acceptance when evidence available."
     },
     {
       "id": "F6-03B",
@@ -90,7 +91,7 @@
         136
       ],
       "status": "PARTIAL",
-      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
+      "note": "Existing F6-03B independent editor workspace increment staged: Resize responsive settings/preview layout, same processing and shared picker, populated 320/1024 CSS px reflow and unchanged-output assertions in existing test. Runtime NOT RUN; no PR yet."
     },
     {
       "id": "F6-04A",

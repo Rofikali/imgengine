@@ -20,37 +20,62 @@ useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide 
       <p class="intro">{{ guide }}</p>
       <p class="help">No upload or account required.</p>
       <p class="help">Up to 4 MiB, 4 megapixels and 8192 pixels per side. Stored pixels are shown without EXIF rotation; metadata is not preserved. Colors may vary by browser.</p>
-      <form class="render-form" @submit.prevent="resize">
-        <FreeLocalFilePicker ref="input" input-id="local-file" @select="choose" @reject="pickerError = $event" />
-        <fieldset v-if="source" class="layout-fields" :disabled="busy">
-          <legend>Output size in pixels</legend>
-          <label>Width <input :value="width" inputmode="numeric" aria-describedby="size-help" @input="change('width', ($event.target as HTMLInputElement).value)"></label>
-          <label>Height <input :value="height" inputmode="numeric" aria-describedby="size-help" @input="change('height', ($event.target as HTMLInputElement).value)"></label>
-          <label class="layout-note"><span><input type="checkbox" :checked="locked" @change="toggleLock(($event.target as HTMLInputElement).checked)"> Maintain aspect ratio</span></label>
-          <p id="size-help" class="help layout-note">1–4096 pixels per side, up to 4 megapixels. Aspect lock rounds to the nearest pixel.</p>
-        </fieldset>
-        <p v-if="dimensionsError" class="error" role="alert">{{ dimensionsError }}</p>
-        <div class="selection-actions">
-          <button v-if="source" class="primary" type="submit" :disabled="busy || !!dimensionsError">Resize locally</button>
-          <button v-if="busy" class="secondary" type="button" @click="cancel">Cancel</button>
-          <button v-if="source || busy || error || pickerError" class="secondary" type="button" @click="remove">Remove image</button>
-        </div>
-      </form>
-      <FreeEditorFeedback :message="message" :error="pickerError || error" />
-      <div v-if="source" class="result">
-        <p class="help">Source: {{ source.width }} × {{ source.height }} pixels.</p>
-        <img :src="source.url" alt="Local source image">
+      <div class="resize-workspace">
+        <section class="resize-controls" aria-labelledby="resize-settings-title">
+          <h2 id="resize-settings-title">Image settings</h2>
+          <form class="render-form" @submit.prevent="resize">
+            <FreeLocalFilePicker ref="input" input-id="local-file" @select="choose" @reject="pickerError = $event" />
+            <fieldset v-if="source" class="layout-fields" :disabled="busy">
+              <legend>Output size in pixels</legend>
+              <label>Width <input :value="width" inputmode="numeric" aria-describedby="size-help" @input="change('width', ($event.target as HTMLInputElement).value)"></label>
+              <label>Height <input :value="height" inputmode="numeric" aria-describedby="size-help" @input="change('height', ($event.target as HTMLInputElement).value)"></label>
+              <label class="layout-note"><span><input type="checkbox" :checked="locked" @change="toggleLock(($event.target as HTMLInputElement).checked)"> Maintain aspect ratio</span></label>
+              <p id="size-help" class="help layout-note">1–4096 pixels per side, up to 4 megapixels. Aspect lock rounds to the nearest pixel.</p>
+            </fieldset>
+            <p v-if="dimensionsError" class="error" role="alert">{{ dimensionsError }}</p>
+            <div class="selection-actions">
+              <button v-if="source" class="primary" type="submit" :disabled="busy || !!dimensionsError">Resize locally</button>
+              <button v-if="busy" class="secondary" type="button" @click="cancel">Cancel</button>
+              <button v-if="source || busy || error || pickerError" class="secondary" type="button" @click="remove">Remove image</button>
+            </div>
+          </form>
+          <FreeEditorFeedback :message="message" :error="pickerError || error" />
+        </section>
+        <section class="resize-previews" aria-labelledby="resize-previews-title">
+          <h2 id="resize-previews-title">Image previews</h2>
+          <p v-if="!source" class="help resize-empty">Choose a local image to see its preview here.</p>
+          <div v-if="source" class="result">
+            <h3>Source image</h3>
+            <p class="help">Source: {{ source.width }} × {{ source.height }} pixels.</p>
+            <img :src="source.url" alt="Local source image">
+          </div>
+          <section v-if="result" class="result" aria-label="Resized image">
+            <h3>Resized output</h3>
+            <img :src="result" alt="Resized PNG preview">
+            <a class="primary" :href="result" download="imgengine-resized.png">Download PNG</a>
+          </section>
+        </section>
       </div>
-      <section v-if="result" class="result" aria-label="Resized image">
-        <img :src="result" alt="Resized PNG preview">
-        <a class="primary" :href="result" download="imgengine-resized.png">Download PNG</a>
-      </section>
-    <FreeToolLinks current-path="/resize-image" />
+      <FreeToolLinks current-path="/resize-image" />
     </section>
   </main>
 </template>
 
 <style scoped>
 .local-resize > .help { margin-top: 1rem; }
+.resize-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 2rem; align-items: start; }
+.resize-controls, .resize-previews { min-width: 0; }
+.resize-workspace h2 { font-size: 1.25rem; }
+.resize-controls .render-form { grid-template-columns: minmax(0, 1fr); margin-top: 1rem; }
+.resize-controls fieldset { min-width: 0; }
+.resize-previews { padding: 1rem; border: 1px solid #2f4568; border-radius: .85rem; background: var(--img-color-background); }
+.resize-previews .result { margin-top: 1.25rem; gap: .75rem; }
+.resize-previews h3 { margin: 0; font-size: 1rem; }
+.resize-previews .primary { box-sizing: border-box; }
+.resize-empty { margin-top: 1rem; }
+@media (min-width: 64rem) {
+  .local-resize { width: min(100%, 76rem); }
+  .resize-workspace { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; }
+}
 input:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
 </style>
