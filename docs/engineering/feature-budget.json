@@ -89,10 +89,11 @@
       "id": "F6-03B",
       "prs": [
         136,
-        147
+        147,
+        148
       ],
       "status": "PARTIAL",
-      "note": "PR #147 merged at 4bc872b0; exact-head CI 46569852321 attempt 2 passed five jobs/seven skipped; unchanged Crop intermittent selection failure on attempt 1 did not recur, root cause unproven. Main CI 46572849714 pending. Shared opt-in workspace styles and Compress/Rotate/Convert parity candidate staged; runtime NOT RUN. Crop interactive workspace and manual visual/AT remain open."
+      "note": "PR #148 merged at 559906b2; exact-head CI 46573318938 passed five jobs/seven skipped. #147 main CI passed; #148 main 46575513164 pending. Shared workspace four editors verified. Crop-specific layout candidate staged, uses same styles and preserves interactive geometry/handlers; tests extend existing case for reflow, aspect geometry, selection and URL preservation, keyboard order. Runtime NOT RUN. Manual visual/AT and F5 remain open."
     },
     {
       "id": "F6-04A",

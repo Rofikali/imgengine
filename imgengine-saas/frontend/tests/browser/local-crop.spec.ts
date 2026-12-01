@@ -47,6 +47,38 @@ test('exact odd rectangle pixels, transparent final pixel, keyboard, privacy and
   })
   expect([data.width, data.height]).toEqual([17, 31])
   for (let y = 0; y < 31; y++) for (let x = 0; x < 17; x++) expect(data.pixels.slice((y * 17 + x) * 4, (y * 17 + x) * 4 + 4)).toEqual([11 + x, 30 + y, 160, 255])
+  // Responsive preview geometry must remain in the stored image coordinate space.
+  const workspace = page.locator('.editor-workspace')
+  const settings = page.getByRole('region', { name: 'Image settings' })
+  const previews = page.getByRole('region', { name: 'Image previews' })
+  await expect(settings.getByLabel('Left', { exact: true })).toHaveValue('11')
+  await expect(previews.getByRole('group', { name: 'Crop selection preview' })).toBeVisible()
+  await expect(previews.getByAltText('Cropped PNG preview')).toBeVisible()
+  const originalViewport = page.viewportSize()
+  if (!originalViewport) throw new Error('Local tool profile must define a viewport')
+  const sourceUrl = await frame.getByAltText('Local source image').getAttribute('src')
+  const resultUrl = await result.getAttribute('src')
+  for (const [width, columns] of [[320, 1], [1024, 2]] as const) {
+    await page.setViewportSize({ width, height: originalViewport.height })
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
+    await expect.poll(() => workspace.evaluate(element => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length)).toBe(columns)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    await expect.poll(() => frame.evaluate(element => {
+      const box = element.getBoundingClientRect()
+      return Math.abs(box.height - box.width * 203 / 401)
+    })).toBeLessThanOrEqual(1)
+    for (const [name, value] of [['Left', '11'], ['Top', '30'], ['Width', '17'], ['Height', '31']] as const) {
+      await expect(settings.getByLabel(name, { exact: true })).toHaveValue(value)
+    }
+    await expect(frame.getByAltText('Local source image')).toHaveAttribute('src', sourceUrl!)
+    await expect(result).toHaveAttribute('src', resultUrl!)
+  }
+  await page.setViewportSize(originalViewport)
+  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(originalViewport.width)
+  // Controls precede the focusable selection surface and download in DOM order.
+  await frame.focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Download PNG' })).toBeFocused()
   const download = page.waitForEvent('download'); await page.getByRole('link', { name: 'Download PNG' }).click(); expect((await download).suggestedFilename()).toBe('imgengine-cropped.png')
   expect((await new AxeBuilder({ page }).include('.local-crop').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map(v => v.id)).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
