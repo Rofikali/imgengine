@@ -80,8 +80,8 @@
         143,
         144
       ],
-      "status": "PR_OPEN",
-      "note": "PR #144 remains open: prior policy unit tests passed but diff whitespace failed on compress/rotate pages. Whitespace repair and owner-approved completion-based governance amendment prepared; new head verification pending. Continue shared picker until acceptance."
+      "status": "PARTIAL",
+      "note": "PR #144 merged at f669f50f; exact-head full CI 46562621812 passed all 12 jobs, including all four static browser profiles. Main CI 46564580266 in progress at inspection. Shared picker integrated across five editors. Acceptance follow-up staged: empty/text-only drops preserve source/result, malformed dropped file rejected and resources released, valid drop recovery. No new case count, no new PR yet. Runtime NOT RUN for follow-up; manual OS drop/AT and F5 remain open."
     },
     {
       "id": "F6-03B",

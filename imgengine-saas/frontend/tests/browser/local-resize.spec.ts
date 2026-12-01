@@ -104,13 +104,28 @@ test('repeated operations release URLs and Workers on replace, remove and route 
   }
   // Exercise the same local selection path through simulated OS file drops.
   const picker = page.getByRole('group', { name: 'Local image selection' })
-  const dropFiles = (count: number) => picker.evaluate((element, { bytes, count }) => {
+  const dropFiles = (count: number, payload = buffer, textOnly = false) => picker.evaluate((element, { bytes, count, textOnly }) => {
     const transfer = new DataTransfer()
+    if (textOnly) transfer.setData('text/plain', 'synthetic non-file drop')
     for (let i = 0; i < count; i++) {
       transfer.items.add(new File([new Uint8Array(bytes)], 'synthetic-' + i + '.png', { type: 'image/png' }))
     }
     element.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }))
-  }, { bytes: Array.from(buffer), count })
+  }, { bytes: Array.from(payload), count, textOnly })
+  const source = page.getByAltText('Local source image')
+  const preview = page.getByAltText('Resized PNG preview')
+  const originalSource = await source.getAttribute('src')
+  const originalOutput = await preview.getAttribute('src')
+  expect(originalSource).toMatch(/^blob:/)
+  expect(originalOutput).toMatch(/^blob:/)
+  // Empty and text-only transfers are not file selections.
+  for (const textOnly of [false, true]) {
+    await dropFiles(0, buffer, textOnly)
+    await expect(source).toHaveAttribute('src', originalSource!)
+    await expect(preview).toHaveAttribute('src', originalOutput!)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect.poll(resources).toEqual([2, 0])
+  }
   await dropFiles(2)
   await expect(page.getByRole('alert')).toHaveText('Choose or drop one image at a time.')
   await expect(page.getByAltText('Resized PNG preview')).toBeVisible()
@@ -121,6 +136,18 @@ test('repeated operations release URLs and Workers on replace, remove and route 
   await expect(page.getByAltText('Resized PNG preview')).toHaveCount(0)
   await expect.poll(resources).toEqual([1, 0])
   await expect(page.getByLabel('Width', { exact: true })).toHaveValue('401')
+  // Single malformed files reach the existing decoder guard; never trust the declared MIME type.
+  await dropFiles(1, Buffer.from('not an image'))
+  await expect(page.getByRole('alert')).toContainText('Cannot open')
+  await expect(source).toHaveCount(0)
+  await expect(preview).toHaveCount(0)
+  await expect.poll(resources).toEqual([0, 0])
+  // Recover via a valid local drop without reloading the editor.
+  await dropFiles(1)
+  await expect(source).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByLabel('Width', { exact: true })).toHaveValue('401')
+  await expect.poll(resources).toEqual([1, 0])
   await page.getByRole('button', { name: 'Remove image' }).click(); await expect.poll(resources).toEqual([0, 0])
   await expect(page.getByLabel('Choose a JPEG or PNG', { exact: true })).toBeFocused()
   await select(page, buffer)
