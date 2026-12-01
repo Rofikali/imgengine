@@ -146,10 +146,11 @@
     {
       "id": "FREE-SHEET-01",
       "prs": [
-        150
+        150,
+        153
       ],
       "status": "PARTIAL",
-      "note": "PR #150 merged at 971de57c; exact-head CI 46578824286 passed five jobs/seven skipped. Postmerge main run 46580927019 frontend production audit failed on cross-spawn 7.0.6 critical and glob 14.0.2 moderate. Geometry accepted at PR head, further integration blocked pending SEC-NPM-2026-12-01 remediation. No route/render/export yet. Security remediation now verified on main 75df02bf. Free-only source ownership candidate written; runtime NOT RUN. No route/render/export."
+      "note": "#150 geometry verified; security remediation #151 verified. #153 merged 99117dd2; exact-head CI 46586775973 passed five jobs/seven skipped and main full CI 46588653303 all twelve passed. Source ownership accepted. Free-only bounded raster candidate implemented, runtime NOT RUN; no route/encode/export, browser pixel/memory evidence pending."
     },
     {
       "id": "SEC-NPM-2026-12-01",
