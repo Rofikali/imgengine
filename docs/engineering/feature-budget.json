@@ -153,9 +153,11 @@
     },
     {
       "id": "SEC-NPM-2026-12-01",
-      "prs": [],
-      "status": "BLOCKED",
-      "note": "Confirmed upstream GHSA-ghv9-86vm-4v8m and GHSA-qxr8-q827-836c affect locked cross-spawn 7.0.6 and glob 14.0.2. Stage exact patched overrides 7.1.0 / 14.0.6; lock deliberately unchanged pending real pinned-pnpm registry resolution, frozen install, dependency audit, license and full CI. Connector execution cannot run registry-backed package manager. Do not open or merge incomplete manifest/lock pair; no audit waiver."
+      "prs": [
+        151
+      ],
+      "status": "PR_OPEN",
+      "note": "PR #151 previous head failed frozen lock mismatch. Isolated runner 46583021366 generated lock with pnpm 10.34.9; exact SHA-256 9a411cb39c04e66506647a63cdc5662b251c8dab07a6e21a38d82afbecb8aea5 reproduced, frozen install without scripts and zero-all-severity production audit passed. Corrected PR full verification pending. Helper branch never merge. No deployment."
     }
   ],
   "planning_prs": [
