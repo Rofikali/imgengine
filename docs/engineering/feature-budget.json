@@ -83,15 +83,16 @@
         146
       ],
       "status": "PARTIAL",
-      "note": "PR #146 merged at db6d8be1; exact-head CI 46567003284 passed five jobs/seven skipped, all five tools automated picker acceptance verified. #145 main CI passed; #146 full main CI 46568692538 pending. Manual real OS drop/assistive-technology evidence and F5 disposition remain blocked pending actual observations; no further artificial picker PRs. Resume manual acceptance when evidence available."
+      "note": "PR #146 merged; exact-head CI and full main CI 46568692538 passed. Automated picker acceptance across five editors verified; real OS/AT evidence and F5 disposition remain open. No invented tests to substitute manual observations."
     },
     {
       "id": "F6-03B",
       "prs": [
-        136
+        136,
+        147
       ],
       "status": "PARTIAL",
-      "note": "Existing F6-03B independent editor workspace increment staged: Resize responsive settings/preview layout, same processing and shared picker, populated 320/1024 CSS px reflow and unchanged-output assertions in existing test. Runtime NOT RUN; no PR yet."
+      "note": "PR #147 merged at 4bc872b0; exact-head CI 46569852321 attempt 2 passed five jobs/seven skipped; unchanged Crop intermittent selection failure on attempt 1 did not recur, root cause unproven. Main CI 46572849714 pending. Shared opt-in workspace styles and Compress/Rotate/Convert parity candidate staged; runtime NOT RUN. Crop interactive workspace and manual visual/AT remain open."
     },
     {
       "id": "F6-04A",

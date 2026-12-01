@@ -54,6 +54,26 @@ test('right angles preserve asymmetric pixels and alpha, stay private, download,
     expect(await rotate(page, angle)).toEqual(expected(angle))
     await expect(page.getByRole('button', { name: angle === 0 ? 'Keep orientation' : `Rotate ${angle}° clockwise`, exact: true })).toHaveAttribute('aria-pressed', 'true')
   }
+  // The populated workspace must reflow without recreating the result.
+  const workspace = page.locator('.editor-workspace')
+  const settings = page.getByRole('region', { name: 'Image settings' })
+  const previews = page.getByRole('region', { name: 'Image previews' })
+  await expect(settings.getByLabel('Choose a JPEG or PNG', { exact: true })).toBeVisible()
+  await expect(previews.getByAltText('Local source image')).toBeVisible()
+  const workspaceOutput = previews.getByAltText('Rotated PNG preview')
+  await expect(workspaceOutput).toBeVisible()
+  const originalViewport = page.viewportSize()
+  if (!originalViewport) throw new Error('Local tool profile must define a viewport')
+  const resultUrl = await workspaceOutput.getAttribute('src')
+  for (const [width, columns] of [[320, 1], [1024, 2]] as const) {
+    await page.setViewportSize({ width, height: originalViewport.height })
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
+    await expect.poll(() => workspace.evaluate(element => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length)).toBe(columns)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    await expect(workspaceOutput).toHaveAttribute('src', resultUrl!)
+  }
+  await page.setViewportSize(originalViewport)
+  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(originalViewport.width)
   const download = page.waitForEvent('download'); await page.getByRole('link', { name: 'Download PNG' }).click()
   expect((await download).suggestedFilename()).toBe('imgengine-rotated.png')
   expect((await new AxeBuilder({ page }).include('.local-rotate').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map(v => v.id)).toEqual([])

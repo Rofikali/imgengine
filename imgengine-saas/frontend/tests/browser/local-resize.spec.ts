@@ -36,7 +36,7 @@ test('local resize, aspect lock, PNG download, no image network/storage and acce
   expect([pixels.width, pixels.height]).toEqual([100, 51])
   expect(pixels.red).toEqual([238, 32, 32, 255]); expect(pixels.blue).toEqual([32, 64, 238, 255])
   // Test the populated workspace at narrow and wide CSS viewports; keep DOM order.
-  const workspace = page.locator('.resize-workspace')
+  const workspace = page.locator('.editor-workspace')
   const settings = page.getByRole('region', { name: 'Image settings' })
   const previews = page.getByRole('region', { name: 'Image previews' })
   await expect(settings.getByLabel('Width', { exact: true })).toHaveValue('100')
