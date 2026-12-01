@@ -147,10 +147,11 @@
       "id": "FREE-SHEET-01",
       "prs": [
         150,
-        153
+        153,
+        154
       ],
       "status": "PARTIAL",
-      "note": "#150 geometry verified; security remediation #151 verified. #153 merged 99117dd2; exact-head CI 46586775973 passed five jobs/seven skipped and main full CI 46588653303 all twelve passed. Source ownership accepted. Free-only bounded raster candidate implemented, runtime NOT RUN; no route/encode/export, browser pixel/memory evidence pending."
+      "note": "#150 geometry verified; #151 security remediation verified; #153 source ownership accepted. #154 merged d1a1b72a; exact-head CI 46591504870 passed five jobs/seven skipped; main full CI 46594491265 passed. Raster utility accepted. Free-only bounded PNG pipeline candidate written, runtime NOT RUN; worker adapter/UI/download/print acceptance pending."
     },
     {
       "id": "SEC-NPM-2026-12-01",
