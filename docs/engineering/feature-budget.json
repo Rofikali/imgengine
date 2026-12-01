@@ -78,10 +78,11 @@
       "prs": [
         136,
         143,
-        144
+        144,
+        145
       ],
       "status": "PARTIAL",
-      "note": "PR #144 merged at f669f50f; exact-head full CI 46562621812 passed all 12 jobs, including all four static browser profiles. Main CI 46564580266 in progress at inspection. Shared picker integrated across five editors. Acceptance follow-up staged: empty/text-only drops preserve source/result, malformed dropped file rejected and resources released, valid drop recovery. No new case count, no new PR yet. Runtime NOT RUN for follow-up; manual OS drop/AT and F5 remain open."
+      "note": "PR #144 full PR/main CI passed. PR #145 merged at 84b2f1b2; exact-head CI 46565114674 passed five jobs/seven skipped, Resize non-file/malformed-drop/recovery evidence passed. Main CI 46566575919 pending at inspection. Shared helper parity candidate staged for other four editors, no new cases or production changes. New head runtime NOT RUN. Helper existing but not reviewed for main selective lane: full main CI expected if unchanged policy; review scope before integration. Manual OS drop/AT and F5 still open."
     },
     {
       "id": "F6-03B",
