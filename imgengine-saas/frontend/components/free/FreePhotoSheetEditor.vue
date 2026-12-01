@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import FreeToolLinks from './FreeToolLinks.vue'
 import FreeEditorFeedback from './FreeEditorFeedback.vue'
 import FreeLocalFilePicker from './FreeLocalFilePicker.vue'
 import { useLocalSheet } from '../../composables/useLocalSheet'
 import { planPhotoSheet } from '../../utils/local-sheet'
 import { defaultSheetFields, parseSheetFields, SHEET_PAPERS } from '../../utils/local-sheet-settings'
 
+const guide = 'Arrange copies of one image on a sheet using physical dimensions, then download a PNG created on your device.'
+useSeoMeta({ title: 'Photo Sheet Maker locally — IMGENGINE', description: guide })
 const { source, result, selecting, rendering, busy, error, select, render, invalidate, cancel, reset } = useLocalSheet()
 const fields = reactive(defaultSheetFields())
 const input = ref<InstanceType<typeof FreeLocalFilePicker> | null>(null)
@@ -46,7 +49,7 @@ function submit() {
     <section class="render-card local-editor-workspace-card" aria-labelledby="photo-sheet-title">
       <p class="eyebrow">IMGENGINE · LOCAL TOOL</p>
       <h1 id="photo-sheet-title">Photo Sheet Maker</h1>
-      <p class="intro">Arrange copies of one image on a sheet using physical dimensions, then create a PNG on your device.</p>
+      <p class="intro">{{ guide }}</p>
       <p class="help">No upload or account required. Still JPEG or PNG, up to 4 MiB and 4 megapixels. Images are center-cropped, without stretching.</p>
       <div class="editor-workspace">
         <section class="editor-controls" aria-labelledby="sheet-settings-title">
@@ -104,6 +107,7 @@ function submit() {
           </section>
         </section>
       </div>
+      <FreeToolLinks current-path="/photo-sheet" />
     </section>
   </main>
 </template>
