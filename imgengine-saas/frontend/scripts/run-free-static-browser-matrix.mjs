@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 // lifetimes preserve every assertion and the original per-test deadlines,
 // while removing cross-test accumulation. A failure remains a hard failure.
 // Playwright with --fully-parallel uses TEST-level sharding, not file-level.
-// The locked shard count must match the 68 discovered browser tests: empty
+// The locked shard count must match the 71 discovered browser tests: empty
 // shards cannot pass. Keep the count contract synchronized with the tests.
 export const FREE_STATIC_BROWSER_PROJECTS = Object.freeze([
   'desktop-chromium',
@@ -16,7 +16,7 @@ export const FREE_STATIC_BROWSER_PROJECTS = Object.freeze([
   'desktop-firefox',
   'desktop-webkit',
 ])
-export const ISOLATED_BROWSER_TEST_SHARDS = 68
+export const ISOLATED_BROWSER_TEST_SHARDS = 71
 
 const frontendRoot = fileURLToPath(new URL('../', import.meta.url))
 

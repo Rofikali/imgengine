@@ -153,10 +153,17 @@
         156,
         157,
         158,
-        159
+        159,
+        160
       ],
       "status": "PARTIAL",
-      "note": "#150 geometry, #151 security, #153 ownership, #154 raster, #155 PNG, #156 worker, #157 controller, #158 component verified. #159 merged bd9b0d0a; PR CI 46622742257/evidence 46622742121 and main CI 46625320508/evidence 46625320509 passed. Sixth route accepted within tested scope. Print-density and extended browser acceptance candidate implemented; runtime NOT RUN; actual print/device/F5 acceptance pending. Owner maximum-progress manual go-ahead rule recorded; no PR quota."
+      "note": "#159 sixth route verified; #160 merged 2236f699; PR CI 46637906255 and main CI 46640782262 passed. Print-density and expanded browser acceptance verified within tested scope; physical printer/device memory/manual OS/AT and F5 gates NOT RUN/open. Maximum-progress go-ahead rule binding; independent Free work can proceed without sheet completion."
+    },
+    {
+      "id": "FREE-TARGET-KB-01",
+      "prs": [],
+      "status": "PARTIAL",
+      "note": "New target size mode in existing Compress tool, bounded quality ladder and local reuse, unit/browser tests written; runtime NOT RUN. No automatic resizing or exact-byte guarantee; no deployment."
     },
     {
       "id": "SEC-NPM-2026-12-01",
