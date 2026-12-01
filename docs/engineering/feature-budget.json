@@ -81,7 +81,7 @@
         143
       ],
       "status": "PARTIAL",
-      "note": "Second attempt #143 merged at 87c5291b; exact-head shared frontend CI 46555224780 passed five jobs/seven skipped. Main CI 46556974904 pending. Next shared picker candidate staged without PR: all five consumers, one new Vue component, cross-tool tests. PR selects frontend; new path makes main full under current policy; explicit disposition before integration. Candidate runtime NOT RUN."
+      "note": "Second attempt #143 merged; exact-head and main CI passed. Shared picker candidate: five consumers, new component and test helper; existing 61-case matrix count preserved by lifecycle assertions. Owner accepts one-time full postmerge CI; new PR not yet opened. Runtime pending."
     },
     {
       "id": "F6-03B",

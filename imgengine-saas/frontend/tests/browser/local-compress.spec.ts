@@ -1,3 +1,4 @@
+import { checkLocalPickerDrops } from './local-picker-check'
 import { expect, test, type Page } from '@playwright/test'
 import { isApprovedStaticNuxtPayload, expectedLocalToolOrigin } from './static-payload'
 import AxeBuilder from '@axe-core/playwright'
@@ -143,6 +144,8 @@ test('rejects invalid quality and cancels or removes local resources', async ({ 
   await page.getByRole('button', { name: 'Remove image' }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { compressURLs: number }).compressURLs)).toBe(0)
   await expect(page.getByLabel('Choose a JPEG or PNG', { exact: true })).toBeFocused()
+  await checkLocalPickerDrops(page, await fixture(page))
+  await expect.poll(() => page.evaluate(() => (window as unknown as { compressURLs: number }).compressURLs)).toBe(0)
 })
 
 test('recovers locally if Worker image decoding fails, with no image-bearing request', async ({ page }) => {

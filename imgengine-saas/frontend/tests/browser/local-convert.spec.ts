@@ -1,3 +1,4 @@
+import { checkLocalPickerDrops } from './local-picker-check'
 import { expect, test } from '@playwright/test'
 import { expectedLocalToolOrigin } from './static-payload'
 import AxeBuilder from '@axe-core/playwright'
@@ -56,4 +57,6 @@ test('rejects malformed or oversized input and releases local URLs after remove'
   await page.getByRole('button', { name: 'Remove image', exact: true }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { convertURLs: number }).convertURLs)).toBe(0)
   await expect(page.getByLabel('Choose a JPEG or PNG', { exact: true })).toBeFocused()
+  await checkLocalPickerDrops(page, await fixture(page))
+  await expect.poll(() => page.evaluate(() => (window as unknown as { convertURLs: number }).convertURLs)).toBe(0)
 })
