@@ -1,6 +1,6 @@
 # FREE-SHEET-01 — Physical print and resource acceptance
 
-Status: PLANNED manual evidence; candidate implementation is not a release or physical-print guarantee.
+Status: automated print-density implementation verified at #160, main `2236f699e2ddf61c15e85c3b605c9f0e314f1eb3`; [PR CI](https://github.com/Rofikali/imgengine/actions/runs/46637906255) and [main CI](https://github.com/Rofikali/imgengine/actions/runs/46640782262) passed. Physical print, representative device memory and manual OS/AT evidence remain NOT RUN. FREE-SHEET-01 stays PARTIAL; independently scoped target-KB development may proceed without waiving these gates. No release or physical-print guarantee.
 
 ## Hypothesis and contract
 

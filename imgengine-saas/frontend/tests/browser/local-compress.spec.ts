@@ -201,3 +201,74 @@ test('synchronous Canvas encoding failure rejects promptly and releases source o
   await page.getByRole('button', { name: 'Remove image' }).click()
   await expect(page.getByAltText('Local source image')).toHaveCount(0)
 })
+
+test('target KB mode keeps dimensions, meets its exact ceiling, supports presets and invalidates output', async ({ page }) => {
+  test.slow()
+  await page.goto('/compress-image', { waitUntil: 'domcontentloaded' })
+  await choose(page, await fixture(page, true))
+  await page.getByLabel('Compression mode').selectOption('target')
+  await page.getByRole('button', { name: '20 KB', exact: true }).click()
+  await expect(page.getByLabel('Target size (KB)')).toHaveValue('20')
+  await page.getByRole('button', { name: 'Compress locally', exact: true }).click()
+  const output = await exportedJpeg(page)
+  expect(output.length).toBeLessThanOrEqual(20000)
+  expect(output.length).toBeGreaterThan(0)
+  const image = page.getByAltText('Compressed JPEG preview')
+  const size = await image.evaluate(async (img: HTMLImageElement) => { await img.decode(); return [img.naturalWidth, img.naturalHeight] })
+  expect(size).toEqual([96, 96])
+  await expect(page.getByText(new RegExp('Ready: ' + output.length + ' bytes, within your 20000 byte target'))).toBeVisible()
+  expect((await new AxeBuilder({ page }).include('.local-compress').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map(v => v.id)).toEqual([])
+  await page.getByLabel('Target size (KB)').fill('0')
+  await expect(image).toHaveCount(0)
+  await page.getByRole('button', { name: 'Compress locally', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('1 to 4096 KB')
+  await page.getByLabel('Compression mode').selectOption('quality')
+  await expect(page.getByLabel('Quality', { exact: true })).toHaveValue('80')
+})
+
+test('target KB refuses an unreachable ceiling with bounded encoding and no output', async ({ page }) => {
+  test.slow()
+  await page.goto('/compress-image', { waitUntil: 'domcontentloaded' })
+  await choose(page, await fixture(page, true))
+  await page.evaluate(() => {
+    let calls = 0
+    Object.defineProperty(window, 'targetEncodeCalls', { get: () => calls })
+    HTMLCanvasElement.prototype.toBlob = function (callback) {
+      calls++
+      callback(new Blob([new Uint8Array(1001)], { type: 'image/jpeg' }))
+    }
+  })
+  await page.getByLabel('Compression mode').selectOption('target')
+  await page.getByLabel('Target size (KB)').fill('1')
+  await page.getByRole('button', { name: 'Compress locally', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Cannot reach this target', { timeout: 25000 })
+  await expect(page.getByAltText('Compressed JPEG preview')).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { targetEncodeCalls: number }).targetEncodeCalls)).toBe(12)
+  await page.getByRole('button', { name: 'Remove image' }).click()
+  await expect(page.getByAltText('Local source image')).toHaveCount(0)
+})
+
+test('cancelled target encoding cannot publish a late result', async ({ page }) => {
+  await page.goto('/compress-image', { waitUntil: 'domcontentloaded' })
+  await choose(page, await fixture(page, true))
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.toBlob
+    let release: (() => void) | undefined
+    Object.defineProperty(window, 'targetEncodePending', { get: () => !!release })
+    Object.defineProperty(window, 'releaseTargetEncode', { value: () => release?.() })
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      const canvas = this
+      original.call(canvas, blob => { release = () => callback(blob) }, type, quality)
+    }
+  })
+  await page.getByLabel('Compression mode').selectOption('target')
+  await page.getByRole('button', { name: '20 KB', exact: true }).click()
+  await page.getByRole('button', { name: 'Compress locally', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { targetEncodePending: boolean }).targetEncodePending)).toBe(true)
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.evaluate(() => (window as unknown as { releaseTargetEncode: () => void }).releaseTargetEncode())
+  await expect(page.getByAltText('Compressed JPEG preview')).toHaveCount(0)
+  await page.getByLabel('Compression mode').selectOption('quality')
+  await expect(page.getByLabel('Quality', { exact: true })).toHaveValue('80')
+  await page.getByRole('button', { name: 'Remove image' }).click()
+})
