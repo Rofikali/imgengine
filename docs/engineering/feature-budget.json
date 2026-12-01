@@ -78,10 +78,11 @@
       "id": "F6-03A",
       "prs": [
         136,
-        143
+        143,
+        144
       ],
-      "status": "PARTIAL",
-      "note": "Second attempt #143 merged; exact-head and main CI passed. Shared picker candidate: five consumers, new component and test helper; existing 61-case matrix count preserved by lifecycle assertions. Owner accepts one-time full postmerge CI; new PR not yet opened. Runtime pending."
+      "status": "PR_OPEN",
+      "note": "Third attempt #144 open. Shared picker component, five editor consumers and test helper, existing 61-case matrix preserved. Owner accepted one-time full postmerge CI. Exact-head frontend tests pending."
     },
     {
       "id": "F6-03B",
