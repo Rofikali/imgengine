@@ -1,3 +1,4 @@
+import { withSheetPngDensity } from './local-sheet-density'
 import { inspectPreview } from './crop-preview'
 import { MAX_LOCAL_BYTES, MAX_LOCAL_PIXELS } from './local-resize'
 import { planPhotoSheet, type SheetSpec } from './local-sheet'
@@ -18,7 +19,7 @@ function checkCancelled(signal: AbortSignal) {
 
 /** Worker-compatible pipeline. One caller-owned operation at a time.
  * Abort is cooperative at phase boundaries; worker termination is a separate
- * caller responsibility. No URL creation, HTTP, persistence or print metadata.
+ * caller responsibility. No URL creation, HTTP or persistence. Density is metadata, not a printer guarantee.
  */
 export async function createSheetPng(input: Blob, spec: SheetSpec, signal: AbortSignal): Promise<SheetPng> {
   checkCancelled(signal)
@@ -61,7 +62,9 @@ export async function createSheetPng(input: Blob, spec: SheetSpec, signal: Abort
       || header.getUint32(4) !== 0x0d0a1a0a || header.getUint32(8) !== 13
       || header.getUint32(12) !== 0x49484452 || header.getUint32(16) !== plan.width
       || header.getUint32(20) !== plan.height) throw Error('Invalid sheet PNG dimensions or header.')
-    return Object.freeze({ blob, width: plan.width, height: plan.height })
+    const printable = await withSheetPngDensity(blob, plan.dpi, signal, SHEET_MAX_PNG_BYTES)
+    checkCancelled(signal)
+    return Object.freeze({ blob: printable, width: plan.width, height: plan.height })
   } finally {
     try { bitmap?.close() } finally { raster?.dispose() }
   }

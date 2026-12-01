@@ -21,12 +21,18 @@ function png(width = 400, height = 200, type = 'image/png') {
   return new Blob([bytes], { type })
 }
 const input = png()
+// Structural encoder stub: IHDR followed by an empty IDAT and IEND. Not a decodable image.
+function encoded(width = 300, height = 300, type = 'image/png') {
+  const tail = new Uint8Array(24), view = new DataView(tail.buffer)
+  view.setUint32(4, 0x49444154); view.setUint32(16, 0x49454e44)
+  return new Blob([png(width, height), tail], { type })
+}
 beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('createImageBitmap', decode)
   decode.mockResolvedValue({ width: 400, height: 200, close })
   render.mockReturnValue({ canvas: { convertToBlob: encode } as unknown as OffscreenCanvas, dispose })
-  encode.mockResolvedValue(png(300, 300))
+  encode.mockResolvedValue(encoded())
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -34,6 +40,8 @@ it('decodes one validated source, renders and encodes a dimension-checked PNG, a
   const result = await createSheetPng(input, spec, new AbortController().signal)
   expect(result).toMatchObject({ width: 300, height: 300 })
   expect(result.blob.type).toBe('image/png')
+  const density = new DataView(await result.blob.slice(33, 54).arrayBuffer())
+  expect([density.getUint32(4), density.getUint32(8), density.getUint32(12), density.getUint8(16)]).toEqual([0x70485973, 5906, 5906, 1])
   expect(Object.isFrozen(result)).toBe(true)
   expect(decode).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), { imageOrientation: 'none' })
   expect(render).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ width: 400, height: 200 }), spec)
@@ -71,9 +79,9 @@ it('rejects changed bitmap dimensions and cleans up after render or encoder fail
 })
 
 it('rejects wrong type, header, dimensions, and oversized encoder output', async () => {
-  const large = png(300, 300)
+  const large = encoded()
   Object.defineProperty(large, 'size', { value: SHEET_MAX_PNG_BYTES + 1 })
-  for (const blob of [png(300, 300, 'image/jpeg'), new Blob([new Uint8Array(33)], { type: 'image/png' }), png(300, 301), large]) {
+  for (const blob of [encoded(300, 300, 'image/jpeg'), new Blob([new Uint8Array(33)], { type: 'image/png' }), encoded(300, 301), large]) {
     encode.mockResolvedValueOnce(blob)
     await expect(createSheetPng(input, spec, new AbortController().signal)).rejects.toThrow('Invalid sheet PNG')
   }
@@ -94,7 +102,7 @@ it('rejects cancellation before reading, after decoding, and after encoding with
   expect(close).toHaveBeenCalledTimes(1)
   expect(render).not.toHaveBeenCalled()
   const duringEncode = new AbortController()
-  encode.mockImplementationOnce(async () => { duringEncode.abort(); return png(300, 300) })
+  encode.mockImplementationOnce(async () => { duringEncode.abort(); return encoded() })
   await expect(createSheetPng(input, spec, duringEncode.signal)).rejects.toThrow('cancelled')
   expect(close).toHaveBeenCalledTimes(2)
   expect(dispose).toHaveBeenCalledTimes(1)
