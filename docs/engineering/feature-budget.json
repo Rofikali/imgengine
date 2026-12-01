@@ -149,15 +149,15 @@
         150
       ],
       "status": "PARTIAL",
-      "note": "PR #150 merged at 971de57c; exact-head CI 46578824286 passed five jobs/seven skipped. Postmerge main run 46580927019 frontend production audit failed on cross-spawn 7.0.6 critical and glob 14.0.2 moderate. Geometry accepted at PR head, further integration blocked pending SEC-NPM-2026-12-01 remediation. No route/render/export yet."
+      "note": "PR #150 merged at 971de57c; exact-head CI 46578824286 passed five jobs/seven skipped. Postmerge main run 46580927019 frontend production audit failed on cross-spawn 7.0.6 critical and glob 14.0.2 moderate. Geometry accepted at PR head, further integration blocked pending SEC-NPM-2026-12-01 remediation. No route/render/export yet. Security remediation now verified on main 75df02bf. Free-only source ownership candidate written; runtime NOT RUN. No route/render/export."
     },
     {
       "id": "SEC-NPM-2026-12-01",
       "prs": [
         151
       ],
-      "status": "PR_OPEN",
-      "note": "PR #151 previous head failed frozen lock mismatch. Isolated runner 46583021366 generated lock with pnpm 10.34.9; exact SHA-256 9a411cb39c04e66506647a63cdc5662b251c8dab07a6e21a38d82afbecb8aea5 reproduced, frozen install without scripts and zero-all-severity production audit passed. Corrected PR full verification pending. Helper branch never merge. No deployment."
+      "status": "DONE",
+      "note": "PR #151 merged 75df02bf; exact-head full CI 46583276093/security 46583276147 and main full CI 46584664548/security 46584664568 passed. Diagnostic #152 closed unmerged. Security remediation verified; no deployment."
     }
   ],
   "planning_prs": [
