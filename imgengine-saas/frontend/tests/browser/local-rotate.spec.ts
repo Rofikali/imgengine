@@ -1,3 +1,4 @@
+import { checkLocalPickerDrops } from './local-picker-check'
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { oriented } from './orientation'
@@ -88,6 +89,8 @@ test('output bounds, cancellation and URL cleanup do not leave local image state
   await expect(page.getByAltText('Rotated PNG preview')).toHaveCount(0)
   await page.getByRole('button', { name: 'Remove image' }).click(); await expect.poll(count).toBe(0)
   await expect(page.getByLabel('Choose a JPEG or PNG', { exact: true })).toBeFocused()
+  await checkLocalPickerDrops(page, buffer)
+  await expect.poll(count).toBe(0)
   const overEdge = Buffer.from(await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 4097; c.height = 1
     return c.toDataURL().split(',')[1]!

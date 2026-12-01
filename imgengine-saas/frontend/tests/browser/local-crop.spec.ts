@@ -1,3 +1,4 @@
+import { checkLocalPickerDrops } from './local-picker-check'
 import { expect, test, type Page } from '@playwright/test'
 import { isApprovedStaticNuxtPayload, expectedLocalToolOrigin } from './static-payload'
 import AxeBuilder from '@axe-core/playwright'
@@ -101,5 +102,7 @@ test('selection changes, remove and navigation release resources; cancel suppres
   await expect(page.getByAltText('Cropped PNG preview')).toHaveCount(0)
   await page.getByRole('button', { name: 'Remove image' }).click(); await expect.poll(count).toBe(0)
   await expect(page.getByLabel('Choose a JPEG or PNG', { exact: true })).toBeFocused()
+  await checkLocalPickerDrops(page, buffer)
+  await expect.poll(count).toBe(0)
   await choose(page, buffer); await page.getByRole('link', { name: 'Resize locally', exact: true }).click(); await expect.poll(count).toBe(0)
 })
