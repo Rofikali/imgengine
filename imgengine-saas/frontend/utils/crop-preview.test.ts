@@ -72,3 +72,18 @@ describe('bounded crop preview header guard', () => {
     }
   })
 })
+
+it('rejects optional input budgets and pre-aborted requests before creating a URL', async () => {
+  const create = vi.spyOn(URL, 'createObjectURL')
+  const file = new File([png(2000, 2001)], 'fixture.png')
+  const read = vi.spyOn(file, 'arrayBuffer')
+  const signal = new AbortController()
+  await expect(loadCropPreview(file, signal.signal, { maxBytes: 1, maxPixels: 4_000_000 })).rejects.toThrow()
+  expect(read).not.toHaveBeenCalled()
+  await expect(loadCropPreview(file, signal.signal, { maxBytes: 4 * 1024 * 1024, maxPixels: 4_000_000 })).rejects.toThrow()
+  expect(read).toHaveBeenCalledTimes(1)
+  signal.abort()
+  await expect(loadCropPreview(file, signal.signal)).rejects.toThrow()
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(create).not.toHaveBeenCalled()
+})

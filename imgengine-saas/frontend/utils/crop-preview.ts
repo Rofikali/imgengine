@@ -69,11 +69,16 @@ export function inspectPreview(bytes: Uint8Array, metadata: Array<[number, numbe
   return size
 }
 
-export async function loadCropPreview(file: File, signal: AbortSignal): Promise<CropPreview> {
+export interface PreviewLimits { readonly maxBytes: number, readonly maxPixels: number }
+
+export async function loadCropPreview(file: File, signal: AbortSignal, limits?: PreviewLimits): Promise<CropPreview> {
+  if (signal.aborted) throw invalid()
+  if (limits && (!Number.isSafeInteger(limits.maxBytes) || limits.maxBytes < 1 || !Number.isSafeInteger(limits.maxPixels) || limits.maxPixels < 1 || !file.size || file.size > limits.maxBytes)) throw invalid()
   const bytes = new Uint8Array(await file.arrayBuffer())
+  if (signal.aborted || (limits && bytes.byteLength > limits.maxBytes)) throw invalid()
   const metadata: Array<[number, number]> = []
   const size = inspectPreview(bytes, metadata)
-  if (signal.aborted) throw invalid()
+  if (signal.aborted || (limits && size.width * size.height > limits.maxPixels)) throw invalid()
   // Preview the same stored raster as native C. Remove EXIF only from this
   // ephemeral preview copy; original encoded upload bytes remain untouched.
   const parts: Uint8Array<ArrayBuffer>[] = []
