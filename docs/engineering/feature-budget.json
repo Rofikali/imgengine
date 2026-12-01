@@ -148,10 +148,11 @@
       "prs": [
         150,
         153,
-        154
+        154,
+        155
       ],
       "status": "PARTIAL",
-      "note": "#150 geometry verified; #151 security remediation verified; #153 source ownership accepted. #154 merged d1a1b72a; exact-head CI 46591504870 passed five jobs/seven skipped; main full CI 46594491265 passed. Raster utility accepted. Free-only bounded PNG pipeline candidate written, runtime NOT RUN; worker adapter/UI/download/print acceptance pending."
+      "note": "#150 geometry verified; #151 security verified; #153 source ownership and #154 raster verified. #155 merged bb919ad3; exact-head CI 46596670613 and main full CI 46599812681 passed. PNG pipeline accepted within tested scope. Free-only single-flight worker candidate written; runtime NOT RUN; editor/browser worker/output/print acceptance pending."
     },
     {
       "id": "SEC-NPM-2026-12-01",
