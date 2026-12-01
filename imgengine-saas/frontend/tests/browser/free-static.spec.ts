@@ -149,10 +149,20 @@ test('Free landing page links to exactly five local tools', async ({ page }) => 
   // Check the actual layout at representative CSS viewport widths, not a screenshot.
   const originalViewport = page.viewportSize()
   if (!originalViewport) throw new Error('Free static profile must define a viewport')
-  for (const [width, columns] of [[320, 1], [640, 2], [1024, 3]] as const) {
+  for (const [width, columns] of [[320, 1], [640, 2], [800, 2], [1023, 2], [1024, 3]] as const) {
     await page.setViewportSize({ width, height: originalViewport.height })
     await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
     await expect.poll(() => nav.evaluate(element => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length)).toBe(columns)
+    // Compact Tools navigation stays available throughout tablet widths.
+    const desktopLinks = header.locator('a.desktop-tool')
+    await expect(desktopLinks).toHaveCount(5)
+    if (width < 1024) {
+      await expect(toggle).toBeVisible()
+      for (const link of await desktopLinks.all()) await expect(link).toBeHidden()
+    } else {
+      await expect(toggle).toBeHidden()
+      for (const link of await desktopLinks.all()) await expect(link).toBeVisible()
+    }
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   }
   await page.setViewportSize(originalViewport)

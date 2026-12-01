@@ -45,7 +45,7 @@
         136
       ],
       "status": "PARTIAL",
-      "note": "PR #136 merged at 8acaa6cc; main CI passed. Local evidence recorded; remaining parent acceptance and F5 disposition open."
+      "note": "Two opened attempts #135/#136. Next existing-header improvement staged without PR: compact navigation below 64rem, desktop links at/above; browser coverage for 800/1023/1024px and overflow. Runtime NOT RUN; no new attempt yet."
     },
     {
       "id": "F6-02C",
@@ -62,8 +62,8 @@
         140,
         141
       ],
-      "status": "PR_OPEN",
-      "note": "Third attempt #141. Run 46472838136 static-only selected correctly; existing WebKit rotate route full-load CSP timeout, no assertion weakening. Owner Free-only strategy documented in same PR; new head CI pending."
+      "status": "PARTIAL",
+      "note": "Third attempt #141 merged at 22fb6758; exact-head CI 46475994311 passed five jobs/seven skipped; previous WebKit timeout did not recur, cause unproven. Main CI 46478628936 pending. Responsive layout and Free strategy merged; manual visual/AT and F5 disposition remain open."
     },
     {
       "id": "F6-02E",
