@@ -94,7 +94,7 @@
         149
       ],
       "status": "PARTIAL",
-      "note": "PR #149 merged at 7a16a729; exact-head CI 46576152541 passed five jobs/seven skipped. #148 main CI passed; #149 main 46578073123 pending. Automated shared workspace acceptance across five editors verified; manual visual/AT and F5 release evidence still blocked pending real observations. Resume when available."
+      "note": "PR #149 merged; exact-head and main CI 46578073123 passed. Automated responsive workspace acceptance for all five tools verified. Manual visual/AT and F5 remain open."
     },
     {
       "id": "F6-04A",
@@ -145,9 +145,17 @@
     },
     {
       "id": "FREE-SHEET-01",
-      "prs": [],
+      "prs": [
+        150
+      ],
       "status": "PARTIAL",
-      "note": "Owner go-ahead continues Free printing roadmap; first pure geometry and unit-test candidate staged only. No route, canvas, asset handling, print fidelity or release claim. Runtime NOT RUN; #149 main verification pending. New paths require full main CI under trusted policy; explicit review before integration."
+      "note": "PR #150 merged at 971de57c; exact-head CI 46578824286 passed five jobs/seven skipped. Postmerge main run 46580927019 frontend production audit failed on cross-spawn 7.0.6 critical and glob 14.0.2 moderate. Geometry accepted at PR head, further integration blocked pending SEC-NPM-2026-12-01 remediation. No route/render/export yet."
+    },
+    {
+      "id": "SEC-NPM-2026-12-01",
+      "prs": [],
+      "status": "BLOCKED",
+      "note": "Confirmed upstream GHSA-ghv9-86vm-4v8m and GHSA-qxr8-q827-836c affect locked cross-spawn 7.0.6 and glob 14.0.2. Stage exact patched overrides 7.1.0 / 14.0.6; lock deliberately unchanged pending real pinned-pnpm registry resolution, frozen install, dependency audit, license and full CI. Connector execution cannot run registry-backed package manager. Do not open or merge incomplete manifest/lock pair; no audit waiver."
     }
   ],
   "planning_prs": [
