@@ -103,7 +103,7 @@ function submit() {
             <p class="help">{{ result.width }} × {{ result.height }} pixels · {{ result.bytes }} bytes.</p>
             <img :src="result.url" alt="Generated photo sheet">
             <a class="primary" :href="result.url" download="imgengine-photo-sheet.png">Download PNG</a>
-            <p class="help">PNG print density is not guaranteed. Verify physical dimensions in your print workflow. No official passport compliance is claimed.</p>
+            <p class="help">The PNG records the selected DPI as physical-density metadata. In your print application choose the matching paper, actual size (100%) and disable fit-to-page. Check a test print with a ruler; printers may ignore PNG density or impose margins. No official passport compliance is claimed.</p>
           </section>
         </section>
       </div>

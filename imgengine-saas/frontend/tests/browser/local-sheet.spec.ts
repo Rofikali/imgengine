@@ -50,6 +50,11 @@ test('real sheet worker renders exact pixels and white margins, downloads locall
     return { width: canvas.width, height: canvas.height, center: pixel(150, 150), margin: pixel(0, 0), before: pixel(74, 150), edge: pixel(75, 150) }
   })
   expect(result).toEqual({ width: 300, height: 300, center: [255, 0, 0, 255], margin: [255, 255, 255, 255], before: [255, 255, 255, 255], edge: [255, 0, 0, 255] })
+  const density = await image.evaluate(async (img: HTMLImageElement) => {
+    const bytes = new DataView(await (await fetch(img.src)).blob().then(blob => blob.slice(33, 54).arrayBuffer()))
+    return [bytes.getUint32(4), bytes.getUint32(8), bytes.getUint32(12), bytes.getUint8(16)]
+  })
+  expect(density).toEqual([0x70485973, 5906, 5906, 1])
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Download PNG' }).click()
   expect((await download).suggestedFilename()).toBe('imgengine-photo-sheet.png')
@@ -86,4 +91,26 @@ test('sheet editor cancels a pending worker and releases local preview on remova
   await page.getByRole('button', { name: 'Remove image' }).click()
   await expect.poll(resources).toEqual([0, 0])
   await expect(page.getByLabel('Choose a JPEG or PNG', { exact: true })).toBeFocused()
+})
+
+test('A4 300 DPI uses exact dimensions and embedded physical density on a real worker', async ({ page }) => {
+  test.slow()
+  await page.goto('/photo-sheet', { waitUntil: 'domcontentloaded' })
+  await choose(page)
+  const started = Date.now()
+  await page.getByRole('button', { name: 'Create sheet locally' }).click()
+  const image = page.getByAltText('Generated photo sheet')
+  await expect(image).toBeVisible({ timeout: 35_000 })
+  const result = await image.evaluate(async (img: HTMLImageElement) => {
+    await img.decode()
+    const blob = await (await fetch(img.src)).blob()
+    const header = new DataView(await blob.slice(33, 54).arrayBuffer())
+    return { width: img.naturalWidth, height: img.naturalHeight, bytes: blob.size,
+      density: [header.getUint32(4), header.getUint32(8), header.getUint32(12), header.getUint8(16)] }
+  })
+  expect([result.width, result.height]).toEqual([2480, 3508])
+  expect(result.density).toEqual([0x70485973, 11811, 11811, 1])
+  expect(result.bytes).toBeGreaterThan(0)
+  expect(result.bytes).toBeLessThanOrEqual(48 * 1024 * 1024)
+  console.log('FREE_SHEET_A4_SYNTHETIC ' + JSON.stringify({ project: test.info().project.name, elapsedMs: Date.now() - started, bytes: result.bytes }))
 })
