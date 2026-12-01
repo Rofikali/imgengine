@@ -90,10 +90,11 @@
       "prs": [
         136,
         147,
-        148
+        148,
+        149
       ],
       "status": "PARTIAL",
-      "note": "PR #148 merged at 559906b2; exact-head CI 46573318938 passed five jobs/seven skipped. #147 main CI passed; #148 main 46575513164 pending. Shared workspace four editors verified. Crop-specific layout candidate staged, uses same styles and preserves interactive geometry/handlers; tests extend existing case for reflow, aspect geometry, selection and URL preservation, keyboard order. Runtime NOT RUN. Manual visual/AT and F5 remain open."
+      "note": "PR #149 merged at 7a16a729; exact-head CI 46576152541 passed five jobs/seven skipped. #148 main CI passed; #149 main 46578073123 pending. Automated shared workspace acceptance across five editors verified; manual visual/AT and F5 release evidence still blocked pending real observations. Resume when available."
     },
     {
       "id": "F6-04A",
@@ -141,6 +142,12 @@
       ],
       "status": "PARTIAL",
       "note": "#138 full PR/main CI succeeded. #139 selective PR and main CI passed five jobs, seven unrelated skipped; #140 selective PR passed. Narrow selector rollout verified for covered paths; remaining scope inventory/unknown-path limitations retained."
+    },
+    {
+      "id": "FREE-SHEET-01",
+      "prs": [],
+      "status": "PARTIAL",
+      "note": "Owner go-ahead continues Free printing roadmap; first pure geometry and unit-test candidate staged only. No route, canvas, asset handling, print fidelity or release claim. Runtime NOT RUN; #149 main verification pending. New paths require full main CI under trusted policy; explicit review before integration."
     }
   ],
   "planning_prs": [
