@@ -6,7 +6,7 @@ import { FREE_STATIC_BROWSER_PROJECTS, ISOLATED_BROWSER_TEST_SHARDS, runFreeStat
 test('two lanes retain every required project and all 124 invocations with separate ports', () => {
   assert.deepEqual(LANES.flatMap(l => l.projects).sort(), [...FREE_STATIC_BROWSER_PROJECTS].sort())
   assert.equal(new Set(LANES.map(l => l.port)).size, LANES.length)
-  assert.equal(ISOLATED_BROWSER_TEST_SHARDS, 61)
+  assert.equal(ISOLATED_BROWSER_TEST_SHARDS, 67)
   const calls = []
   for (const lane of LANES) {
     assert.equal(runFreeStaticBrowserMatrix((cmd, args) => { calls.push(args); return { status: 0 } }, lane.projects), 0)
@@ -14,7 +14,7 @@ test('two lanes retain every required project and all 124 invocations with separ
   assert.equal(calls.length, 124)
   for (const project of ['desktop-firefox', 'desktop-webkit']) {
     const shards = calls.filter(args => args.includes('--project=' + project))
-    assert.deepEqual(shards.map(args => args.at(-1)), Array.from({length:61}, (_, i) => '--shard=' + (i+1) + '/61'))
+    assert.deepEqual(shards.map(args => args.at(-1)), Array.from({length:67}, (_, i) => '--shard=' + (i+1) + '/67'))
   }
 })
 

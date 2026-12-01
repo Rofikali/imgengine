@@ -3,7 +3,7 @@ import FreeNoticeContact from '../site/FreeNoticeContact.vue'
 
 useSeoMeta({
   title: 'Terms — IMGENGINE Free',
-  description: 'Terms for using the five browser-local IMGENGINE Free tools.',
+  description: 'Terms for using the six browser-local IMGENGINE Free tools.',
 })
 </script>
 

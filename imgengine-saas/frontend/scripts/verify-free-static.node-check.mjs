@@ -87,7 +87,7 @@ test('tampered CSP is rejected even if other artifact files are safe', () => {
 })
 
 
-test('Free static matrix runs 61 independent Firefox and WebKit test shards with both Chromium projects', () => {
+test('Free static matrix runs 67 independent Firefox and WebKit test shards with both Chromium projects', () => {
   const invocations = []
   const result = runFreeStaticBrowserMatrix((command, args, options) => {
     invocations.push({ command, args, options })
@@ -95,7 +95,7 @@ test('Free static matrix runs 61 independent Firefox and WebKit test shards with
   })
   assert.equal(result, 0)
   assert.equal(FREE_STATIC_BROWSER_PROJECTS.length, 4)
-  assert.equal(ISOLATED_BROWSER_TEST_SHARDS, 61)
+  assert.equal(ISOLATED_BROWSER_TEST_SHARDS, 67)
   assert.equal(invocations.length, 2 + ISOLATED_BROWSER_TEST_SHARDS * 2)
   assert.deepEqual(invocations.map(({ args }) => args[5]), [
     '--project=desktop-chromium',
@@ -134,9 +134,9 @@ test('Free static matrix fails closed on a failing Firefox shard, never skipping
   assert.deepEqual(executed, [
     '--project=desktop-chromium',
     '--project=mobile-chromium',
-    '--shard=1/61',
-    '--shard=2/61',
-    '--shard=3/61',
+    '--shard=1/67',
+    '--shard=2/67',
+    '--shard=3/67',
   ])
 })
 
@@ -144,13 +144,13 @@ test('Free static matrix fails closed on a failed WebKit shard, never ignoring o
   const executed = []
   const code = runFreeStaticBrowserMatrix((_command, args) => {
     executed.push(args)
-    if (args[5] === '--project=desktop-webkit' && args.at(-1) === '--shard=4/61') return { status: 3 }
+    if (args[5] === '--project=desktop-webkit' && args.at(-1) === '--shard=4/67') return { status: 3 }
     return { status: 0 }
   })
   assert.equal(code, 3)
   assert.deepEqual(
     executed.filter(args => args[5] === '--project=desktop-webkit').map(args => args.at(-1)),
-    ['--shard=1/61', '--shard=2/61', '--shard=3/61', '--shard=4/61'],
+    ['--shard=1/67', '--shard=2/67', '--shard=3/67', '--shard=4/67'],
   )
 })
 

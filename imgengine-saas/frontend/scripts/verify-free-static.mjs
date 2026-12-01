@@ -4,7 +4,7 @@ import { basename, extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { verifyFreeHeaders, assertNoFreeSpeculativePrefetch } from './free-security-headers.mjs'
 
-export const FREE_ROUTES = Object.freeze(['/', '/resize-image', '/crop-image', '/compress-image', '/rotate-image', '/convert-image', '/about', '/contact', '/privacy', '/terms', '/support'])
+export const FREE_ROUTES = Object.freeze(['/', '/resize-image', '/crop-image', '/compress-image', '/rotate-image', '/convert-image', '/photo-sheet', '/about', '/contact', '/privacy', '/terms', '/support'])
 const MAX_FILES = 20000
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 const allowed = new Set(['.html', '.js', '.mjs', '.css', '.json', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico', '.woff', '.woff2', '.txt'])

@@ -4,4 +4,5 @@ export const tools = [
   { name: 'Compress', iconPath: 'M4 4l6 6 M4 10h6V4 M20 20l-6-6 M14 20v-6h6', path: '/compress-image', description: 'Reduce the file size for sharing.' },
   { name: 'Rotate', iconPath: 'M3 11a9 9 0 1 1 2.6 6.4 M3 4v7h7', path: '/rotate-image', description: 'Turn a sideways image upright.' },
   { name: 'Convert', iconPath: 'M4 7h15 M15 3l4 4-4 4 M20 17H5 M9 13l-4 4 4 4', path: '/convert-image', description: 'Change between JPEG and PNG.' },
+  { name: 'Photo Sheet', iconPath: 'M4 3h16v18H4z M7 7h4v5H7z M13 7h4v5h-4z M7 14h4v4H7z M13 14h4v4h-4z', path: '/photo-sheet', description: 'Arrange photo copies on a sheet.' },
 ] as const
