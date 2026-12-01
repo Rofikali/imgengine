@@ -1,0 +1,42 @@
+name: Isolated security lock regeneration
+on:
+  push:
+    branches:
+      - codex/security-lock-regeneration-20261201
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: imgengine-saas/frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve exact reviewed overrides
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          test "$(pnpm --version)" = 10.34.9
+          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+          git diff --check -- pnpm-lock.yaml
+          git diff --stat -- pnpm-lock.yaml
+          git diff -- pnpm-lock.yaml
+          sha256sum pnpm-lock.yaml
+      - name: Verify frozen install without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify production audit
+        run: pnpm run verify:free-release-dependencies
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-generated-lockfile
+          path: imgengine-saas/frontend/pnpm-lock.yaml
+          retention-days: 1
