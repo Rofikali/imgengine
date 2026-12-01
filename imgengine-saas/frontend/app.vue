@@ -45,4 +45,20 @@ h1, h2 { margin: 0; line-height: 1.1; } h1 { font-size: clamp(2rem, 6vw, 3.8rem)
 .result { display: grid; gap: 1rem; margin-top: 2rem; }.result img { width: 100%; max-height: 30rem; object-fit: contain; border-radius: .85rem; background: #07101d; }
 @media (max-width: 32rem) { .selection-actions, .layout-fields { display: grid; grid-template-columns: 1fr; }.primary, .secondary { width: 100%; } }
 .free-notice { line-height: 1.6; }.free-notice a { color: var(--img-color-link-focus); }.free-notice h2 { font-size: 1.3rem; margin-top: 1.5rem; }.free-notice p { overflow-wrap: anywhere; }
+
+/* Opt-in shared local editor workspace; no change to other render cards. */
+.local-editor-workspace-card .editor-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 2rem; align-items: start; }
+.local-editor-workspace-card .editor-controls, .local-editor-workspace-card .editor-previews { min-width: 0; }
+.local-editor-workspace-card .editor-workspace h2 { font-size: 1.25rem; }
+.local-editor-workspace-card .editor-controls .render-form { grid-template-columns: minmax(0, 1fr); margin-top: 1rem; }
+.local-editor-workspace-card .editor-controls fieldset { min-width: 0; }
+.local-editor-workspace-card .editor-previews { padding: 1rem; border: 1px solid #2f4568; border-radius: .85rem; background: var(--img-color-background); }
+.local-editor-workspace-card .editor-previews .result { margin-top: 1.25rem; gap: .75rem; }
+.local-editor-workspace-card .editor-previews h3 { margin: 0; font-size: 1rem; }
+.local-editor-workspace-card .editor-previews .primary { box-sizing: border-box; }
+.local-editor-workspace-card .editor-empty { margin-top: 1rem; }
+@media (min-width: 64rem) {
+  .local-editor-workspace-card { width: min(100%, 76rem); }
+  .local-editor-workspace-card .editor-workspace { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; }
+}
 </style>

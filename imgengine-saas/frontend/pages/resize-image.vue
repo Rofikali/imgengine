@@ -14,14 +14,14 @@ useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide 
 
 <template>
   <main class="page-shell">
-    <section class="render-card local-resize" aria-labelledby="resize-title">
+    <section class="render-card local-resize local-editor-workspace-card" aria-labelledby="resize-title">
       <p class="eyebrow">IMGENGINE · LOCAL TOOL</p>
       <h1 id="resize-title">Resize an image</h1>
       <p class="intro">{{ guide }}</p>
       <p class="help">No upload or account required.</p>
       <p class="help">Up to 4 MiB, 4 megapixels and 8192 pixels per side. Stored pixels are shown without EXIF rotation; metadata is not preserved. Colors may vary by browser.</p>
-      <div class="resize-workspace">
-        <section class="resize-controls" aria-labelledby="resize-settings-title">
+      <div class="editor-workspace">
+        <section class="editor-controls" aria-labelledby="resize-settings-title">
           <h2 id="resize-settings-title">Image settings</h2>
           <form class="render-form" @submit.prevent="resize">
             <FreeLocalFilePicker ref="input" input-id="local-file" @select="choose" @reject="pickerError = $event" />
@@ -41,9 +41,9 @@ useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide 
           </form>
           <FreeEditorFeedback :message="message" :error="pickerError || error" />
         </section>
-        <section class="resize-previews" aria-labelledby="resize-previews-title">
+        <section class="editor-previews" aria-labelledby="resize-previews-title">
           <h2 id="resize-previews-title">Image previews</h2>
-          <p v-if="!source" class="help resize-empty">Choose a local image to see its preview here.</p>
+          <p v-if="!source" class="help editor-empty">Choose a local image to see its preview here.</p>
           <div v-if="source" class="result">
             <h3>Source image</h3>
             <p class="help">Source: {{ source.width }} × {{ source.height }} pixels.</p>
@@ -63,19 +63,5 @@ useSeoMeta({ title: 'Resize an image locally — IMGENGINE', description: guide 
 
 <style scoped>
 .local-resize > .help { margin-top: 1rem; }
-.resize-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 2rem; align-items: start; }
-.resize-controls, .resize-previews { min-width: 0; }
-.resize-workspace h2 { font-size: 1.25rem; }
-.resize-controls .render-form { grid-template-columns: minmax(0, 1fr); margin-top: 1rem; }
-.resize-controls fieldset { min-width: 0; }
-.resize-previews { padding: 1rem; border: 1px solid #2f4568; border-radius: .85rem; background: var(--img-color-background); }
-.resize-previews .result { margin-top: 1.25rem; gap: .75rem; }
-.resize-previews h3 { margin: 0; font-size: 1rem; }
-.resize-previews .primary { box-sizing: border-box; }
-.resize-empty { margin-top: 1rem; }
-@media (min-width: 64rem) {
-  .local-resize { width: min(100%, 76rem); }
-  .resize-workspace { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; }
-}
 input:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
 </style>
