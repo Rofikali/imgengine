@@ -35,6 +35,6 @@ useSeoMeta({ title: 'Compress an image locally — IMGENGINE', description: guid
 </template>
 
 <style scoped>
-.local-compress > .help { margin-top: 1rem; } 
+.local-compress > .help { margin-top: 1rem; }
 input:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
 </style>

@@ -40,7 +40,7 @@ useSeoMeta({ title: 'Rotate an image locally — IMGENGINE', description: guide 
 </template>
 
 <style scoped>
-.local-rotate > .help { margin-top: 1rem; } 
+.local-rotate > .help { margin-top: 1rem; }
 .rotation-options { display: flex; flex-wrap: wrap; gap: .5rem; } .rotation-options [aria-pressed=true] { outline: 3px solid #b7d0ff; outline-offset: 2px; }
 button:focus-visible, input:focus-visible { outline: 3px solid #b7d0ff; outline-offset: 3px; }
 </style>
