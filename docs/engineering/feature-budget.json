@@ -150,10 +150,11 @@
         153,
         154,
         155,
-        156
+        156,
+        157
       ],
       "status": "PARTIAL",
-      "note": "#150 geometry, #151 security, #153 ownership, #154 raster and #155 PNG pipeline verified. #156 merged 7aef12cd; exact-head CI 46602139765 and main full CI 46607184273 passed. Worker owner accepted in tested scope. Free-only editor orchestration candidate written; runtime NOT RUN; public editor/browser/print acceptance pending."
+      "note": "#150 geometry, #151 security, #153 ownership, #154 raster, #155 PNG pipeline and #156 worker verified. #157 merged 05cd12ed; exact-head CI 46609495258 and main CI 46612693563 passed. Editor orchestration accepted. Free-only interactive component and settings parser candidate written; runtime NOT RUN; no public route; browser/print acceptance pending."
     },
     {
       "id": "SEC-NPM-2026-12-01",
