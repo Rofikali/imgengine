@@ -169,9 +169,19 @@
     },
     {
       "id": "FREE-SIGNATURE-01",
-      "prs": [],
+      "prs": [
+        162
+      ],
       "status": "PARTIAL",
-      "note": "Seven-tool candidate includes signature draw/import, bounded cleanup/trim/fit, PNG/JPEG/target KB, route/static integration, unit/browser tests. Candidate runtime NOT RUN. Manual acceptance and F5 remain open."
+      "note": "PR #162 signature candidate audit blocked by existing dependency advisories; isolated probe 46809345175 clean after five overrides and real lock regeneration. Same-PR remediation implemented, exact-head full/security/browser CI pending; manual acceptance open."
+    },
+    {
+      "id": "SEC-NPM-2026-12-02",
+      "prs": [
+        162
+      ],
+      "status": "PARTIAL",
+      "note": "Original run 46808909542 high=19/moderate=3/low=1. Probe 46809256677 remaining high=1/low=1; 46809345175 frozen ignore-scripts install and production audit all zero. Exact runner lock hash verified; same-PR candidate awaiting full compatibility, security and main gates."
     },
     {
       "id": "SEC-NPM-2026-12-01",
