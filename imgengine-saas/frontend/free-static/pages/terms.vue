@@ -3,7 +3,7 @@ import FreeNoticeContact from '../site/FreeNoticeContact.vue'
 
 useSeoMeta({
   title: 'Terms — IMGENGINE Free',
-  description: 'Terms for using the eight browser-local IMGENGINE Free tools.',
+  description: 'Terms for using the nine browser-local IMGENGINE Free tools.',
 })
 </script>
 
@@ -12,7 +12,7 @@ useSeoMeta({
     <article class="render-card free-notice" aria-labelledby="terms-title">
       <p class="eyebrow">IMGENGINE · FREE</p>
       <h1 id="terms-title">Terms of use</h1>
-      <p>IMGENGINE Free provides Resize, Crop, Compress, Rotate, Convert, Photo Sheet Maker, Signature Maker and Application Photo Assistant in your browser. Use images you have permission to edit. You retain your rights in your images and choose where to save and share the results.</p>
+      <p>IMGENGINE Free provides Resize, Crop, Compress, Rotate, Convert, Photo Sheet Maker, Signature Maker, Application Photo Assistant and Image to PDF in your browser. Use images you have permission to edit. You retain your rights in your images and choose where to save and share the results.</p>
       <h2>Responsible use</h2>
       <p>Respect applicable law, confidentiality and the rights of others. Do not use the tools to create fraudulent identity documents.</p>
       <h2>Checking your results</h2>

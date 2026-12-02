@@ -7,4 +7,5 @@ export const tools = [
   { name: 'Photo Sheet', iconPath: 'M4 3h16v18H4z M7 7h4v5H7z M13 7h4v5h-4z M7 14h4v4H7z M13 14h4v4h-4z', path: '/photo-sheet', description: 'Arrange photo copies on a sheet.' },
   { name: 'Signature', iconPath: 'M3 17c4-1 7-12 10-12 4 0-5 12-2 12 2 0 4-6 6-6 2 0-1 5 2 5h2 M3 21h18', path: '/signature-maker', description: 'Draw or clean your own signature image.' },
   { name: 'Application Photo', iconPath: 'M5 3h14v18H5z M12 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M7 19c0-5 10-5 10 0', path: '/application-photo', description: 'Crop and size a photo for your application.' },
+  { name: 'Image to PDF', iconPath: 'M5 3h10l4 4v14H5z M15 3v5h4 M8 17l3-4 2 2 2-3 2 5z', path: '/image-to-pdf', description: 'Arrange images into a downloadable PDF.' },
 ] as const
