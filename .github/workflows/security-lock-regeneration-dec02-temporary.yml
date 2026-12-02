@@ -1,0 +1,56 @@
+name: Isolated December 2 security lock regeneration
+on:
+  push:
+    branches:
+      - codex/security-lock-regeneration-20261202
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: imgengine-saas/frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve exact reviewed overrides
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          test "$(pnpm --version)" = 10.34.9
+          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+          git diff --check -- pnpm-lock.yaml
+          git diff --stat -- pnpm-lock.yaml
+          git diff -- pnpm-lock.yaml
+          sha256sum pnpm-lock.yaml
+      - name: Verify frozen install without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Enumerate full production advisory inventory and enforce gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          pnpm audit --prod --json > "$RUNNER_TEMP/security-audit.json"
+          audit_status=$?
+          set -e
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs'
+          const report = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/security-audit.json', 'utf8'))
+          const clean = value => String(value ?? '').replace(/[^a-zA-Z0-9@/._<>=~^|* -]/g, '?').slice(0, 200)
+          console.log(JSON.stringify(report.metadata?.vulnerabilities))
+          for (const a of Object.values(report.advisories ?? {})) console.log(JSON.stringify({package:clean(a.module_name),id:clean(a.github_advisory_id),severity:clean(a.severity),patched:clean(a.patched_versions)}))
+          NODE
+          pnpm run verify:free-release-dependencies
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-generated-lockfile-dec02
+          path: imgengine-saas/frontend/pnpm-lock.yaml
+          retention-days: 1
