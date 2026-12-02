@@ -173,7 +173,7 @@
         162
       ],
       "status": "PARTIAL",
-      "note": "#162 browser job 143216247781: 112 passed, four import failures (exact Format label and WebKit alpha). Same-PR label and bounded alpha-raster correction, strengthened unit/browser tests; full CI pending; manual acceptance open."
+      "note": "#162 merged 42e54240; exact CI 46811569843/security 46811569909/evidence 46811569865 and full main 46839885990/security 46839886021/evidence 46839886018 passed. Automated signature acceptance verified, manual touch/device/AT and F5 remain open."
     },
     {
       "id": "SEC-NPM-2026-12-02",
@@ -181,7 +181,13 @@
         162
       ],
       "status": "PARTIAL",
-      "note": "#162 head 3899af29 lockfile security 46809560175 and frontend/evidence verification passed. Full integration gate blocked by separate signature browser failures; patched lock retained, final main verification pending."
+      "note": "#162 exact-head/main security and full CI passed at 42e54240; five security overrides and actual lock verified within audit/build scope. Diagnostic PR #163 closed without merge; future advisory and F5 gates remain."
+    },
+    {
+      "id": "FREE-APPLICATION-PHOTO-01",
+      "prs": [],
+      "status": "PARTIAL",
+      "note": "Eighth Free route, user dimensions/target KB, adjustable crop, dedicated worker, JPEG encoding, unit/browser and static contracts written; candidate runtime NOT RUN. No official preset or release guarantee."
     },
     {
       "id": "SEC-NPM-2026-12-01",

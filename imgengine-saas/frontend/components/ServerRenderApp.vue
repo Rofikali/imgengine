@@ -47,6 +47,7 @@ async function renderAnother() {
         <NuxtLink to="/convert-image">Convert locally — no upload</NuxtLink>
         <NuxtLink to="/photo-sheet">Photo Sheet locally — no upload</NuxtLink>
         <NuxtLink to="/signature-maker">Signature locally — no upload</NuxtLink>
+        <NuxtLink to="/application-photo">Application Photo locally — no upload</NuxtLink>
       </nav>
       <nav class="mode-switch" aria-label="Choose a rendering mode">
         <button class="mode-tab" :aria-pressed="activeMode === 'layout'" type="button" @click="activeMode = 'layout'">FIT layout</button>

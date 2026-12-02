@@ -3,7 +3,7 @@ import { tools } from '../config/tools'
 
 useSeoMeta({
   title: 'Private image tools — IMGENGINE Free',
-  description: 'Resize, crop, compress, rotate, convert, arrange photo sheets and prepare signature images directly on your device. No image upload or account.',
+  description: 'Resize, crop, compress, rotate, convert, arrange photo sheets, prepare signature images and size application photos directly on your device. No image upload or account.',
 })
 </script>
 
