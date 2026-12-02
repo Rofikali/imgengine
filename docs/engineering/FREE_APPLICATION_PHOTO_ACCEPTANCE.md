@@ -1,5 +1,7 @@
 # FREE-APPLICATION-PHOTO-01 — Application Photo Assistant
 
+**2 December 2026 — FREE-APPLICATION-PHOTO-01 same-PR static content recovery:** #164 head `d5543659a75d28364dc3171fafcc91f630f3eb61` passed detached evidence 46881071310 and 10/12 integration jobs including frontend, native and Docker; [browser job 143460079373](https://github.com/Rofikali/imgengine/actions/runs/46881071454/job/143460079373) failed the desktop Chromium static introductory-guide contract (`download` missing), with 82/83 desktop static tests passing, including application crop/target/cancellation tests. Remaining static browser profiles NOT RUN after fail-closed stop; aggregate gate failed. Correct shared visible introduction and SEO description in application-photo.vue to explicitly state local JPEG download. Preserve existing exact guide/metadata assertion, all browser profiles and expected 83 shards, no algorithm/dependency/security policy changes or test skips. Local runtime NOT RUN; require exact-head CI, then main CI. No new expenditure, deployment, release, native or Pro work. **NOW:** verify corrected #164; fix any further failures on the same branch before progressing to PDF work. Manual device/AT/printing and F5 gates remain open.
+
 Status: implemented candidate, runtime verification pending. No release authorization.
 
 ## Scope and user contract

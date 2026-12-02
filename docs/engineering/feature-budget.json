@@ -185,9 +185,11 @@
     },
     {
       "id": "FREE-APPLICATION-PHOTO-01",
-      "prs": [],
+      "prs": [
+        164
+      ],
       "status": "PARTIAL",
-      "note": "Eighth Free route, user dimensions/target KB, adjustable crop, dedicated worker, JPEG encoding, unit/browser and static contracts written; candidate runtime NOT RUN. No official preset or release guarantee."
+      "note": "#164 initial 10/12 integration jobs passed; desktop static 82/83; missing download in shared intro/SEO guide corrected, no tests weakened. Remaining profiles and exact-head/main gates pending. Manual acceptance open."
     },
     {
       "id": "SEC-NPM-2026-12-01",

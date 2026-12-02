@@ -6,7 +6,7 @@ import { createSheetSourceOwner, type SheetSource } from '~/utils/local-sheet-so
 import { applicationCrop, parseApplicationPhoto } from '~/utils/local-application-photo'
 import { createApplicationPhotoWorker } from '~/utils/local-application-photo-worker'
 
-const guide = 'Prepare a photo with your required pixel dimensions and maximum JPEG file size, entirely on your device.'
+const guide = 'Prepare a photo with your required pixel dimensions and maximum JPEG file size, then download the JPEG created entirely on your device.'
 useSeoMeta({ title: 'Application Photo Assistant locally — IMGENGINE', description: guide })
 const fields = reactive({ width:'200', height:'300', target:'50', x:'50', y:'50', zoom:'100' })
 const sourceOwner = createSheetSourceOwner(), worker = createApplicationPhotoWorker()
