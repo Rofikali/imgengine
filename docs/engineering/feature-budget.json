@@ -161,9 +161,17 @@
     },
     {
       "id": "FREE-TARGET-KB-01",
+      "prs": [
+        161
+      ],
+      "status": "PARTIAL",
+      "note": "#161 exact-head CI 46644173451 passed; merged e14ebda5. Main CI 46651854209 attempt 1 Docker APT connectivity failure, attempt 2 all 12 jobs passed. Automated target-KB accepted; manual near-limit measurements and F5 remain open."
+    },
+    {
+      "id": "FREE-SIGNATURE-01",
       "prs": [],
       "status": "PARTIAL",
-      "note": "New target size mode in existing Compress tool, bounded quality ladder and local reuse, unit/browser tests written; runtime NOT RUN. No automatic resizing or exact-byte guarantee; no deployment."
+      "note": "Seven-tool candidate includes signature draw/import, bounded cleanup/trim/fit, PNG/JPEG/target KB, route/static integration, unit/browser tests. Candidate runtime NOT RUN. Manual acceptance and F5 remain open."
     },
     {
       "id": "SEC-NPM-2026-12-01",

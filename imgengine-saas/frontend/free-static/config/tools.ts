@@ -5,4 +5,5 @@ export const tools = [
   { name: 'Rotate', iconPath: 'M3 11a9 9 0 1 1 2.6 6.4 M3 4v7h7', path: '/rotate-image', description: 'Turn a sideways image upright.' },
   { name: 'Convert', iconPath: 'M4 7h15 M15 3l4 4-4 4 M20 17H5 M9 13l-4 4 4 4', path: '/convert-image', description: 'Change between JPEG and PNG.' },
   { name: 'Photo Sheet', iconPath: 'M4 3h16v18H4z M7 7h4v5H7z M13 7h4v5h-4z M7 14h4v4H7z M13 14h4v4h-4z', path: '/photo-sheet', description: 'Arrange photo copies on a sheet.' },
+  { name: 'Signature', iconPath: 'M3 17c4-1 7-12 10-12 4 0-5 12-2 12 2 0 4-6 6-6 2 0-1 5 2 5h2 M3 21h18', path: '/signature-maker', description: 'Draw or clean your own signature image.' },
 ] as const

@@ -7,6 +7,7 @@ const freeTools = [
   ['Rotate locally — no upload', '/rotate-image'],
   ['Convert locally — no upload', '/convert-image'],
   ['Photo Sheet locally — no upload', '/photo-sheet'],
+  ['Signature locally — no upload', '/signature-maker'],
 ] as const
 
 test('the landing page exposes every browser-local Free tool in a labelled navigation region', async ({ page }) => {

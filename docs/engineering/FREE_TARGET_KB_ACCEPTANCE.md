@@ -1,6 +1,6 @@
 # FREE-TARGET-KB-01 — Target JPEG file size
 
-Status: IMPLEMENTED candidate, verification pending. No release authorization.
+Status: automated verification passed at #161, main `e14ebda5760e2daa3142e530b8972d606e8d9646`; [exact-head CI](https://github.com/Rofikali/imgengine/actions/runs/46644173451) and [main retry attempt 2](https://github.com/Rofikali/imgengine/actions/runs/46651854209/attempts/2) passed all 12 jobs. Attempt 1 failed Ubuntu archive connectivity, not an identified frontend defect. Manual near-limit device acceptance remains open. No release authorization.
 
 ## User contract
 
