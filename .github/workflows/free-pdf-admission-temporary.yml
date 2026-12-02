@@ -1,0 +1,71 @@
+name: Isolated Free PDF library admission probe
+on:
+  push:
+    branches:
+      - codex/free-pdf-library-probe-20261202
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: imgengine-saas/frontend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve candidate dependency and emit exact lock evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          test "$(pnpm --version)" = 10.34.9
+          pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+          git diff --check -- pnpm-lock.yaml
+          git diff -- pnpm-lock.yaml
+          sha256sum pnpm-lock.yaml
+      - name: Frozen installation without lifecycle scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Production advisory gate
+        run: pnpm run verify:free-release-dependencies
+      - name: Inspect PDF package licenses and generate synthetic document
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { createRequire } from 'node:module'
+          import { readFileSync, existsSync } from 'node:fs'
+          import { dirname, join } from 'node:path'
+          import { PDFDocument } from 'pdf-lib'
+          const root = createRequire(import.meta.url)
+          const visited = new Set()
+          function inspect(name, req) {
+            const file = req.resolve(name + '/package.json')
+            if (visited.has(file)) return
+            visited.add(file)
+            const p = JSON.parse(readFileSync(file, 'utf8'))
+            const license = ['LICENSE','LICENSE.md','LICENSE.txt','COPYING'].find(x=>existsSync(join(dirname(file),x)))
+            console.log(JSON.stringify({name:p.name,version:p.version,license:p.license,licenseFile:license??null}))
+            if (!license || !['MIT','Apache-2.0','BSD-2-Clause','BSD-3-Clause','(MIT AND Zlib)','Zlib','(MIT OR Apache-2.0)'].includes(p.license)) throw Error('Manual license review needed: '+name)
+            for(const dep of Object.keys(p.dependencies??{})) inspect(dep,createRequire(file))
+          }
+          inspect('pdf-lib',root)
+          const doc=await PDFDocument.create({updateMetadata:false})
+          const image=await doc.embedPng(Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jG2kAAAAASUVORK5CYII=','base64')))
+          const page=doc.addPage([595.28,841.89]);page.drawImage(image,{x:36,y:36,width:72,height:72})
+          const bytes=await doc.save({useObjectStreams:false})
+          const parsed=await PDFDocument.load(bytes,{updateMetadata:false})
+          if(parsed.getPageCount()!==1||bytes.length>100000)throw Error('PDF smoke mismatch')
+          console.log(JSON.stringify({pages:parsed.getPageCount(),bytes:bytes.length,mediaBox:parsed.getPage(0).getSize()}))
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdf-probe-lockfile
+          path: imgengine-saas/frontend/pnpm-lock.yaml
+          retention-days: 1
