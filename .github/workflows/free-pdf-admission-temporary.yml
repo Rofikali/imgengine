@@ -45,13 +45,24 @@ jobs:
           const root = createRequire(import.meta.url)
           const visited = new Set()
           function inspect(name, req) {
-            const file = req.resolve(name + '/package.json')
+            let file
+            try { file = req.resolve(name + '/package.json') }
+            catch {
+              let dir = dirname(req.resolve(name))
+              for (;;) {
+                const candidate = join(dir,'package.json')
+                if (existsSync(candidate) && JSON.parse(readFileSync(candidate,'utf8')).name === name) { file = candidate; break }
+                const parent = dirname(dir)
+                if (parent === dir) throw Error('Package manifest not found: '+name)
+                dir = parent
+              }
+            }
             if (visited.has(file)) return
             visited.add(file)
             const p = JSON.parse(readFileSync(file, 'utf8'))
-            const license = ['LICENSE','LICENSE.md','LICENSE.txt','COPYING'].find(x=>existsSync(join(dirname(file),x)))
+            const license = ['LICENSE','LICENSE.md','LICENSE.txt','COPYING','CopyrightNotice.txt'].find(x=>existsSync(join(dirname(file),x)))
             console.log(JSON.stringify({name:p.name,version:p.version,license:p.license,licenseFile:license??null}))
-            if (!license || !['MIT','Apache-2.0','BSD-2-Clause','BSD-3-Clause','(MIT AND Zlib)','Zlib','(MIT OR Apache-2.0)'].includes(p.license)) throw Error('Manual license review needed: '+name)
+            if (!license || !['MIT','Apache-2.0','BSD-2-Clause','BSD-3-Clause','(MIT AND Zlib)','Zlib','(MIT OR Apache-2.0)','0BSD'].includes(p.license)) throw Error('Manual license review needed: '+name)
             for(const dep of Object.keys(p.dependencies??{})) inspect(dep,createRequire(file))
           }
           inspect('pdf-lib',root)
