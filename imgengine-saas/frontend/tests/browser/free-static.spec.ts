@@ -8,6 +8,7 @@ const freeTools = [
   ['Rotate locally — no upload', '/rotate-image', 'Rotate an image'],
   ['Convert locally — no upload', '/convert-image', 'Convert an image'],
   ['Photo Sheet locally — no upload', '/photo-sheet', 'Photo Sheet Maker'],
+  ['Signature locally — no upload', '/signature-maker', 'Signature Maker'],
 ] as const
 
 
@@ -30,7 +31,7 @@ for (const route of freeRoutes) {
           guide: doc.querySelector('main .intro')?.textContent?.trim(),
         }
       }, await response.text())
-      expect(metadata.title).toBe(route === '/photo-sheet' ? 'Photo Sheet Maker locally — IMGENGINE' : tool[0].split(' ')[0] + ' an image locally — IMGENGINE')
+      expect(metadata.title).toBe(route === '/signature-maker' ? 'Signature Maker locally — IMGENGINE' : route === '/photo-sheet' ? 'Photo Sheet Maker locally — IMGENGINE' : tool[0].split(' ')[0] + ' an image locally — IMGENGINE')
       expect(metadata.guide).toContain('download')
       expect(metadata.descriptions).toEqual([metadata.guide])
     }
@@ -118,8 +119,8 @@ for (const route of freeRoutes) {
   })
 }
 
-test('Free landing page links to exactly six local tools', async ({ page }) => {
-  test.slow() // One deliberate SPA journey through all six tools.
+test('Free landing page links to exactly seven local tools', async ({ page }) => {
+  test.slow() // One deliberate SPA journey through all seven tools.
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Free image tools that run in your browser.' })).toBeVisible()
   const header = page.getByRole('navigation', { name: 'Site navigation' })
@@ -145,7 +146,7 @@ test('Free landing page links to exactly six local tools', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(header.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
   const nav = page.getByRole('navigation', { name: 'Free image tools' })
-  await expect(nav.getByRole('link')).toHaveCount(6)
+  await expect(nav.getByRole('link')).toHaveCount(7)
   await expect(page.getByRole('heading', { level: 2, name: 'Choose an image tool' })).toBeVisible()
   // Check the actual layout at representative CSS viewport widths, not a screenshot.
   const originalViewport = page.viewportSize()
@@ -156,7 +157,7 @@ test('Free landing page links to exactly six local tools', async ({ page }) => {
     await expect.poll(() => nav.evaluate(element => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length)).toBe(columns)
     // Compact Tools navigation stays available throughout tablet widths.
     const desktopLinks = header.locator('a.desktop-tool')
-    await expect(desktopLinks).toHaveCount(6)
+    await expect(desktopLinks).toHaveCount(7)
     if (width < 1024) {
       await expect(toggle).toBeVisible()
       for (const link of await desktopLinks.all()) await expect(link).toBeHidden()
@@ -169,7 +170,7 @@ test('Free landing page links to exactly six local tools', async ({ page }) => {
   await page.setViewportSize(originalViewport)
   await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(originalViewport.width)
   // Decorative, local SVGs must not change the link name or keyboard order.
-  await expect(nav.locator('svg.tool-icon[aria-hidden="true"][focusable="false"]')).toHaveCount(6)
+  await expect(nav.locator('svg.tool-icon[aria-hidden="true"][focusable="false"]')).toHaveCount(7)
   for (const card of await nav.getByRole('link').all()) {
     await expect(card.locator('svg.tool-icon path')).toHaveAttribute('d', /\S+/)
     await expect(card.locator('svg.tool-icon')).toBeVisible()
@@ -278,7 +279,7 @@ for (const [, route] of freeTools) {
   test(`Free tool ${route} links to the other editors, home and legal notices`, async ({ page }) => {
     await page.goto(route, { waitUntil: 'domcontentloaded' })
     const alternatives = page.getByRole('navigation', { name: 'Other Free tools' })
-    await expect(alternatives.getByRole('link')).toHaveCount(6)
+    await expect(alternatives.getByRole('link')).toHaveCount(7)
     for (const [label, path] of freeTools) {
       if (path === route) continue
       const name = label.split(' — ')[0]
@@ -289,7 +290,7 @@ for (const [, route] of freeTools) {
     await expect(nav.getByRole('link')).toHaveCount(6)
     await expect(nav.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
     await expect(nav.getByRole('link', { name: 'Licenses' })).toHaveAttribute('href', '/_nuxt/third-party-licenses.txt')
-    await expect(page.getByRole('navigation', { name: 'Free tools in footer' }).getByRole('link')).toHaveCount(6)
+    await expect(page.getByRole('navigation', { name: 'Free tools in footer' }).getByRole('link')).toHaveCount(7)
   })
 }
 

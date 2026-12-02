@@ -161,9 +161,27 @@
     },
     {
       "id": "FREE-TARGET-KB-01",
-      "prs": [],
+      "prs": [
+        161
+      ],
       "status": "PARTIAL",
-      "note": "New target size mode in existing Compress tool, bounded quality ladder and local reuse, unit/browser tests written; runtime NOT RUN. No automatic resizing or exact-byte guarantee; no deployment."
+      "note": "#161 exact-head CI 46644173451 passed; merged e14ebda5. Main CI 46651854209 attempt 1 Docker APT connectivity failure, attempt 2 all 12 jobs passed. Automated target-KB accepted; manual near-limit measurements and F5 remain open."
+    },
+    {
+      "id": "FREE-SIGNATURE-01",
+      "prs": [
+        162
+      ],
+      "status": "PARTIAL",
+      "note": "#162 browser job 143216247781: 112 passed, four import failures (exact Format label and WebKit alpha). Same-PR label and bounded alpha-raster correction, strengthened unit/browser tests; full CI pending; manual acceptance open."
+    },
+    {
+      "id": "SEC-NPM-2026-12-02",
+      "prs": [
+        162
+      ],
+      "status": "PARTIAL",
+      "note": "#162 head 3899af29 lockfile security 46809560175 and frontend/evidence verification passed. Full integration gate blocked by separate signature browser failures; patched lock retained, final main verification pending."
     },
     {
       "id": "SEC-NPM-2026-12-01",
