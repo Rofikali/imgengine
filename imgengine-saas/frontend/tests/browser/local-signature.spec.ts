@@ -15,7 +15,14 @@ test('draws a local signature, undoes a stroke and exports PNG', async ({ page }
   await page.getByRole('button', { name: 'Create signature locally' }).click()
   const output = page.getByAltText('Generated signature image')
   await expect(output).toBeVisible()
-  expect(await output.evaluate(async (img: HTMLImageElement) => { await img.decode(); return [img.naturalWidth, img.naturalHeight] })).toEqual([400, 150])
+  const drawn = await output.evaluate(async (img: HTMLImageElement) => {
+    await img.decode()
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight
+    const ctx = c.getContext('2d')!; ctx.drawImage(img, 0, 0)
+    const data = ctx.getImageData(0, 0, c.width, c.height).data
+    return { width: c.width, height: c.height, ink: data.some((v, i) => i % 4 === 3 && v > 0), clear: data[3] }
+  })
+  expect(drawn).toEqual({ width: 400, height: 150, ink: true, clear: 0 })
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Download signature' }).click()
   expect((await download).suggestedFilename()).toBe('imgengine-signature.png')
@@ -35,7 +42,7 @@ test('imports synthetic ink, trims blank margins, exports transparency and targe
       || (url.search && !isApprovedStaticNuxtPayload(url))) requests.push(req.url())
   })
   await page.goto('/signature-maker', { waitUntil: 'domcontentloaded' })
-  await page.getByLabel('Source mode').selectOption('import')
+  await page.getByRole('combobox', { name: 'Source mode', exact: true }).selectOption('import')
   const buffer = Buffer.from(await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 100; c.height = 50
     const ctx = c.getContext('2d')!
@@ -55,16 +62,23 @@ test('imports synthetic ink, trims blank margins, exports transparency and targe
     return [ctx.getImageData(0, 0, 1, 1).data[3], ctx.getImageData(200, 75, 1, 1).data[3]]
   })
   expect(pixels).toEqual([0, 255])
-  await page.getByLabel('Format', { exact: true }).selectOption('jpeg')
+  await page.getByRole('combobox', { name: 'Format', exact: true }).selectOption('jpeg')
   await expect(output).toHaveCount(0)
   await page.getByLabel('Maximum size (KB, optional)').fill('20')
   await page.getByRole('button', { name: 'Create signature locally' }).click()
   await expect(output).toBeVisible()
   const jpeg = await output.evaluate(async (img: HTMLImageElement) => {
     const blob = await (await fetch(img.src)).blob()
-    return { type: blob.type, size: blob.size }
+    await img.decode()
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight
+    const ctx = c.getContext('2d')!; ctx.drawImage(img, 0, 0)
+    return { type: blob.type, size: blob.size, width: c.width, height: c.height,
+      corner: ctx.getImageData(0, 0, 1, 1).data[0], center: ctx.getImageData(200, 75, 1, 1).data[0] }
   })
   expect(jpeg.type).toBe('image/jpeg')
+  expect([jpeg.width, jpeg.height]).toEqual([400, 150])
+  expect(jpeg.corner).toBeGreaterThanOrEqual(245)
+  expect(jpeg.center).toBeLessThanOrEqual(10)
   expect(jpeg.size).toBeGreaterThan(0); expect(jpeg.size).toBeLessThanOrEqual(20000)
   expect((await new AxeBuilder({ page }).include('.local-editor-workspace-card').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations).toEqual([])
   await page.getByRole('button', { name: 'Clear signature' }).click()

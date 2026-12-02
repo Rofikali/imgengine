@@ -173,7 +173,7 @@
         162
       ],
       "status": "PARTIAL",
-      "note": "PR #162 signature candidate audit blocked by existing dependency advisories; isolated probe 46809345175 clean after five overrides and real lock regeneration. Same-PR remediation implemented, exact-head full/security/browser CI pending; manual acceptance open."
+      "note": "#162 browser job 143216247781: 112 passed, four import failures (exact Format label and WebKit alpha). Same-PR label and bounded alpha-raster correction, strengthened unit/browser tests; full CI pending; manual acceptance open."
     },
     {
       "id": "SEC-NPM-2026-12-02",
@@ -181,7 +181,7 @@
         162
       ],
       "status": "PARTIAL",
-      "note": "Original run 46808909542 high=19/moderate=3/low=1. Probe 46809256677 remaining high=1/low=1; 46809345175 frozen ignore-scripts install and production audit all zero. Exact runner lock hash verified; same-PR candidate awaiting full compatibility, security and main gates."
+      "note": "#162 head 3899af29 lockfile security 46809560175 and frontend/evidence verification passed. Full integration gate blocked by separate signature browser failures; patched lock retained, final main verification pending."
     },
     {
       "id": "SEC-NPM-2026-12-01",

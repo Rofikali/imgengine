@@ -6,7 +6,7 @@ import { loadCropPreview, type CropPreview } from '~/utils/crop-preview'
 import { MAX_LOCAL_BYTES, MAX_LOCAL_PIXELS } from '~/utils/local-resize'
 import { validCompressedJpeg } from '~/utils/local-compress'
 import { findTargetJpeg, targetJpegBytes } from '~/utils/local-target-jpeg'
-import { cleanSignaturePixels, fitSignature, signatureSize, SIGNATURE_PAD_WIDTH, SIGNATURE_PAD_HEIGHT, SIGNATURE_MAX_POINTS, SIGNATURE_MAX_STROKES } from '~/utils/local-signature'
+import { cleanSignaturePixels, rasterizeSignature, signatureSize, SIGNATURE_PAD_WIDTH, SIGNATURE_PAD_HEIGHT, SIGNATURE_MAX_POINTS, SIGNATURE_MAX_STROKES } from '~/utils/local-signature'
 
 const guide = 'Draw or import your own handwritten signature, clean its background and download an image created on your device.'
 useSeoMeta({ title: 'Signature Maker locally — IMGENGINE', description: guide })
@@ -129,18 +129,19 @@ async function generate() {
       if (cancelled() || image.naturalWidth !== source.width || image.naturalHeight !== source.height) throw Error('Source changed.')
       input.width = source.width; input.height = source.height
       input.getContext('2d')!.drawImage(image, 0, 0)
-      image.removeAttribute('src'); image = undefined
     }
     const ctx = input.getContext('2d')!
     const raster = ctx.getImageData(0, 0, input.width, input.height)
     const bounds = cleanSignaturePixels(raster.data, input.width, input.height, threshold)
-    ctx.putImageData(raster, 0, 0)
+    // Materialize destination pixels before releasing source surfaces. WebKit
+    // can defer Canvas draws; do not depend on the lifetime of a cleared input.
+    image?.removeAttribute('src'); image = undefined
+    input.width = input.height = 0; input = undefined
     output = document.createElement('canvas'); output.width = size.width; output.height = size.height
     const dest = output.getContext('2d')!
-    if (white) { dest.fillStyle = '#fff'; dest.fillRect(0, 0, size.width, size.height) }
-    const fit = fitSignature(bounds, size.width, size.height)
-    dest.drawImage(input, bounds.x, bounds.y, bounds.width, bounds.height, fit.x, fit.y, fit.width, fit.height)
-    input.width = input.height = 0; input = undefined
+    const rendered = dest.createImageData(size.width, size.height)
+    rasterizeSignature(raster.data, raster.width, raster.height, bounds, rendered.data, size.width, size.height, white)
+    dest.putImageData(rendered, 0, 0)
     const canvas = output
     const encode = (quality: number) => new Promise<Blob | null>((resolve, reject) => {
       if (cancelled()) { reject(Error('Cancelled.')); return }
@@ -179,12 +180,12 @@ onBeforeUnmount(() => { disposed = true; clear(); if (pad.value) pad.value.width
           <form class="render-form" @submit.prevent="generate">
             <fieldset class="layout-fields" :disabled="busy">
               <legend>Source and output</legend>
-              <label class="layout-note">Source mode<select :value="mode" @change="changeMode(($event.target as HTMLSelectElement).value === 'import' ? 'import' : 'draw')"><option value="draw">Draw</option><option value="import">Import image</option></select></label>
+              <label class="layout-note"><span id="signature-source-label">Source mode</span><select aria-labelledby="signature-source-label" :value="mode" @change="changeMode(($event.target as HTMLSelectElement).value === 'import' ? 'import' : 'draw')"><option value="draw">Draw</option><option value="import">Import image</option></select></label>
               <label>Width (pixels)<input v-model="width" inputmode="numeric"></label>
               <label>Height (pixels)<input v-model="height" inputmode="numeric"></label>
               <label>Background cutoff<input v-model="cutoff" inputmode="numeric"></label>
-              <label>Format<select v-model="format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
-              <label v-if="format === 'png'">Background<select v-model="background"><option value="transparent">Transparent</option><option value="white">White</option></select></label>
+              <label><span id="signature-format-label">Format</span><select aria-labelledby="signature-format-label" v-model="format"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
+              <label v-if="format === 'png'"><span id="signature-background-label">Background</span><select aria-labelledby="signature-background-label" v-model="background"><option value="transparent">Transparent</option><option value="white">White</option></select></label>
               <label v-if="format === 'jpeg'">Maximum size (KB, optional)<input v-model="target" inputmode="numeric"></label>
               <p class="help layout-note">Up to 2048 pixels per side and 1 megapixel. Near-white pixels are removed; ink becomes black. Cutoff 128–255. JPEG uses white, optional 1–4096 decimal KB.</p>
             </fieldset>

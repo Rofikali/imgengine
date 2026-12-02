@@ -44,3 +44,36 @@ export function fitSignature(bounds: SignatureBounds, width: number, height: num
   const w = Math.max(1, Math.round(bounds.width * scale)), h = Math.max(1, Math.round(bounds.height * scale))
   return { x: Math.floor((width - w) / 2), y: Math.floor((height - h) / 2), width: w, height: h }
 }
+
+/** Resample the cleaned black-ink alpha raster using pixel-center bilinear
+ * interpolation. No deferred canvas-to-canvas draw or source lifetime dependency.
+ * Destination belongs to caller; transparent pixels are black/zero-alpha,
+ * white output is opaque with exact black-over-white compositing.
+ */
+export function rasterizeSignature(source: Uint8ClampedArray, sourceWidth: number, sourceHeight: number,
+  bounds: SignatureBounds, destination: Uint8ClampedArray, width: number, height: number, white: boolean): void {
+  if (![sourceWidth, sourceHeight, width, height].every(v => Number.isSafeInteger(v) && v > 0)
+    || sourceWidth > 8192 || sourceHeight > 8192 || sourceWidth * sourceHeight > MAX_LOCAL_PIXELS
+    || width > SIGNATURE_MAX_EDGE || height > SIGNATURE_MAX_EDGE || width * height > SIGNATURE_MAX_PIXELS
+    || source.length !== sourceWidth * sourceHeight * 4 || destination.length !== width * height * 4
+    || ![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isSafeInteger)
+    || bounds.x < 0 || bounds.y < 0 || bounds.width < 1 || bounds.height < 1
+    || bounds.x + bounds.width > sourceWidth || bounds.y + bounds.height > sourceHeight
+    || source.buffer === destination.buffer) throw Error('Invalid signature resampling raster.')
+  destination.fill(white ? 255 : 0)
+  const fit = fitSignature(bounds, width, height)
+  const alpha = (x: number, y: number) => source[(y * sourceWidth + x) * 4 + 3]!
+  for (let y = 0; y < fit.height; y++) {
+    const sy = bounds.y + Math.max(0, Math.min(bounds.height - 1, (y + 0.5) * bounds.height / fit.height - 0.5))
+    const y0 = Math.floor(sy), y1 = Math.min(bounds.y + bounds.height - 1, y0 + 1), fy = sy - y0
+    for (let x = 0; x < fit.width; x++) {
+      const sx = bounds.x + Math.max(0, Math.min(bounds.width - 1, (x + 0.5) * bounds.width / fit.width - 0.5))
+      const x0 = Math.floor(sx), x1 = Math.min(bounds.x + bounds.width - 1, x0 + 1), fx = sx - x0
+      const a = Math.round((alpha(x0, y0) * (1 - fx) + alpha(x1, y0) * fx) * (1 - fy)
+        + (alpha(x0, y1) * (1 - fx) + alpha(x1, y1) * fx) * fy)
+      const i = ((fit.y + y) * width + fit.x + x) * 4
+      if (white) destination[i] = destination[i + 1] = destination[i + 2] = 255 - a
+      else destination[i + 3] = a
+    }
+  }
+}
