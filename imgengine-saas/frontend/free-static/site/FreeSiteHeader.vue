@@ -54,7 +54,11 @@ summary:focus-visible { outline: 3px solid var(--img-color-link-focus); }
 .skip-content { position: absolute; top: .5rem; left: .5rem; padding: .75rem; z-index: 10; background: #fff; color: #152941; transform: translateY(-200%); }
 .skip-content:focus { transform: none; }
 /* Keep the compact navigation at tablet widths; expose all links only when the header has room. */
-@media (min-width: 64rem) { .desktop-tool { display: block; } .mobile-tools { display: none; } }
+@media (min-width: 64rem) {
+  .free-bar { flex-wrap: wrap; }
+  .desktop-tool { display: block; }
+  .mobile-tools { display: none; }
+}
 @media (max-width: 28rem) {
   .free-bar { flex-wrap: wrap; }
   .wordmark { flex-basis: 100%; }

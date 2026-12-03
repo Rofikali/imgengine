@@ -93,5 +93,10 @@ onBeforeUnmount(()=>{disposed=true;invalidate();files.value=[]})
   </section></main>
 </template>
 <style scoped>
+.editor-controls .render-form > label { display: grid; min-width: 0; gap: .35rem; overflow-wrap: anywhere; }
+.editor-controls input[type=file] { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; }
+.editor-controls .layout-fields { box-sizing: border-box; min-width: 0; }
+.editor-controls .layout-fields label { min-width: 0; }
+.selection-actions > button { box-sizing: border-box; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .pdf-order{padding:0;list-style:none;display:grid;gap:.7rem}.pdf-order li{border:1px solid var(--img-color-border,#354d6e);padding:.7rem}.pdf-file{overflow-wrap:anywhere}
 </style>
