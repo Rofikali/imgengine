@@ -1,0 +1,59 @@
+name: Isolated PDF license reconciliation evidence
+on:
+  push:
+    branches: [codex/free-pdf-license-evidence-20261203]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: imgengine-saas/frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Frozen install and production audit
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm run verify:free-release-dependencies
+      - name: Build and review exact license report
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm run build:free-static
+          pnpm run verify:free-static
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs'
+          import { createHash } from 'node:crypto'
+          import { execFileSync } from 'node:child_process'
+          const report=readFileSync('.output/public/_nuxt/third-party-licenses.txt','utf8')
+          const split=report.indexOf('\n\n## PDF worker dependency: ')
+          if(split<0)throw Error('Missing worker notices')
+          const hash=s=>createHash('sha256').update(s).digest('hex')
+          console.log('REPORT_SHA256 '+hash(report))
+          console.log('BASE_REPORT_SHA256 '+hash(report.slice(0,split)))
+          const inventory=new Set()
+          function collect(deps={}){for(const [name,value] of Object.entries(deps)){inventory.add(name+'@'+value.version);collect(value.dependencies)}}
+          for(const project of JSON.parse(execFileSync('pnpm',['list','--prod','--depth','Infinity','--json'],{encoding:'utf8',maxBuffer:64*1024*1024})))collect(project.dependencies)
+          for(const match of report.matchAll(/^## (.+) - ([^ ]+) \(MIT\)$/gm)){
+            if(!inventory.has(match[1]+'@'+match[2]))throw Error('Missing base package: '+match[1])
+            console.log('BASE_PACKAGE '+match[1]+'@'+match[2])
+          }
+          for(const match of report.matchAll(/^## PDF worker dependency: (.+)@([^ ]+) \((.+)\)$/gm)){
+            if(!inventory.has(match[1]+'@'+match[2]))throw Error('Missing worker package: '+match[1])
+            console.log('PDF_PACKAGE '+match[1]+'@'+match[2]+' '+match[3])
+          }
+          console.log('PDF_NOTICES_BEGIN\n'+report.slice(split)+'\nPDF_NOTICES_END')
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdf-license-review
+          path: imgengine-saas/frontend/.output/public/_nuxt/third-party-licenses.txt
+          retention-days: 1
