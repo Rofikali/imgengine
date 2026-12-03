@@ -193,9 +193,11 @@
     },
     {
       "id": "FREE-IMAGE-PDF-01",
-      "prs": [],
+      "prs": [
+        165
+      ],
       "status": "PARTIAL",
-      "note": "Ninth Free route, ordered bounded image-to-PDF generation only. pdf-lib 1.17.1 isolated probe 46889525810 passed audit/frozen ignore-scripts/license inventory/synthetic generation and re-read; exact lock hash verified. Integrated candidate runtime and independent viewer acceptance NOT RUN; no arbitrary PDF parsing, release or deployment."
+      "note": "#165 initial local-tool 132/132 passed, static scan passed; typecheck and stale license hash blocked integration/security. Isolated 47024032183 reconciled all 21 notice entries and unchanged base report. Same-PR runtime stream-type guard and exact new report pin plus worker inventory checks implemented. Full static/exact/main pending; legal/independent renderer/manual gates open."
     },
     {
       "id": "SEC-NPM-2026-12-01",
