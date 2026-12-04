@@ -1,5 +1,10 @@
 # IMGENGINE Free v1.0.0 — Release dossier
 
+**4 December 2026 — Phase 3 release review.** The Free candidate plan names nine tools. The compiled-output guard compares those capabilities with audited routes. Keep the operator signature and private review records detached. Release and tag require separate authorization. See the Phase 3 section of the publication handoff.
+
+**4 December 2026 — FREE-PUBLISH-HANDOFF-01 (owner directs Phase 3 / Codex):** #165 merged at `2d50b20375b0656fed5cc681acdff7b93dbb789d`, final head `a29e6adf6c6833927d399a33e8fb717c4bbfa2fc`; [PR integration](https://github.com/Rofikali/imgengine/actions/runs/47124387427) 12/12, [main integration](https://github.com/Rofikali/imgengine/actions/runs/47247308162) 12/12, [main detached evidence](https://github.com/Rofikali/imgengine/actions/runs/47247308125) and [strict security](https://github.com/Rofikali/imgengine/actions/runs/47247308048) passed. Main browser job 144753854365 reports all four profiles passed. Nine tool routes implemented; manual print/device/AT and independent PDF renderer acceptance remain open. Current source release plan lists five tools and Pages Direct Upload; prior owner-reported Workers endpoint requires reconciliation. No new deployment, tag, scope/host approval or legal clearance inferred. Prior #165 failure checkpoints are historical. [Current publication handoff](CODEX_PUBLICATION_HANDOFF.md).
+
+
 Free v1.0.0 uses the owner-adopted solo assessment for the five browser-local tools. Build with pnpm run build:free-static from imgengine-saas/frontend in Ubuntu 24.04, then run pnpm run verify:free-publication-ready on that build. Upload only .output/public after separate exact-artifact deployment authorization. The compiled-output gate checks notices, headers/CSP, static boundaries, secret patterns and the reviewed client license report against the installed production inventory.
 
 The [26 November owner decision](evidence-matrix.md) updates the mailbox and billing entries below.
@@ -31,7 +36,7 @@ The [26 November owner decision](evidence-matrix.md) updates the mailbox and bil
 
 ## Customer promise (Free only)
 
-Exactly five browser-local JPEG/PNG tools: **Resize, Crop, Compress, Rotate and Convert**. No account, server image upload, server compute fallback, or paid entitlement in Free v1.0.0. Images, metadata, source/output bytes and filenames must not leave the browser through IMGENGINE application code. Serving website assets, hosting-level HTTP request metadata and clearly documented support communications are distinct data paths, to be accurately disclosed.
+The release candidate includes Resize, Crop, Compress, Rotate, Convert, Photo Sheet, Signature Maker, Application Photo and Image to PDF. No account, server image upload, server compute fallback, or paid entitlement in Free v1.0.0. Images, metadata, source/output bytes and filenames must not leave the browser through IMGENGINE application code. Serving website assets, hosting-level HTTP request metadata and clearly documented support communications are distinct data paths, to be accurately disclosed.
 
 The complete project (C17 native libraries, Rust/Axum backend, Nuxt server routes, Docker, CI, docs) remains versioned in the **source repository**; the public Free product receives **only an audited static artifact**. The current server-backed printable-photo-layout entrypoint must be excluded from the Free public interface, with no broken/hidden upload path. The Free static build and development-output checks are **implemented and CI verified**; the frozen production candidate, provider response/hosting configuration and actual distribution are **not verified or authorized**.
 

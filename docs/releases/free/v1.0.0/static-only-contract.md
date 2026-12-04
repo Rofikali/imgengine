@@ -18,7 +18,7 @@ Cloudflare `_headers` applies only to **static asset responses**, not Pages Func
 
 Static generated output candidate: `imgengine-saas/frontend/.output/public/` from `pnpm exec nuxi generate` running **inside Ubuntu 24.04 Docker**. Nuxt `pnpm build` success and Playwright discovery alone do **not** demonstrate a viable static artifact. Direct-link/hard-refresh routes must work from the distribution; verify actual output shape rather than assuming it.
 
-Static routes under F5-TRUST-01 are landing `/`, five browser-local tool routes (`/resize-image`, `/crop-image`, `/compress-image`, `/rotate-image`, `/convert-image`) and **three pre-launch draft** routes (`/privacy`, `/terms`, `/support`). Do **not** treat these drafts as approved terms, contact or privacy assurance. A legal-review and private support channel are required before public publication. Any redirects and security-header files are included only after review.
+The static inventory includes the landing page, nine tools (resize-image, crop-image, compress-image, rotate-image, convert-image, photo-sheet, signature-maker, application-photo and image-to-pdf), about, contact, privacy, terms and support. The release manifest and compiled inventory must agree.
 
 ## Prohibited public files, functionality and secrets
 
@@ -58,7 +58,7 @@ The existing [picomatch temporary exception](../../../FRONTEND_PICOMATCH_TEMPORA
 
 ## Future products
 
-**F5-TRUST-01 publication hold:** The source-controlled plan remains `PLANNED` and may not carry its own final Git SHA. `pnpm run verify:free-publication-ready` deliberately returns failure until a future, separately reviewed external owner approval/attestation process is built and all draft copy is approved. Success of ordinary build tests is not permission to bypass this guard.
+The source-controlled plan is READY_FOR_RELEASE_REVIEW. Candidate verification checks compiled notices, licenses and static boundaries. The detached deployment verifier and destination-specific decision are required before upload.
 
 **Cloudflare provider-specific security remains F5-HOST-01:** the service must validate actual `_headers`/CSP, page behavior, analytics configuration, HTTPS and privacy disclosures against the final chosen Pages project before production. Cloudflare may automatically enable Web Analytics, so do not claim no analytics without checking the dashboard. [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/) and [analytics guidance](https://developers.cloudflare.com/pages/how-to/web-analytics/) are reference sources; no provider settings were changed here.
 

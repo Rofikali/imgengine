@@ -15,15 +15,24 @@ try {
       plan.state !== 'READY_FOR_RELEASE_REVIEW' || plan.distribution.hosting_target !== 'cloudflare-pages' ||
       plan.distribution.type !== 'verified-static-assets-only') throw Error('Unexpected Free release plan')
   const audit = auditFreeStatic(output)
+  const informationRoutes = new Set(['/', '/about', '/contact', '/privacy', '/terms', '/support'])
+  const toolRoutes = audit.routes.filter(route => !informationRoutes.has(route)).sort()
+  const imageTools = new Set(['resize', 'crop', 'compress', 'rotate', 'convert'])
+  const plannedRoutes = plan.capabilities.map(tool => '/' + tool + (imageTools.has(tool) ? '-image' : '')).sort()
+  if (JSON.stringify(plannedRoutes) !== JSON.stringify(toolRoutes)) throw Error('Release capabilities differ from verified tool routes')
   for (const name of ['pages/privacy', 'pages/terms', 'pages/support', 'site/FreeNoticeContact']) {
     if (placeholders.test(readFileSync(join(frontend, 'free-static', name + '.vue'), 'utf8'))) throw Error('Placeholder in ' + name)
   }
   const report = readFileSync(join(output, '_nuxt/third-party-licenses.txt'))
+  const fontTerms = readFileSync(join(output, '_nuxt/Adobe-Core14-MustRead.html.txt'))
+  if (createHash('sha256').update(fontTerms).digest('hex') !== 'b226bfc00e1b8b8a80c7b3cfbbc322d13b4b0401f94cdeafdd93b2210ad802eb') throw Error('Changed Adobe font metrics distribution terms')
   // Exact report reconciled against production inventory in read-only probe
   // 47024032183 (16 unchanged base packages and five PDF worker packages).
   // This is technical inventory verification, not legal release authorization.
-  if (createHash('sha256').update(report).digest('hex') !== '559e2a268b3bf0cac9b49678d7e63608731e70cc1f80d8041e19ff5ca837a629') throw Error('Reconcile bundled licenses with the production inventory')
+  if (createHash('sha256').update(report).digest('hex') !== 'c8ed09f2ed03d217b74e657a72b8867de6f7fa400bbc3674f6e3f25622db6c26') throw Error('Reconcile bundled licenses and font data notices with the production inventory')
   const reportText = report.toString()
+  const appendix = reportText.indexOf('\nFont metrics and upstream attribution\n')
+  if (appendix < 0 || createHash('sha256').update(reportText.slice(0, appendix)).digest('hex') !== '559e2a268b3bf0cac9b49678d7e63608731e70cc1f80d8041e19ff5ca837a629') throw Error('Previously reviewed PDF worker license report changed')
   const split = reportText.indexOf('\n\n## PDF worker dependency: ')
   if (split < 0 || createHash('sha256').update(reportText.slice(0, split)).digest('hex') !== 'e3c00e1a449a0af05aa57b90189b39857e8f0b1e0d54357262ee17c07dc0c25e') throw Error('Previously reviewed base license report changed')
   const inventory = new Set()
@@ -57,6 +66,7 @@ try {
     const page = readFileSync(join(output, route, 'index.html'), 'utf8')
     if (placeholders.test(page) || !page.includes('mailto:alirofikr@gmail.com')) throw Error('Invalid compiled notice: ' + route)
     if (route === 'terms' && !page.includes('href="/_nuxt/third-party-licenses.txt"')) throw Error('Missing Terms license link')
+    if (route === 'terms' && !page.includes('href="/_nuxt/Adobe-Core14-MustRead.html.txt"')) throw Error('Missing Terms font data link')
   }
   console.log('Verified Free static candidate', audit.staticTreeSha256)
 } catch (error) {
