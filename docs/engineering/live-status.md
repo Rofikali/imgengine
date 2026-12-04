@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+**4 December 2026 — Phase 3 release engineering.** At 8df6481a9dde09e9de6c63787897d0ee5268cf58 two separate Linux source extractions using the same installed dependencies produced identical 79-file, 1,047,563-byte static trees (fd7e1a06e20a6e0bf603f09d209ac59d894151c976c83ed8d3cccf8bd4015916) and identical tar bytes (e4f854e4f327ee20fbe57932c199125e0f18d21b94e92b4bc62f7d680d681efc). Integration run 47307563819 covers that head. Subsequent font-notice changes require fresh hashes. Keep the first local matrix (61/89 desktop Chromium, static flag omitted) separate from the corrected CI-environment run. Case G reminder and current Trash state now verified. Provider account evidence, font data rights, manual product acceptance and exact-artifact authorization remain open.
+
 **4 December 2026 — Phase 3 IMPLEMENTED for review on #166.** Scope/route parity, signed deployment-approval verifier, browser SBOM and independent Poppler fixture are implemented. Ubuntu typecheck, unit suite, generation, static checks, candidate guard and strict audit passed locally. Production freeze, actual account/retention/legal records and manual acceptance remain blocked. Exact-source CI must complete before integration.
 
 **4 December 2026 — Phase 3 IN_PROGRESS.** Reconciling the nine-tool candidate in docs/releases/free/v1.0.0/release-manifest.json and its schema with the static routes. PR #166 starts at 600fa07. Docker Desktop Linux engine was unavailable on first probe.

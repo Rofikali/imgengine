@@ -112,14 +112,25 @@ jobs:
           # production Nuxt output, which must exist before starting it.
           pnpm run build
           pnpm run test:browser:local-tools
-      - name: Generate approved static-only output and validate privacy/CSP allowlist
+      - name: Generate source-bound static output and validate privacy/CSP allowlist
         working-directory: imgengine-saas/frontend
+        shell: bash
         run: |
+          set -euo pipefail
+          source_sha="$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)"
+          test "$source_sha" = "$GITHUB_SHA"
+          export IMGENGINE_FREE_SOURCE_SHA="$source_sha"
+          export SOURCE_DATE_EPOCH="$(git -c safe.directory="$GITHUB_WORKSPACE" show -s --format=%ct HEAD)"
           pnpm run build:free-static
           pnpm run verify:free-static
           pnpm run verify:free-publication-ready
+          review_dir="$RUNNER_TEMP/imgengine-free-rc-evidence"
+          mkdir -p "$review_dir"
+          node scripts/write-free-browser-sbom.mjs .output/public > "$review_dir/browser-sbom.json"
       - name: Test published-shape static output in desktop/mobile Chromium, Firefox and WebKit
         working-directory: imgengine-saas/frontend
+        env:
+          IMGENGINE_STATIC_E2E: '1'
         run: pnpm run test:browser:free-static
       - name: Record candidate source and deterministic content inventory digest
         working-directory: imgengine-saas/frontend
@@ -167,5 +178,6 @@ jobs:
           path: |
             ${{ runner.temp }}/imgengine-free-rc-evidence/candidate-manifest.json
             ${{ runner.temp }}/imgengine-free-rc-evidence/candidate-archive.json
+            ${{ runner.temp }}/imgengine-free-rc-evidence/browser-sbom.json
           if-no-files-found: error
           retention-days: 7

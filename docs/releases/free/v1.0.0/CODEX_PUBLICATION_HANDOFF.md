@@ -1,4 +1,6 @@
 # IMGENGINE Free — Phase 3 publication handoff for Codex
+
+Current evidence supersedes the baseline below. Find the Case G due-date observations in operator-review.md, font-metrics assessment in the evidence matrix and exact-source hashes in next.md. The manual release preflight uses frozen-commit build metadata, the static test flag and retains a detached browser SBOM.
 Date: 2026-12-04. Owner directs maximum-progress Free publication preparation in existing Codex environment. This is a scoped engineering handoff, not approval to deploy an exact artifact or spend money.
 
 ## Observed baseline and current decision

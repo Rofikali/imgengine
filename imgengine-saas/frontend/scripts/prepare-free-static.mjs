@@ -1,9 +1,10 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { buildFreeHeaders, parseFreeHeaders, stripFreeSpeculativePrefetch, assertNoFreeSpeculativePrefetch } from './free-security-headers.mjs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { FREE_ROUTES } from './verify-free-static.mjs'
+import { inflateSync } from 'node:zlib'
 
 const folder = fileURLToPath(new URL('../.output/public/', import.meta.url))
 if (!existsSync(folder)) throw Error('Nuxt did not generate .output/public')
@@ -31,6 +32,7 @@ const pdfLicenses = new Map([
 ])
 const inspected = new Set()
 const notices = []
+let fontNotices
 function inspectPdfLicense(name, req) {
   let file
   try { file = req.resolve(name + '/package.json') }
@@ -52,6 +54,22 @@ function inspectPdfLicense(name, req) {
   const text = readFileSync(join(dirname(file),expected[2]),'utf8')
   if (!text.trim()) throw Error('Empty PDF license: '+name)
   notices.push('## PDF worker dependency: '+name+'@'+pkg.version+' ('+pkg.license+')\n'+text)
+  if (name === '@pdf-lib/standard-fonts') {
+    const root = dirname(file)
+    const readme = readFileSync(join(root, 'README.md'), 'utf8')
+    const original = readme.match(/^## Original Repo's License\s+([\s\S]+)$/m)
+    if (!original) throw Error('Missing upstream AFM attribution')
+    const fontDir = join(root, 'lib')
+    const metrics = readdirSync(fontDir).filter(f => f.endsWith('.compressed.json') && f !== 'all-encodings.compressed.json').sort()
+    if (metrics.length !== 14) throw Error('Unexpected font metric inventory')
+    const entries = metrics.map(f => {
+      const compressed = Buffer.from(JSON.parse(readFileSync(join(fontDir, f), 'utf8')), 'base64')
+      const data = JSON.parse(inflateSync(compressed, {maxOutputLength: 1024 * 1024}))
+      if (f !== data.FontName + '.compressed.json' || !data.Notice?.trim()) throw Error('Missing font data notice for ' + f)
+      return data.FontName + ': ' + data.Notice
+    })
+    fontNotices = ['Font metrics and upstream attribution', original[1].trim(), ...entries].join('\n\n')
+  }
   for (const extra of ['NOTICE','NOTICE.txt','CopyrightNotice.txt']) {
     const path = join(dirname(file),extra)
     if (existsSync(path)) notices.push(readFileSync(path,'utf8'))
@@ -61,6 +79,8 @@ function inspectPdfLicense(name, req) {
 inspectPdfLicense('pdf-lib',createRequire(import.meta.url))
 if (inspected.size !== pdfLicenses.size) throw Error('Incomplete PDF worker license inventory')
 writeFileSync(licenseFile,readFileSync(licenseFile,'utf8')+'\n\n'+notices.join('\n\n')+'\n')
+if (!fontNotices) throw Error('Missing font metrics notices')
+writeFileSync(licenseFile, '\n' + fontNotices + '\n', {flag: 'a'})
 const strippedPrefetch = stripFreeSpeculativePrefetch(folder)
 if (process.env.IMGENGINE_FREE_SOURCE_SHA !== undefined) {
   const epoch = Number(process.env.SOURCE_DATE_EPOCH) * 1000

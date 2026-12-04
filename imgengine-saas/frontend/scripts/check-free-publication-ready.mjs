@@ -27,8 +27,10 @@ try {
   // Exact report reconciled against production inventory in read-only probe
   // 47024032183 (16 unchanged base packages and five PDF worker packages).
   // This is technical inventory verification, not legal release authorization.
-  if (createHash('sha256').update(report).digest('hex') !== '559e2a268b3bf0cac9b49678d7e63608731e70cc1f80d8041e19ff5ca837a629') throw Error('Reconcile bundled licenses with the production inventory')
+  if (createHash('sha256').update(report).digest('hex') !== 'c8ed09f2ed03d217b74e657a72b8867de6f7fa400bbc3674f6e3f25622db6c26') throw Error('Reconcile bundled licenses and font data notices with the production inventory')
   const reportText = report.toString()
+  const appendix = reportText.indexOf('\nFont metrics and upstream attribution\n')
+  if (appendix < 0 || createHash('sha256').update(reportText.slice(0, appendix)).digest('hex') !== '559e2a268b3bf0cac9b49678d7e63608731e70cc1f80d8041e19ff5ca837a629') throw Error('Previously reviewed PDF worker license report changed')
   const split = reportText.indexOf('\n\n## PDF worker dependency: ')
   if (split < 0 || createHash('sha256').update(reportText.slice(0, split)).digest('hex') !== 'e3c00e1a449a0af05aa57b90189b39857e8f0b1e0d54357262ee17c07dc0c25e') throw Error('Previously reviewed base license report changed')
   const inventory = new Set()

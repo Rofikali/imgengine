@@ -37,8 +37,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     if (process.argv.length !== 7) throw Error('Expected STATIC_ROOT EVIDENCE_DIR SOURCE_SHA ACCOUNT_ID PROJECT')
     const [root, dir, source_sha, account_id, project] = process.argv.slice(2)
     const key = readFileSync('/run/imgengine-release-trust/operator.pem')
-    const head = execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim()
-    if (source_sha !== head || execFileSync('git', ['status', '--porcelain'], {encoding: 'utf8'}).trim()) throw Error('Expected a clean frozen source checkout')
+    const gitOptions = {encoding: 'utf8', cwd: fileURLToPath(new URL('../', import.meta.url))}
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], gitOptions).trim()
+    if (source_sha !== head || execFileSync('git', ['status', '--porcelain'], gitOptions).trim()) throw Error('Expected a clean frozen source checkout')
     execFileSync(process.execPath, [fileURLToPath(new URL('./check-free-publication-ready.mjs', import.meta.url)), root], {stdio: 'inherit'})
     temp = mkdtempSync(join(tmpdir(), 'free-release-approval-'))
     const archive = writeFreeArchiveCandidate(root, temp, source_sha)
