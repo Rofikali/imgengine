@@ -24,6 +24,8 @@ try {
     if (placeholders.test(readFileSync(join(frontend, 'free-static', name + '.vue'), 'utf8'))) throw Error('Placeholder in ' + name)
   }
   const report = readFileSync(join(output, '_nuxt/third-party-licenses.txt'))
+  const fontTerms = readFileSync(join(output, '_nuxt/Adobe-Core14-MustRead.html.txt'))
+  if (createHash('sha256').update(fontTerms).digest('hex') !== 'b226bfc00e1b8b8a80c7b3cfbbc322d13b4b0401f94cdeafdd93b2210ad802eb') throw Error('Changed Adobe font metrics distribution terms')
   // Exact report reconciled against production inventory in read-only probe
   // 47024032183 (16 unchanged base packages and five PDF worker packages).
   // This is technical inventory verification, not legal release authorization.
@@ -64,6 +66,7 @@ try {
     const page = readFileSync(join(output, route, 'index.html'), 'utf8')
     if (placeholders.test(page) || !page.includes('mailto:alirofikr@gmail.com')) throw Error('Invalid compiled notice: ' + route)
     if (route === 'terms' && !page.includes('href="/_nuxt/third-party-licenses.txt"')) throw Error('Missing Terms license link')
+    if (route === 'terms' && !page.includes('href="/_nuxt/Adobe-Core14-MustRead.html.txt"')) throw Error('Missing Terms font data link')
   }
   console.log('Verified Free static candidate', audit.staticTreeSha256)
 } catch (error) {

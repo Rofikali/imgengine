@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { buildFreeHeaders, parseFreeHeaders, stripFreeSpeculativePrefetch, assertNoFreeSpeculativePrefetch } from './free-security-headers.mjs'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
@@ -81,6 +81,7 @@ if (inspected.size !== pdfLicenses.size) throw Error('Incomplete PDF worker lice
 writeFileSync(licenseFile,readFileSync(licenseFile,'utf8')+'\n\n'+notices.join('\n\n')+'\n')
 if (!fontNotices) throw Error('Missing font metrics notices')
 writeFileSync(licenseFile, '\n' + fontNotices + '\n', {flag: 'a'})
+copyFileSync(new URL('../free-static/licenses/Adobe-Core14-MustRead.html', import.meta.url), join(folder, '_nuxt/Adobe-Core14-MustRead.html.txt'))
 const strippedPrefetch = stripFreeSpeculativePrefetch(folder)
 if (process.env.IMGENGINE_FREE_SOURCE_SHA !== undefined) {
   const epoch = Number(process.env.SOURCE_DATE_EPOCH) * 1000

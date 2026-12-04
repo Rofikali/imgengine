@@ -20,6 +20,7 @@ useSeoMeta({
       <h2>Availability and changes</h2>
       <p>The service is free of charge, runs in your browser and may be changed, suspended or withdrawn to address security, legal or operational concerns. Nothing in these terms promises uninterrupted availability, a particular output quality or acceptance by any authority. Mandatory rights that apply to you are not excluded by this notice.</p>
       <p><a href="/_nuxt/third-party-licenses.txt">Third-party software licenses</a></p>
+      <p>The PDF library includes font metrics converted from Adobe AFM files to compressed JSON. <a href="/_nuxt/Adobe-Core14-MustRead.html.txt">Adobe font metrics distribution terms</a></p>
       <FreeNoticeContact />
       <p><NuxtLink to="/privacy">Privacy notice</NuxtLink> · <NuxtLink to="/support">Support and contact</NuxtLink></p>
     </article>
