@@ -189,7 +189,15 @@
         164
       ],
       "status": "PARTIAL",
-      "note": "#164 initial 10/12 integration jobs passed; desktop static 82/83; missing download in shared intro/SEO guide corrected, no tests weakened. Remaining profiles and exact-head/main gates pending. Manual acceptance open."
+      "note": "#164 corrected exact CI 46882136504/evidence 46882136505 and main 46885313747/evidence 46885313702 passed at 58a80e7b. Automated application photo acceptance verified, manual device/AT and F5 remain."
+    },
+    {
+      "id": "FREE-IMAGE-PDF-01",
+      "prs": [
+        165
+      ],
+      "status": "PARTIAL",
+      "note": "#165 initial local-tool 132/132 passed, static scan passed; typecheck and stale license hash blocked integration/security. Isolated 47024032183 reconciled all 21 notice entries and unchanged base report. Same-PR runtime stream-type guard and exact new report pin plus worker inventory checks implemented. Full static/exact/main pending; legal/independent renderer/manual gates open."
     },
     {
       "id": "SEC-NPM-2026-12-01",

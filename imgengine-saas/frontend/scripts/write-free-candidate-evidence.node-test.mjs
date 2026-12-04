@@ -9,7 +9,7 @@ import { createCandidateManifest, assertDetachedLocation } from './write-free-ca
 const sha = 'a'.repeat(40)
 const digest = 'b'.repeat(64)
 const routes = ['/', '/resize-image', '/crop-image', '/compress-image',
-  '/rotate-image', '/convert-image', '/photo-sheet', '/signature-maker', '/application-photo', '/about', '/contact', '/privacy', '/terms', '/support']
+  '/rotate-image', '/convert-image', '/photo-sheet', '/signature-maker', '/application-photo', '/image-to-pdf', '/about', '/contact', '/privacy', '/terms', '/support']
 const inventory = { staticTreeSha256: digest, fileCount: 36,
   totalBytes: 292571, routes }
 

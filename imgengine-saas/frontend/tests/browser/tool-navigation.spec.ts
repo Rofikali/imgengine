@@ -9,6 +9,7 @@ const freeTools = [
   ['Photo Sheet locally — no upload', '/photo-sheet'],
   ['Signature locally — no upload', '/signature-maker'],
   ['Application Photo locally — no upload', '/application-photo'],
+  ['Image to PDF locally — no upload', '/image-to-pdf'],
 ] as const
 
 test('the landing page exposes every browser-local Free tool in a labelled navigation region', async ({ page }) => {

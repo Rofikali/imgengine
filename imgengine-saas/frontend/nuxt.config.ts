@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 
 // F5-STATIC-01: build-time isolation. Never use this flag to authorize upload.
 const freeStatic = process.env.IMGENGINE_FREE_STATIC_BUILD === '1'
-const freeToolPaths = ['/', '/resize-image', '/crop-image', '/compress-image', '/rotate-image', '/convert-image', '/photo-sheet', '/signature-maker', '/application-photo']
+const freeToolPaths = ['/', '/resize-image', '/crop-image', '/compress-image', '/rotate-image', '/convert-image', '/photo-sheet', '/signature-maker', '/application-photo', '/image-to-pdf']
 const freeInfoPaths = ['/about', '/contact', '/privacy', '/terms', '/support']
 const freePaths = [...freeToolPaths, ...freeInfoPaths]
 const allowedFreePaths = new Set(freePaths)

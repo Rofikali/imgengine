@@ -19,8 +19,13 @@ try {
     if (placeholders.test(readFileSync(join(frontend, 'free-static', name + '.vue'), 'utf8'))) throw Error('Placeholder in ' + name)
   }
   const report = readFileSync(join(output, '_nuxt/third-party-licenses.txt'))
-  // Exact report reviewed against the production inventory at 214fb6a (16 packages).
-  if (createHash('sha256').update(report).digest('hex') !== 'e3c00e1a449a0af05aa57b90189b39857e8f0b1e0d54357262ee17c07dc0c25e') throw Error('Reconcile bundled licenses with the production inventory')
+  // Exact report reconciled against production inventory in read-only probe
+  // 47024032183 (16 unchanged base packages and five PDF worker packages).
+  // This is technical inventory verification, not legal release authorization.
+  if (createHash('sha256').update(report).digest('hex') !== '559e2a268b3bf0cac9b49678d7e63608731e70cc1f80d8041e19ff5ca837a629') throw Error('Reconcile bundled licenses with the production inventory')
+  const reportText = report.toString()
+  const split = reportText.indexOf('\n\n## PDF worker dependency: ')
+  if (split < 0 || createHash('sha256').update(reportText.slice(0, split)).digest('hex') !== 'e3c00e1a449a0af05aa57b90189b39857e8f0b1e0d54357262ee17c07dc0c25e') throw Error('Previously reviewed base license report changed')
   const inventory = new Set()
   function collect(dependencies = {}) {
     for (const [name, dependency] of Object.entries(dependencies)) {
@@ -34,6 +39,20 @@ try {
   for (const [, name, version] of report.toString().matchAll(/^## (.+) - ([^ ]+) \(MIT\)$/gm)) {
     if (!inventory.has(name + '@' + version)) throw Error('Bundled license absent from production inventory: ' + name)
   }
+  const expectedPdf = new Map([
+    ['pdf-lib@1.17.1', 'MIT'],
+    ['@pdf-lib/standard-fonts@1.0.0', 'MIT'],
+    ['pako@1.0.11', '(MIT AND Zlib)'],
+    ['@pdf-lib/upng@1.0.1', 'MIT'],
+    ['tslib@1.14.1', '0BSD'],
+  ])
+  const seenPdf = new Set()
+  for (const [, name, version, license] of reportText.matchAll(/^## PDF worker dependency: (.+)@([^ ]+) \((.+)\)$/gm)) {
+    const key = name + '@' + version
+    if (seenPdf.has(key) || expectedPdf.get(key) !== license || !inventory.has(key)) throw Error('Unreconciled PDF worker license: ' + key)
+    seenPdf.add(key)
+  }
+  if (seenPdf.size !== expectedPdf.size) throw Error('Incomplete PDF worker license reconciliation')
   for (const route of ['privacy', 'terms', 'support']) {
     const page = readFileSync(join(output, route, 'index.html'), 'utf8')
     if (placeholders.test(page) || !page.includes('mailto:alirofikr@gmail.com')) throw Error('Invalid compiled notice: ' + route)
