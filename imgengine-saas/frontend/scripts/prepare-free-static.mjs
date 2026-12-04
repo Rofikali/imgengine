@@ -3,6 +3,7 @@ import { buildFreeHeaders, parseFreeHeaders, stripFreeSpeculativePrefetch, asser
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { FREE_ROUTES } from './verify-free-static.mjs'
 
 const folder = fileURLToPath(new URL('../.output/public/', import.meta.url))
 if (!existsSync(folder)) throw Error('Nuxt did not generate .output/public')
@@ -61,6 +62,42 @@ inspectPdfLicense('pdf-lib',createRequire(import.meta.url))
 if (inspected.size !== pdfLicenses.size) throw Error('Incomplete PDF worker license inventory')
 writeFileSync(licenseFile,readFileSync(licenseFile,'utf8')+'\n\n'+notices.join('\n\n')+'\n')
 const strippedPrefetch = stripFreeSpeculativePrefetch(folder)
+if (process.env.IMGENGINE_FREE_SOURCE_SHA !== undefined) {
+  const epoch = Number(process.env.SOURCE_DATE_EPOCH) * 1000
+  if (!Number.isSafeInteger(epoch) || epoch <= 0) throw Error('Set SOURCE_DATE_EPOCH to the frozen commit timestamp')
+  // Nuxt stores a devalue index into the payload array for prerenderedAt.
+  // Preserve the serializer's original HTML escaping and change only this number.
+  function normalizePayload(text) {
+    const payload = JSON.parse(text)
+    const value = payload[payload[0].prerenderedAt]
+    if (!Number.isSafeInteger(value) || value <= 0 || text.split(String(value)).length !== 2) throw Error('Unexpected Nuxt prerender timestamp')
+    return text.replace(String(value), String(epoch))
+  }
+  for (const route of [...FREE_ROUTES, '404.html']) {
+    const errorPage = route === '404.html'
+    const html = join(folder, route, errorPage ? '' : 'index.html')
+    const page = readFileSync(html, 'utf8')
+    let count = 0
+    const normalized = page.replace(/(<script\b[^>]*\bdata-nuxt-data=[^>]*>)([^<]+)(<\/script>)/g, (_, open, data, close) => {
+      count++
+      return open + normalizePayload(data) + close
+    })
+    if (count !== 1) throw Error('Unexpected Nuxt hydration script count on ' + route)
+    writeFileSync(html, normalized)
+    if (!errorPage) {
+      const payload = join(folder, route, '_payload.json')
+      writeFileSync(payload, normalizePayload(readFileSync(payload, 'utf8')))
+    }
+  }
+  const latest = join(folder, '_nuxt/builds/latest.json')
+  const info = JSON.parse(readFileSync(latest, 'utf8'))
+  if (!/^[a-f0-9-]{36}$/.test(info.id) || info.id.replaceAll('-', '') !== process.env.IMGENGINE_FREE_SOURCE_SHA.slice(0, 32)) throw Error('Unexpected Nuxt build ID')
+  for (const file of [latest, join(folder, '_nuxt/builds/meta', info.id + '.json')]) {
+    const manifest = JSON.parse(readFileSync(file, 'utf8'))
+    if (manifest.timestamp !== info.timestamp || manifest.id !== info.id) throw Error('Inconsistent Nuxt build metadata')
+    writeFileSync(file, JSON.stringify({...manifest, timestamp: epoch}))
+  }
+}
 assertNoFreeSpeculativePrefetch(folder)
 console.log('Removed ' + strippedPrefetch + ' Nuxt speculative prefetch hints from Free HTML')
 const headers = buildFreeHeaders(folder)

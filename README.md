@@ -1,5 +1,7 @@
 # imgengine
 
+**4 December 2026 — Phase 3 release review.** The Free candidate plan names nine tools. The compiled-output guard compares those capabilities with audited routes. Keep the operator signature and private review records detached. Release and tag require separate authorization. See the Phase 3 section of the publication handoff.
+
 **4 December 2026 — FREE-PUBLISH-HANDOFF-01 / Phase 3:** Owner selects IMGENGINE Free publication preparation in Codex. #165 merged at `2d50b20375b0656fed5cc681acdff7b93dbb789d`; main integration 47247308162 (12/12), evidence 47247308125 and security 47247308048 passed. Nine tools implemented, all four browser profiles passed; manual print/device/AT/PDF viewer and F5 acceptance remain. [Current Codex publication handoff](docs/releases/free/v1.0.0/CODEX_PUBLICATION_HANDOFF.md) controls next work; reconcile stale five-tool release plan and Pages/Workers discrepancy, no inferred final scope or deployment approval. Maximum-progress Free-only, no new arbitrary PDF parsing before separate admission, no unrelated native/Pro work, no CI bypass, spend, schedule or unauthorized deployment. Prior #165 failures historical. Documentation-only candidate, new CI not yet run.
 
 

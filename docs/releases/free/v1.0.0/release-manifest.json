@@ -11,7 +11,11 @@
     "crop",
     "compress",
     "rotate",
-    "convert"
+    "convert",
+    "photo-sheet",
+    "signature-maker",
+    "application-photo",
+    "image-to-pdf"
   ],
   "distribution": {
     "type": "verified-static-assets-only",

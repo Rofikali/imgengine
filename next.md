@@ -1,5 +1,9 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+**4 December 2026 — Phase 3 IMPLEMENTED for review on #166.** Scope/route parity, signed deployment-approval verifier, browser SBOM and independent Poppler fixture are implemented. Ubuntu typecheck, unit suite, generation, static checks, candidate guard and strict audit passed locally. Production freeze, actual account/retention/legal records and manual acceptance remain blocked. Exact-source CI must complete before integration.
+
+**4 December 2026 — Phase 3 IN_PROGRESS.** Reconciling the nine-tool candidate in docs/releases/free/v1.0.0/release-manifest.json and its schema with the static routes. PR #166 starts at 600fa07. Docker Desktop Linux engine was unavailable on first probe.
+
 **4 December 2026 — FREE-PUBLISH-HANDOFF-01 / Phase 3:** Owner selects IMGENGINE Free publication preparation in Codex. #165 merged at `2d50b20375b0656fed5cc681acdff7b93dbb789d`; main integration 47247308162 (12/12), evidence 47247308125 and security 47247308048 passed. Nine tools implemented, all four browser profiles passed; manual print/device/AT/PDF viewer and F5 acceptance remain. [Current Codex publication handoff](docs/releases/free/v1.0.0/CODEX_PUBLICATION_HANDOFF.md) controls next work; reconcile stale five-tool release plan and Pages/Workers discrepancy, no inferred final scope or deployment approval. Maximum-progress Free-only, no new arbitrary PDF parsing before separate admission, no unrelated native/Pro work, no CI bypass, spend, schedule or unauthorized deployment. Prior #165 failures historical. Documentation-only candidate, new CI not yet run.
 
 

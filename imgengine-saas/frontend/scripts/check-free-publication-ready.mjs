@@ -15,6 +15,11 @@ try {
       plan.state !== 'READY_FOR_RELEASE_REVIEW' || plan.distribution.hosting_target !== 'cloudflare-pages' ||
       plan.distribution.type !== 'verified-static-assets-only') throw Error('Unexpected Free release plan')
   const audit = auditFreeStatic(output)
+  const informationRoutes = new Set(['/', '/about', '/contact', '/privacy', '/terms', '/support'])
+  const toolRoutes = audit.routes.filter(route => !informationRoutes.has(route)).sort()
+  const imageTools = new Set(['resize', 'crop', 'compress', 'rotate', 'convert'])
+  const plannedRoutes = plan.capabilities.map(tool => '/' + tool + (imageTools.has(tool) ? '-image' : '')).sort()
+  if (JSON.stringify(plannedRoutes) !== JSON.stringify(toolRoutes)) throw Error('Release capabilities differ from verified tool routes')
   for (const name of ['pages/privacy', 'pages/terms', 'pages/support', 'site/FreeNoticeContact']) {
     if (placeholders.test(readFileSync(join(frontend, 'free-static', name + '.vue'), 'utf8'))) throw Error('Placeholder in ' + name)
   }

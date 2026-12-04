@@ -13,7 +13,7 @@ useSeoMeta({
       <p class="eyebrow">IMGENGINE · FREE</p>
       <h1 id="privacy-title">Privacy notice</h1>
       <h2>Images on your device</h2>
-      <p>Resize, Crop, Compress, Rotate and Convert process selected images in your browser. The Free tools process images entirely on your device and never upload selected images or filenames. Closing the tab ends the editing session. Originals and downloaded results stay on your device until you remove them.</p>
+      <p>All nine Free tools process your images and signature strokes in your browser. IMGENGINE never uploads selected images, filenames, signatures or generated PDFs. Closing the tab ends the editing session. Originals and downloaded results stay on your device until you remove them.</p>
       <h2>Website delivery</h2>
       <p>Your browser requests site files from the host. Cloudflare Pages delivers the static site. Serving and protecting those requests can involve your IP address, requested URL, request time and browser information. The Free app has no accounts, payment processing or application analytics. Your browser may cache site files.</p>
       <h2>Email and retention</h2>

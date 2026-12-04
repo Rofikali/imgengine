@@ -10,7 +10,12 @@
 - **Compress:** adjust supported output compression for local image processing.
 - **Convert:** perform supported JPEG/PNG image conversions in the browser.
 
-All five tool implementations were merged through the Free F1–F4 program. Their final behavior, supported formats and privacy boundary must be reconfirmed on the exact frozen source and live static Cloudflare deployment before these claims appear on a public site.
+- **Photo Sheet** arranges copies of a photo on a printable sheet.
+- **Signature Maker** draws or cleans a signature image.
+- **Application Photo** crops and sizes a photo for an application. Check the receiving authority's requirements before submission.
+- **Image to PDF** places up to eight JPEG or PNG images in a chosen order on A4 or Letter pages. Transparent pixels become white. The output contains images without searchable text.
+
+Physical print scale, real-device performance and assistive-technology acceptance remain open. Additional tools that read arbitrary PDF inputs require separate security and dependency review.
 
 ## Hosting and privacy promise (subject to verification)
 
@@ -23,7 +28,7 @@ The intended Free distribution is a static, browser-local Nuxt build on Cloudfla
 **Cloudflare Pages public URL:** UNKNOWN / NOT VERIFIED
 **Frozen source commit:** NOT APPROVED
 **Immutable static artifact digest:** NOT RECORDED
-**Dependency audit:** BLOCKED — two moderate transitive findings pending source-lockfile remediation
+**Dependency audit:** Main strict security run 47247308048 passed. Repeat on the frozen revision.
 **Public notices and detached publication attestation:** NOT APPROVED
 **Provider HTTPS/CSP/privacy/rollback and owner financial/launch checks:** NOT RUN
 

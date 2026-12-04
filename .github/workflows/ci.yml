@@ -385,7 +385,7 @@ jobs:
         run: node --test scripts/verify-free-static.node-check.mjs scripts/free-security-headers.node-check.mjs scripts/write-free-static-archive.node-test.mjs scripts/measure-free-static-assets.node-check.mjs
       - name: Verify draft legal notices block public publication (expected fail-closed)
         working-directory: imgengine-saas/frontend
-        run: node --test scripts/check-free-publication-ready.node-check.mjs
+        run: node --test scripts/check-free-publication-ready.node-check.mjs scripts/verify-free-deployment-approval.node-test.mjs
       - name: Run frontend unit tests
         if: ${{ needs.ci-scope.outputs.free_only != 'true' }}
         working-directory: imgengine-saas/frontend

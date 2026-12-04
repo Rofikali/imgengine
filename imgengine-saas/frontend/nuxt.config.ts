@@ -2,12 +2,15 @@ import { fileURLToPath } from 'node:url'
 
 // F5-STATIC-01: build-time isolation. Never use this flag to authorize upload.
 const freeStatic = process.env.IMGENGINE_FREE_STATIC_BUILD === '1'
+const releaseSource = freeStatic ? process.env.IMGENGINE_FREE_SOURCE_SHA : undefined
+if (releaseSource !== undefined && !/^[a-f0-9]{40}$/.test(releaseSource)) throw Error('Invalid Free release source SHA')
 const freeToolPaths = ['/', '/resize-image', '/crop-image', '/compress-image', '/rotate-image', '/convert-image', '/photo-sheet', '/signature-maker', '/application-photo', '/image-to-pdf']
 const freeInfoPaths = ['/about', '/contact', '/privacy', '/terms', '/support']
 const freePaths = [...freeToolPaths, ...freeInfoPaths]
 const allowedFreePaths = new Set(freePaths)
 
 export default defineNuxtConfig({
+  ...(releaseSource && {buildId: [releaseSource.slice(0, 8), releaseSource.slice(8, 12), releaseSource.slice(12, 16), releaseSource.slice(16, 20), releaseSource.slice(20, 32)].join('-')}),
   // The ordinary server-backed P12/Studio code and routes remain in Git.
   // For Free, Nitro must NOT discover the normal server/api directory.
   serverDir: freeStatic ? fileURLToPath(new URL('./free-static/empty-server/', import.meta.url)) : undefined,
