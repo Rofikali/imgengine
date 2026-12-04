@@ -1,5 +1,8 @@
 # IMGENGINE Free — specification-led, harness-driven continuation
 
+**4 December 2026 — FREE-PUBLISH-HANDOFF-01 (owner directs Phase 3 / Codex):** #165 merged at `2d50b20375b0656fed5cc681acdff7b93dbb789d`, final head `a29e6adf6c6833927d399a33e8fb717c4bbfa2fc`; [PR integration](https://github.com/Rofikali/imgengine/actions/runs/47124387427) 12/12, [main integration](https://github.com/Rofikali/imgengine/actions/runs/47247308162) 12/12, [main detached evidence](https://github.com/Rofikali/imgengine/actions/runs/47247308125) and [strict security](https://github.com/Rofikali/imgengine/actions/runs/47247308048) passed. Main browser job 144753854365 reports all four profiles passed. Nine tool routes implemented; manual print/device/AT and independent PDF renderer acceptance remain open. Current source release plan lists five tools and Pages Direct Upload; prior owner-reported Workers endpoint requires reconciliation. No new deployment, tag, scope/host approval or legal clearance inferred. Prior #165 failure checkpoints are historical. [Current publication handoff](../releases/free/v1.0.0/CODEX_PUBLICATION_HANDOFF.md).
+
+
 Owner requested adoption 2026-12-03 after Language Platform's planning, exact CI and synthetic execution foundations integrated. Adopt rules, not product source, hardcoded identities, Node dispatcher or unverified live transport. Existing manual-only maximum-progress and agent-owned documentation contracts control; no schedules, automatic status generation or unattended merge. Native Codex Goals may assist an explicitly owner-started session if supported, not authorize cross-session dispatch.
 
 ## Repository authority
