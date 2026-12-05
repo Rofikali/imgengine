@@ -1,5 +1,7 @@
 # IMGENGINE Free v1.0.0 — Release evidence and go/no-go
 
+**5 December 2026 — Reconciliation update.** PR #167 merged at 78414f0c0d554921038049cac48db909e53353b8. All 12 PR checks passed on head 711b2472949e7e595ab670436143153137881a69. A clean Linux checkout with server build followed by Free static build reproduced the hosted archive. Manual preflight now stages each evidence record in the workspace. Merged-main checks are rerunning.
+
 **5 December 2026 — security audit repair.** CI on main identified GHSA-w3gc-668g-rf8f in cross-spawn 7.1.0. Its indirect consumer is build-only @nuxt/devtools through execa, not the production browser tree. The existing overrides now resolve cross-spawn 7.1.1 and minimatch 11.0.10. Ubuntu 24.04 frozen-lock install and zero moderate-or-higher audit passed. PR #167 reruns the full selected CI and release preflight.
 
 **5 December — independent archive comparison OPEN.** See the 5 December publication handoff for differing fd31bfd local/CI digests, main retry and per-tool Chromium process measurements. Keep both digests as review evidence.

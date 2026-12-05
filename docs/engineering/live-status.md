@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+**5 December 2026 — POST-MERGE VERIFIED.** PR #167 merged at 78414f0c0d554921038049cac48db909e53353b8. PR head 711b2472949e7e595ab670436143153137881a69 passed all 12 selected integration checks, Free artifact/evidence checks and zero-moderate security audit. A separate desktop-WebKit regression test passed early file selection. Merged-main checks are pending. The production audit reported zero at every severity after cross-spawn 7.1.1 and minimatch 11.0.10. Free remains unreleased. Exact artifact approval, actual account evidence, font-rights and legal reviews, printing, real-device and assistive-technology acceptance remain open.
+
 **5 December 2026 — security audit repair.** CI on main identified GHSA-w3gc-668g-rf8f in cross-spawn 7.1.0. Its indirect consumer is build-only @nuxt/devtools through execa, not the production browser tree. The existing overrides now resolve cross-spawn 7.1.1 and minimatch 11.0.10. Ubuntu 24.04 frozen-lock install and zero moderate-or-higher audit passed. PR #167 reruns the full selected CI and release preflight.
 
 **5 December 2026 — Free post-merge acceptance.** #166 merged as 560bd66c77d1f06d994331eb671b4ee85d6ac2d5. Main integration run 47318226016 passed all 12 jobs on retry. The first attempt lost a crop selection on desktop WebKit. During hydration, consume any file already selected in the HTML input. Preserve the normal change handler and cancellation checks. See the Phase 3 publication handoff for artifact reconciliation.
