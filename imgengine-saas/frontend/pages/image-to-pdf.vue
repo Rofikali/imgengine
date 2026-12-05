@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed,onBeforeUnmount,ref,shallowRef,watch } from 'vue'
+import { computed,onBeforeUnmount,onMounted,ref,shallowRef,watch } from 'vue'
 import FreeEditorFeedback from '~/components/free/FreeEditorFeedback.vue'
 import { parseImagePdf,validatePdfInputs,pdfPage } from '~/utils/local-image-pdf'
 import { createImagePdfWorker } from '~/utils/local-image-pdf-worker'
@@ -22,8 +22,7 @@ function invalidate(){
   result.value=undefined;error.value=''
 }
 watch([paper,orientation,margin],invalidate,{flush:'sync'})
-function choose(event:Event){
-  const control=event.target as HTMLInputElement
+function choose(control:HTMLInputElement){
   const selected=Array.from(control.files??[]);control.value=''
   if(!selected.length||busy.value||disposed)return
   const combined=[...files.value.map(item=>item.file),...selected]
@@ -38,6 +37,9 @@ function move(index:number,step:number){
   const copy=[...files.value],a=copy[index]!,b=copy[index+step]!
   copy[index]=b;copy[index+step]=a;files.value=copy
 }
+onMounted(() => {
+  if (input.value?.files?.length) choose(input.value)
+})
 function remove(index:number){if(busy.value)return;invalidate();files.value=files.value.filter((_,i)=>i!==index)}
 function clear(){invalidate();files.value=[];input.value?.focus()}
 async function generate(){
@@ -59,7 +61,7 @@ onBeforeUnmount(()=>{disposed=true;invalidate();files.value=[]})
     <div class="editor-workspace">
       <section class="editor-controls" aria-labelledby="pdf-settings"><h2 id="pdf-settings">PDF settings</h2>
         <form class="render-form" @submit.prevent="generate">
-          <label>Choose JPEG or PNG images<input ref="input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple :disabled="busy" @change="choose"></label>
+          <label>Choose JPEG or PNG images<input ref="input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple :disabled="busy" @change="choose($event.target as HTMLInputElement)"></label>
           <p class="help">1–8 images; each up to 4 MiB and 4 megapixels, combined up to 16 MiB and 16 megapixels. Only still images; no input PDFs.</p>
           <fieldset class="layout-fields" :disabled="busy"><legend>Paper and layout</legend>
             <label><span id="pdf-paper-label">Paper</span><select v-model="paper" aria-labelledby="pdf-paper-label"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>

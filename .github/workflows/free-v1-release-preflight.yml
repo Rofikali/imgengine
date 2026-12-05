@@ -170,14 +170,19 @@ jobs:
             "$GITHUB_SHA"
           test -s "$RUNNER_TEMP/imgengine-free-rc-evidence/candidate-static.tar"
           test -s "$RUNNER_TEMP/imgengine-free-rc-evidence/candidate-archive.json"
-          echo "REVIEW ONLY: archive stays in runner temporary storage; upload JSON evidence only"
+          # upload-artifact resolves relative paths inside the checkout. Stage
+          # each expected record explicitly so a missing file fails the job.
+          destination="$GITHUB_WORKSPACE/free-review-evidence"
+          mkdir "$destination"
+          for name in candidate-manifest.json candidate-archive.json browser-sbom.json; do
+            test -s "$RUNNER_TEMP/imgengine-free-rc-evidence/$name"
+            cp "$RUNNER_TEMP/imgengine-free-rc-evidence/$name" "$destination/"
+          done
+          (cd .output/public && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$destination/static-files.sha256"
       - name: Attach REVIEW-ONLY candidate evidence JSON, never the unapproved static site
         uses: actions/upload-artifact@v4
         with:
           name: free-v1-candidate-evidence
-          path: |
-            ${{ runner.temp }}/imgengine-free-rc-evidence/candidate-manifest.json
-            ${{ runner.temp }}/imgengine-free-rc-evidence/candidate-archive.json
-            ${{ runner.temp }}/imgengine-free-rc-evidence/browser-sbom.json
+          path: free-review-evidence/
           if-no-files-found: error
           retention-days: 7
