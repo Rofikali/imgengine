@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+**5 December 2026 — security audit repair.** CI on main identified GHSA-w3gc-668g-rf8f in cross-spawn 7.1.0. Its indirect consumer is build-only @nuxt/devtools through execa, not the production browser tree. The existing overrides now resolve cross-spawn 7.1.1 and minimatch 11.0.10. Ubuntu 24.04 frozen-lock install and zero moderate-or-higher audit passed. PR #167 reruns the full selected CI and release preflight.
+
 **5 December 2026 — Free post-merge acceptance.** #166 merged as 560bd66c77d1f06d994331eb671b4ee85d6ac2d5. Main integration run 47318226016 passed all 12 jobs on retry. The first attempt lost a crop selection on desktop WebKit. During hydration, consume any file already selected in the HTML input. Preserve the normal change handler and cancellation checks. See the Phase 3 publication handoff for artifact reconciliation.
 
 **5 December 2026 — IN_PROGRESS.** Investigating the WebKit crop selection timeout on merged main 560bd66 in run 47318226016. Reviewing components/free/FreeLocalFilePicker.vue and tests/browser/local-crop.spec.ts. The nine separate Chromium fixture measurements for fd31bfd are available for reconciliation.

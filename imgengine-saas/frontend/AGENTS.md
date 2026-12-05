@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE SaaS Frontend Engineering Constitution
 
+**5 December 2026 — security audit repair.** CI on main identified GHSA-w3gc-668g-rf8f in cross-spawn 7.1.0. Its indirect consumer is build-only @nuxt/devtools through execa, not the production browser tree. The existing overrides now resolve cross-spawn 7.1.1 and minimatch 11.0.10. Ubuntu 24.04 frozen-lock install and zero moderate-or-higher audit passed. PR #167 reruns the full selected CI and release preflight.
+
 **5 December 2026 — Free post-merge acceptance.** #166 merged as 560bd66c77d1f06d994331eb671b4ee85d6ac2d5. Main integration run 47318226016 passed all 12 jobs on retry. The first attempt lost a crop selection on desktop WebKit. During hydration, consume any file already selected in the HTML input. Preserve the normal change handler and cancellation checks. See the Phase 3 publication handoff for artifact reconciliation.
 
 **4 December 2026 — Phase 3 release review.** The Free candidate plan names nine tools. The compiled-output guard compares those capabilities with audited routes. Keep the operator signature and private review records detached. Release and tag require separate authorization. See the Phase 3 section of the publication handoff.

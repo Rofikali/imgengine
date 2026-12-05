@@ -1,5 +1,7 @@
 # IMGENGINE Free v1.0.0 — Release evidence and go/no-go
 
+**5 December 2026 — security audit repair.** CI on main identified GHSA-w3gc-668g-rf8f in cross-spawn 7.1.0. Its indirect consumer is build-only @nuxt/devtools through execa, not the production browser tree. The existing overrides now resolve cross-spawn 7.1.1 and minimatch 11.0.10. Ubuntu 24.04 frozen-lock install and zero moderate-or-higher audit passed. PR #167 reruns the full selected CI and release preflight.
+
 **5 December — independent archive comparison OPEN.** See the 5 December publication handoff for differing fd31bfd local/CI digests, main retry and per-tool Chromium process measurements. Keep both digests as review evidence.
 
 The Adobe Core 14 accompanying file is distributed byte-for-byte (SHA-256 b226bfc00e1b8b8a80c7b3cfbbc322d13b4b0401f94cdeafdd93b2210ad802eb). Terms links to the file served as plain text and identifies the conversion to compressed JSON. Confirm applicability and disposition of the modified-data condition during rights review. [Upstream 1.0.0 accompanying file](https://github.com/Hopding/standard-fonts/blob/41a6440267de5456042c7bcbac5ec65065e2ef69/font_metrics/MustRead.html).

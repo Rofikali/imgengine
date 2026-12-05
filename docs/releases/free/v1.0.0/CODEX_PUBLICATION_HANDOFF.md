@@ -1,5 +1,7 @@
 # IMGENGINE Free — Phase 3 publication handoff for Codex
 
+**5 December 2026 — security audit repair.** CI on main identified GHSA-w3gc-668g-rf8f in cross-spawn 7.1.0. Its indirect consumer is build-only @nuxt/devtools through execa, not the production browser tree. The existing overrides now resolve cross-spawn 7.1.1 and minimatch 11.0.10. Ubuntu 24.04 frozen-lock install and zero moderate-or-higher audit passed. PR #167 reruns the full selected CI and release preflight.
+
 ## 5 December 2026 acceptance checkpoint
 
 PR #166 head fd31bfdb24524897417ae362373c698de3f1d88c passed all 12 integration jobs in 47308999450, detached evidence checks in 47308999455 and all three manual preflight jobs in 47309078571. Main 560bd66c77d1f06d994331eb671b4ee85d6ac2d5 passed detached checks in 47318226021. Main integration run 47318226016 passed on retry. Its first attempt lost a local crop selection before showing a preview on WebKit. The regression fixture deliberately holds the Nuxt client scripts while choosing a local image, then releases the scripts and verifies the preview, export and cleanup.
