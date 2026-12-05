@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+  chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -39,6 +39,7 @@ function withFixture(fn) {
 test('detached normalized tar candidate has matching independently audited archive, no release authorization', () => {
   withFixture(({ root, dist }) => {
     const a = writeFreeArchiveCandidate(dist, join(root, 'candidate-a'), sha)
+    chmodSync(join(dist, 'index.html'), 0o600)
     const b = writeFreeArchiveCandidate(dist, join(root, 'candidate-b'), sha)
     assert.equal(a.schema_version, 1)
     assert.equal(a.source_sha, sha)

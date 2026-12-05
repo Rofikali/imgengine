@@ -96,7 +96,7 @@ export function writeFreeArchiveCandidate(staticRoot, detachedDir, sourceSha) {
       checkedTar([
         '-C', root, '--null', '--verbatim-files-from', '--no-recursion',
         '--format=posix', '--mtime=@0', '--owner=0', '--group=0',
-        '--numeric-owner', '--pax-option=delete=atime,delete=ctime',
+        '--numeric-owner', '--mode=0644', '--pax-option=delete=atime,delete=ctime',
         '-cf', '-', '-T', '-',
       ], {
         input: Buffer.from(names.map(name => name + '\0').join('')),

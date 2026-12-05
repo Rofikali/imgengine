@@ -1,5 +1,7 @@
 # IMGENGINE Free v1.0.0 — Release evidence and go/no-go
 
+**5 December — independent archive comparison OPEN.** See the 5 December publication handoff for differing fd31bfd local/CI digests, main retry and per-tool Chromium process measurements. Keep both digests as review evidence.
+
 The Adobe Core 14 accompanying file is distributed byte-for-byte (SHA-256 b226bfc00e1b8b8a80c7b3cfbbc322d13b4b0401f94cdeafdd93b2210ad802eb). Terms links to the file served as plain text and identifies the conversion to compressed JSON. Confirm applicability and disposition of the modified-data condition during rights review. [Upstream 1.0.0 accompanying file](https://github.com/Hopding/standard-fonts/blob/41a6440267de5456042c7bcbac5ec65065e2ef69/font_metrics/MustRead.html).
 
 **4 December 2026 — distribution notices.** The candidate appends the original afm attribution and notices extracted from all 14 installed standard-font metric records, including Adobe copyright and typeface trademark text. Full report SHA-256 c8ed09f2ed03d217b74e657a72b8867de6f7fa400bbc3674f6e3f25622db6c26. Exact base and pre-appendix PDF report hashes are checked separately. Verify rights to distribute the metric data and retain the assessment alongside the SBOM before freeze.

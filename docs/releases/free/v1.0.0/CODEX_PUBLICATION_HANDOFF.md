@@ -1,5 +1,27 @@
 # IMGENGINE Free — Phase 3 publication handoff for Codex
 
+## 5 December 2026 acceptance checkpoint
+
+PR #166 head fd31bfdb24524897417ae362373c698de3f1d88c passed all 12 integration jobs in 47308999450, detached evidence checks in 47308999455 and all three manual preflight jobs in 47309078571. Main 560bd66c77d1f06d994331eb671b4ee85d6ac2d5 passed detached checks in 47318226021. Main integration run 47318226016 passed on retry. Its first attempt lost a local crop selection before showing a preview on WebKit. The regression fixture deliberately holds the Nuxt client scripts while choosing a local image, then releases the scripts and verifies the preview, export and cleanup.
+
+Earlier two-run comparisons shared the same installed packages. Local fd31bfd archive 219429be03ded16d12caf2c5ffec348aa7ae8b2ff10aca36e3d438889f6d9588 and hosted 9338c855f26523e0bea28de10ec502a379f6b151dbea11ad1fe882bfc74e2d11 differ. The Windows export converted tracked source to CRLF. A Linux build using the original Git bytes also differed (archive 0e08938907a563b0c186070a53b32b8a29425722f270941eb4cc613fd10842e1). All three contained 80 files and 1,051,195 bytes. Keep archive and static-tree acceptance open until independent builds agree on the same exact source. On Windows use Git archive with core.autocrlf=false and core.eol=lf for source transfer, or use a fresh Linux checkout. The preflight now stages each required evidence record explicitly and retains static-files.sha256 for independent per-file comparison. For run 47309078571 the downloaded ZIP contained only candidate-manifest.json.
+
+Nine desktop Chromium fixtures passed on fd31bfd. Each ran alone in a fresh Ubuntu Playwright container. Measurements below include browser launch, static server, Playwright assertions, and container file cache. They characterize test-machine resources only. On the two-page synthetic PDF, click to download link took 317 ms, the output occupied 3,786 bytes, and Poppler independently verified page order and geometry. Obtain actual device, AT and print observations before final product acceptance.
+
+| Fixture | Peak container memory (MiB) | Test invocation (seconds) |
+| --- | ---: | ---: |
+| Resize | 721 | 16.9 |
+| Crop | 758 | 17.9 |
+| Compress | 641 | 16.6 |
+| Rotate | 636 | 10.6 |
+| Convert | 613 | 8.4 |
+| Photo sheet | 629 | 9.1 |
+| Signature maker | 542 | 14.1 |
+| Application photo | 611 | 13.5 |
+| Image to PDF | 620 | 14.9 |
+
+Continue the private account, rights, operator and manual acceptance gates in the evidence matrix before selecting the frozen source and obtaining exact-artifact deployment authority.
+
 Current evidence supersedes the baseline below. Find the Case G due-date observations in operator-review.md, font-metrics assessment in the evidence matrix and exact-source hashes in next.md. The manual release preflight uses frozen-commit build metadata, the static test flag and retains a detached browser SBOM.
 Date: 2026-12-04. Owner directs maximum-progress Free publication preparation in existing Codex environment. This is a scoped engineering handoff, not approval to deploy an exact artifact or spend money.
 

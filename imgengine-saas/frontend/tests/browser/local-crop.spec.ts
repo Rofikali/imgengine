@@ -125,7 +125,24 @@ test('selection changes, remove and navigation release resources; cancel suppres
     URL.createObjectURL = blob => { const url = create(blob); urls.add(url); return url }; URL.revokeObjectURL = url => { urls.delete(url); revoke(url) }
     Object.defineProperty(window, 'cropURLs', { get: () => urls.size })
   })
-  await page.goto('/crop-image', { waitUntil: 'domcontentloaded' }); const buffer = await source(page)
+  // A user can choose a file in the server-rendered input before Vue attaches its listeners.
+  const hydration = Promise.withResolvers<void>()
+  await page.route('**/_nuxt/*.js', async route => {
+    await hydration.promise
+    await route.continue()
+  })
+  let buffer: Buffer
+  try {
+    await page.goto('/crop-image', { waitUntil: 'commit' })
+    const picker = page.getByLabel('Choose a JPEG or PNG', { exact: true })
+    await picker.waitFor()
+    buffer = await source(page)
+    await picker.setInputFiles({ name: 'private-fixture', mimeType: 'image/png', buffer })
+  } finally {
+    hydration.resolve()
+  }
+  await expect(page.getByAltText('Local source image')).toBeVisible()
+  await page.unroute('**/_nuxt/*.js')
   const count = () => page.evaluate(() => (window as unknown as { cropURLs: number }).cropURLs)
   for (let i = 0; i < 3; i++) { await choose(page, buffer); await expect.poll(count).toBe(1); await fields(page, 10, 10, 50, 50); await crop(page); await expect.poll(count).toBe(2) }
   await page.getByLabel('Left', { exact: true }).fill('11'); await expect.poll(count).toBe(1)

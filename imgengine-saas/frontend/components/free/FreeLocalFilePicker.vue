@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
 const props = defineProps<{ inputId: string, disabled?: boolean }>()
 const emit = defineEmits<{ select: [file: File], reject: [message: string] }>()
@@ -15,11 +15,18 @@ function admit(files: FileList | null | undefined) {
   if (file) emit('select', file)
 }
 
-function choose(event: Event) {
-  const target = event.target as HTMLInputElement
+function readSelection(target: HTMLInputElement) {
   admit(target.files)
   target.value = ''
 }
+
+function choose(event: Event) {
+  readSelection(event.target as HTMLInputElement)
+}
+
+onMounted(() => {
+  if (input.value?.files?.length) readSelection(input.value)
+})
 
 function drop(event: DragEvent) {
   admit(event.dataTransfer?.files)
