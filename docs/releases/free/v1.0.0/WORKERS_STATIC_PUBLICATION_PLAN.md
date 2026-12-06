@@ -1,102 +1,51 @@
-# IMGENGINE Free v1.0.0 — Workers Static Assets publication decision and migration plan
+# IMGENGINE Free v1.0.0 — Workers Static Assets publication plan
 
-Date: 2026-12-06. Task: F5-HOST-WORKERS-01 (documentation prepared for review; implementation not started). Owner requests documentation in a PR after supplying Cloudflare account assessments and billing screenshots. Agent: ChatGPT. Baseline: `732793af704751fb8655f988846480911ea13e6f`. This records the owner-requested direction for Phase 3, not an exact-artifact authorization or a provider change.
+**6 December 2026 — F5-WORKERS publication engineering IN PROGRESS.** PR #169 selected a separate assets-only Worker named `imgengine`; preserve the reported existing `white-tooth-f003` Worker unchanged. The owner resolved the hostname conflict: expose only the production `https://imgengine.alirofikr.workers.dev` host; keep preview URLs off. This is a configuration decision, not deployment consent.
 
-**NO-GO for publication.** Workers Static Assets Free is the selected target for migration planning. Existing Pages-specific manifest, schema, verifier and executable gates remain unchanged in this documentation-only PR; they are not authority to deploy to either platform. Do not deploy until the new contract is implemented, reviewed, tested and independently authorized. Historical Pages records are retained, not reinterpreted as Workers evidence.
+**Publication remains NO-GO.** Current branch `codex/f5-workers-static-implementation` starts at merged main `ee8ba766578a3144f2ec6a8b90d0ed4d3ad00dfd`, whose post-merge run [47606076929](https://github.com/Rofikali/imgengine/actions/runs/47606076929) passed all 12 jobs. The changes on this branch are not yet reviewed or CI-verified. No Cloudflare deploy, credential creation, spend, public release or tag is authorized. A separate approval must bind the final exact source SHA, archive digest, static-tree digest, Wrangler config digest, account and destination.
 
-## 1. Account evidence and remaining uncertainties
+## Account evidence and limits
 
-Owner supplied three dashboard screenshots and two read-only Cloudflare AI reports on 6 December. These are owner-provided observations, not independent API calls by the repository agent. Keep originals, account identifiers, email addresses, deployment IDs, billing exports and private review records outside this public repository.
+The account facts below were supplied by the owner on 6 December, not independently read by this repository agent. They are not billing certification. Do not publish screenshots, account identifiers, email, tokens, deployment IDs or private review records.
 
-| Observation | Evidence and disposition |
-| --- | --- |
-| Workers Free active; no payment method; no invoices displayed | Owner dashboard screenshots; supports zero-spend plan, not a certified accrued balance |
-| Current Month Billable Usage, Spectrum daily view: No data | Not a numeric zero and not an account-wide bill |
-| Entitlements tier free; capabilities empty | Owner-supplied API report; no paid entitlements reported |
-| Subscriptions/billing API HTTP 403 | Billing scope absent; direct total charges and billing period not verified |
-| One accepted Super Administrator; user-level 2FA enabled | Reported by Cloudflare AI; account-wide enforcement remains false |
-| Account-wide MFA, recovery and OAuth/token inventory | Owner must confirm recovery readiness and enforcement; token/OAuth inventory not readable; no token creation authorized |
-| Existing white-tooth-f003 | Reported assets-only, no executable user script, no bindings/custom routes, preview URLs disabled; preserve unchanged |
-| Proposed imgengine Worker | Reported absent at lookup (404); recheck name and destination immediately before authorized deployment |
-| Pages, zones, KV, D1, Queues, Durable Objects, AI Gateway | Reported empty on readable surface |
-| R2, Vectorize, Images, Stream, Load Balancing, Logpush | Not independently confirmed; access limited by permissions; inspect without enabling |
-| Web Analytics/RUM | Reported disabled; keep disabled for launch |
-| Delivery metadata | Cloudflare processes request/network metadata; no inference of zero logs or India-only residency from no script, no Logpush or Free plan |
-| Account audit logs | Reported readable; applicable retention, access and incident response require separate review |
+| Observation | Scope and disposition |
+|---|---|
+| Workers Free active; no payment method or invoices displayed; free entitlements reported | Supports the $0 hosting target. It does not establish accrued charges or a numeric $0 balance. |
+| Current-month Billable Usage view said “No data”; billing API returned 403 | Not a numeric zero and not an account-wide bill; record the unavailable scope in final owner review. |
+| One accepted Super Administrator; individual MFA reported enabled | Account-wide MFA enforcement and recovery readiness remain unverified. |
+| Existing `white-tooth-f003` | Reported assets-only, without routes/custom domain/bindings, with previews off. Preserve it unchanged. |
+| `imgengine` Worker | Reported absent at prior lookup. The deployment workflow now checks the complete readable script inventory and stops if the target exists or inventory is incomplete. |
+| Pages, zones, KV, D1, Queues, Durable Objects, AI Gateway | Reported empty on the readable surface. R2, Vectorize, Images, Stream, Load Balancing, Logpush and token/OAuth inventory remain inaccessible or unconfirmed. |
+| Logs, traces, Web Analytics/RUM | Reported no recent events and analytics disabled; this does not prove no provider metadata processing or retention. Retention remains unavailable/not shown. |
 
-Owner actions: verify working MFA and securely retain recovery codes before enabling account-wide enforcement; review billing/spend controls and unavailable resource inventories read-only; retain dated actual results privately. No secret values or backup codes in Git, chat or logs. A billing alert is not a hard spending cap. No payment method, paid plan or product activation. Reconcile actual accrued usage evidence or explicitly document its limitation and disposition before GO. Do not repeat already provided facts unless they have become stale or contradictory.
+Owner should independently confirm unreadable inventory, MFA/recovery, billing evidence and spending controls before deployment approval. No token or account setting has been created or changed. A billing alert is not a hard cap. Avoid asking again for facts already supplied unless they are stale or inconsistent.
 
-## 2. Product and architecture boundary
+## Product and hosting contract
 
-Retain nine browser-local tools: resize, crop, compress, rotate, convert, photo-sheet, signature-maker, application-photo, image-to-pdf. No feature expansion, arbitrary PDF parsing, native/Pro work, server image uploads, C/Rust API, Node/Nitro runtime, SSR, paid API, VPS, D1, R2, KV or other service bindings. Browser Web Workers are client-side processing, not executable Cloudflare Workers.
+Retain all nine browser-local tools: resize, crop, compress, rotate, convert, photo sheet, signature maker, application photo and image to PDF. No arbitrary PDF parsing, server image upload, executable Worker code, backend, bindings, paid services, analytics, advertising, domain purchase or unrelated native/Pro work.
 
-GitHub protected main → exact source CI → verified static build and immutable archive → detached evidence and owner signature → manual release gate → pinned Wrangler uploads only approved assets → dedicated assets-only Worker `imgengine` on the existing account's workers.dev subdomain → live verification. No automatic Workers Builds, PR previews, executable edge code or deployment on push. Do not repurpose white-tooth-f003. Public URL is prospective until verified.
+The release target is a manually invoked, pinned Wrangler upload of the audited static directory to the dedicated `imgengine` Worker on the existing Workers Free account. `workers_dev=true` enables the selected production URL; `preview_urls=false`. Do not enable Workers Builds or deploy on push/PR. Keep `_headers`, the 404 document and all nine route outputs in the artifact. `run_worker_first=false`; no `main`, routes or bindings in Wrangler config. The Worker absence check protects the existing account state immediately before a future authorized deployment.
 
-Current Cloudflare documentation supports assets-only deployments, custom 404s and static headers. Static asset request pricing is free under current terms and limits; this is not a permanent pricing, availability or unlimited capacity guarantee. Verify actual plan, file and build limits before launch. Budget $0 / INR 0 for hosting; GitHub CI within available allowances; owner time and maintenance still cost resources. No domain purchase or ads now.
+Cloudflare documents static asset delivery as free/unlimited requests under current terms and lists Workers Free asset count/size limits. These provider terms can change; verify the current plan and artifact limits at final approval. Do not interpret this as a permanent price guarantee or proof that account usage is $0. [Static Assets](https://developers.cloudflare.com/workers/static-assets/), [billing and limits](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [headers](https://developers.cloudflare.com/workers/static-assets/headers/).
 
-## 3. Implementation work packages (planned, NOT RUN)
+## Milestone status
 
-| Task | Acceptance criteria |
-| --- | --- |
-| F5-HOST-WORKERS-01 | Atomically migrate active release manifest/schema, validator, distribution contract, approval action, runbooks, references and tests. Reject mixed Pages/Workers configurations and old approvals. Preserve historical evidence. |
-| F5-WRANGLER-01 | Pin Wrangler and lock dependencies in reviewed isolated tooling; validate static-only config, asset directory, destination and dry-run output. Reject main, script fallback, unexpected bindings, routes, previews, secrets, redirects or extra uploaded files. No live deployment in test. |
-| F5-DEPLOY-AUTH-01 | Adapt existing Ed25519 verifier, bind account/Worker/public destination, source SHA, archive/tree hashes, evidence digests, action and expiry; trusted key external. Negative tests for stale Pages approval, destination mismatch, expired/altered signature and missing evidence. |
-| F5-CI-DEPLOY-01 | Manual workflow_dispatch only; protected trusted workflow/ref, exact required CI, independent signed approval, no rebuild after approval; verify archive before safe extraction and recheck uploaded tree. Pin actions/tooling, least privilege, no credentials in PR workflows. A manual dispatch is not by itself independent approval. |
-| F5-HOST-HDR-01 | Reuse compiled CSP hashes and generated _headers, verify limits and route/caching behavior on Workers, including direct and navigation requests, real 404, no exposed control files, no uploads. Do not weaken CSP. |
-| F5-HOST-ROLLBACK-01 | First deployment withdrawal and later known-good version rollback; disable public route and previews, stop automated redeploy paths, verify unreachable origin and preserve evidence. Do not delete unrelated resources. |
-| F5-TRUST-FINAL | Final nine-tool scope, notices, India legal/CERT-In applicability and response process, Cloudflare metadata, Gmail retention, PDF font-metric rights, billing/account evidence, real device/print/assistive technology acceptance. |
-| F5-RC-01 | Freeze clean exact source after notice/scope decisions, reproduce independent builds, verify archive/tree hashes, SBOM, licenses, strict dependency audit, all applicable CI and browser matrix; retain exact artifact and detached evidence. |
-| F5-PUBLISH-01 | Separate owner authorization for actual artifact and destination; deploy only that artifact, verify live host, record version/deployment ID, UTC and hashes; separately authorize immutable free-v1.0.0 tag and release after hosted acceptance. |
+| Task | Candidate implementation | Acceptance still required |
+|---|---|---|
+| F5-HOST-WORKERS-01 | Manifest/schema, validator, security headers and release docs target Workers Static Assets and `imgengine`. | PR review, CI and verify no active Pages contract remains in release paths. |
+| F5-WRANGLER-01 | `wrangler.free-static.json`; isolated `wrangler@4.171.0` lock; config, artifact and local static-host checks. | Docker install/audit/tests, real static build and dry-run output review in PR CI. |
+| F5-DEPLOY-AUTH-01 | Ed25519 approval action binds account, Worker, production URL, source, archive/tree and config hashes plus seven detached evidence files. | Negative tests, fresh exact-artifact signed approval and external trusted public key. |
+| F5-CI-DEPLOY-01 | Manual workflow only, protected `free-production` environment, source/artifact checks, no rebuild, target absence check and post-deploy smoke. | PR CI/review; owner must configure protections and existing approval/token materials. Evidence bundle is gzip/base64 in one environment secret, capped at 48,000 chars; if the signed seven-record bundle exceeds that, stop and design a private transport rather than dropping evidence. Workflow must not run until separate exact-artifact deployment approval. |
+| F5-HOST-HDR-01 | Existing strict CSP and `_headers` checks retained; local static-host and live smoke cover headers/routes/404s. | Candidate CI and, only after approval, real-host checks across routes. |
+| F5-HOST-ROLLBACK-01 | Candidate procedure covers disabling `workers.dev` exposure and selecting a known-good version. | Operator rehearsal/evidence and explicit incident owner decision; no rollback performed. |
+| F5-TRUST-FINAL / F5-RC-01 | Independent, non-deployment preparation continues. | Legal/privacy/support/license review, exact artifact/SBOM/license/provenance evidence, account/billing evidence, print/device/AT/PDF acceptance, freeze and signed approvals. |
 
-Proposed repository-root Wrangler configuration (review example only; no file installed by this PR):
+## Rollback and stop conditions
 
-```json
-{
-  "name": "imgengine",
-  "compatibility_date": "2026-12-06",
-  "workers_dev": true,
-  "preview_urls": false,
-  "assets": {
-    "directory": "./imgengine-saas/frontend/.output/public",
-    "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
-  }
-}
-```
+For an initial release incident, stop further deployment runs and withdraw public access by disabling the `imgengine` Worker’s workers.dev subdomain; verify the selected URL no longer serves the release and retain logs/evidence. For an update, use the Cloudflare version/deployment rollback only to a previously verified known-good artifact; verify the active version and public responses. Do not delete or alter `white-tooth-f003`. Wrangler version rollback is a new deployment action and requires the same operational approval. No public rehearsal or rollback has occurred. [Cloudflare rollback documentation](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/).
 
-Check actual pinned Wrangler schema and Nuxt route outputs before adopting the sample. During tests use no public deployment; production upload path must use verified extracted bytes only, not a mutable workspace directory. Explicitly prohibit new Worker Previews and Version URLs; preview_urls alone must not be assumed to disable every preview creation mechanism. Verify actual host behavior, no SPA fallback, canonical URL handling, correct MIME, HTTPS, CSP, cache, true 404, no script execution or bindings.
+## Durable evidence / next actions
 
-Use existing Ubuntu 24.04 Docker, pinned Node and pnpm 10.34.9; from imgengine-saas/frontend run documented frozen install, typecheck, tests, build:free-static, verify:free-static, browser local-tool and static matrix (IMGENGINE_STATIC_E2E=1), dependency and publication checks. Do not use npm ci or invent npm run generate. Preserve existing archive generator, independent Poppler fixture, browser SBOM, license checks and signed evidence. Exact new head verification is mandatory.
+Current exact main and baseline CI: `ee8ba766578a3144f2ec6a8b90d0ed4d3ad00dfd`, run `47606076929`, 12/12 successful. Local branch checks in Ubuntu 24.04 Playwright Docker (`mcr.microsoft.com/playwright:v1.58.2-noble`, image digest `sha256:6446946a1d9fd62d9ae501312a2d76a43ee688542b21622056a372959b65d63d`; Node 24.13.0; pnpm 10.34.9): Wrangler install and `pnpm audit --audit-level low` PASS with no known vulnerabilities; static config PASS; publisher unit tests 8/8 PASS; publication guard/signature/notice tests 4/4 PASS; `git diff --check` PASS. `wrangler --version` did not complete within a 25-second timeout; no CLI version result is claimed. Candidate build, dry-run, local static-host smoke, browser matrix and this branch's CI are NOT RUN/PENDING. They must execute on the exact PR head using pinned CI Node 24.22.3. The historical Pages candidate hashes in earlier checkpoints are not Workers artifact evidence.
 
-## 4. Security, credentials, recovery and legal
-
-Account-scoped Workers Scripts Edit and only necessary read permission are the proposed token scope; confirm actual pinned Wrangler requirements. Account-level write permission can affect other Workers in that account, not just imgengine. Enforce exact target and protected workflow, short-lived/revocable credential where supported, no broad Global API Key or zone/billing/storage permission. Owner creates credential only after reviewed workflow, never sends value in chat or Git. Verify GitHub environment approval availability and use existing independent signature regardless.
-
-Retain generated CSP script hashes, worker-src, frame restrictions, permissions/referrer/nosniff policies. Real browser and host tests must confirm no user image/PDF bytes leave the device; network metadata still exists. Keep legal notice drafts, font-data license disposition and Gmail Case G evidence separate; reminder/Trash observation does not prove timely review or permanent deletion. Verify applicable privacy and CERT-In obligations with appropriate review, no blanket compliance claim.
-
-For first release there is no prior version to roll back to. Disable workers.dev and any other public route/preview for imgengine; ensure deployment configuration cannot re-enable it on a later run; verify external withdrawal, record evidence. Never delete white-tooth-f003. For later authorized rollback verify known-good version and exact recorded artifact, recheck live controls. No public rehearsal or deletion authorized by this document.
-
-## 5. Baseline and gate state
-
-Main `732793af704751fb8655f988846480911ea13e6f`: [integration 47516362807](https://github.com/Rofikali/imgengine/actions/runs/47516362807) 12/12 and [manual preflight 47517038144](https://github.com/Rofikali/imgengine/actions/runs/47517038144) 3/3 passed on 5 December. Security audit reported 0 critical/high/moderate/low; four browser profiles passed. Review candidate: 80 files, 1,051,311 bytes; tree SHA-256 `b2f5f6fb04adb8f6e528af8755ae657142276035a903d21108e8eada5699f042`; archive SHA-256 `3c34ce2967d1a439b26ee89ff8d145cf28060146f578d375a222717b694e9184`; status CANDIDATE_NOT_APPROVED. These are historical baseline results, not evidence for the new docs head or Workers deployment. Reproduce independently at final freeze. No actual production artifact approval, manual real-device/printing/AT, final legal/font rights or actual hosting smoke evidence supplied.
-
-This work changes documentation only. Existing runtime, workflow, manifest/schema, native ABI/API and dependencies reviewed for scope — no executable contract change. New-head CI and runtime NOT RUN at preparation; require normal trusted selection, policy and aggregate checks. Do not narrow CI, skip checks, force-push main, merge prematurely or create a release. Revert this documentation batch if direction is rejected. NEXT: implement the Workers migration atomically after this PR is reviewed; owner account actions may proceed independently. No autopilot, spend, tag, token, deployment or provider settings change authorized.
-
-## 6. Post-launch business sequence
-
-Phase 4 SEO and useful content/customer feedback after authorized release. Phase 5 custom domain (separate budget, trademark/availability/renewal review, TLS/canonical/redirect migration). Phase 6 Google AdSense (separate authorization, eligibility and policy review, privacy/consent and CSP review; isolate third-party ads from sensitive processing workspaces, preferably separate origin/document boundary). No analytics or ads at first launch. No revenue or approval guarantee.
-
-## 7. Review references
-
-- [Cloudflare Static Assets](https://developers.cloudflare.com/workers/static-assets/)
-- [Billing and limitations](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
-- [Static headers](https://developers.cloudflare.com/workers/static-assets/headers/)
-- [SSG and custom 404](https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/)
-- [HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)
-- [Wrangler configuration](https://developers.cloudflare.com/workers/wrangler/configuration/)
-- [workers.dev routing and withdrawal](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)
-- [Version URLs](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/)
-- [Worker Previews](https://developers.cloudflare.com/workers/previews/)
-- [Existing publication handoff](CODEX_PUBLICATION_HANDOFF.md)
-
-Review lenses: L1–L2 bounded changes and tests, L3–L4 hosting contract and rollback, L5–L7 architecture and sequencing, security/CISSP secrets and privacy, CCIE routing/TLS, Linux/SRE reproducibility, CA/MBA and management zero-spend policy and commercial sequence. These are review lenses, not certifications or independent signoff.
+Next: finish the Docker publisher tests/audit and static-host check; review all active release docs and artifact/approval paths; run the required PR CI; correct failures on this branch; then report the exact PR head and CI. After merge, independently verify main. Keep all account, legal, manual acceptance, exact-artifact approval, deployment and release-tag gates separate. No auto-merge, deployment, tag or spending.

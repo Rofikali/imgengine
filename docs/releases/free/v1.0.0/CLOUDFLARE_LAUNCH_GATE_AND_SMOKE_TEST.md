@@ -1,127 +1,69 @@
-# IMGENGINE Free v1.0.0 — Cloudflare launch gate, sign-off and live smoke record
+# IMGENGINE Free v1.0.0 — Cloudflare launch gate and live smoke record
 
-**4 December 2026 — FREE-PUBLISH-HANDOFF-01 (owner directs Phase 3 / Codex):** #165 merged at `2d50b20375b0656fed5cc681acdff7b93dbb789d`, final head `a29e6adf6c6833927d399a33e8fb717c4bbfa2fc`; [PR integration](https://github.com/Rofikali/imgengine/actions/runs/47124387427) 12/12, [main integration](https://github.com/Rofikali/imgengine/actions/runs/47247308162) 12/12, [main detached evidence](https://github.com/Rofikali/imgengine/actions/runs/47247308125) and [strict security](https://github.com/Rofikali/imgengine/actions/runs/47247308048) passed. Main browser job 144753854365 reports all four profiles passed. Nine tool routes implemented; manual print/device/AT and independent PDF renderer acceptance remain open. Current source release plan lists five tools and Pages Direct Upload; prior owner-reported Workers endpoint requires reconciliation. No new deployment, tag, scope/host approval or legal clearance inferred. Prior #165 failure checkpoints are historical. [Current publication handoff](CODEX_PUBLICATION_HANDOFF.md).
+**Current decision: NO-GO / NOT DEPLOYED.** The owner selected a dedicated Workers Static Assets Worker `imgengine`, with only `https://imgengine.alirofikr.workers.dev` exposed for production and version previews off. Keep `white-tooth-f003` unchanged. This host choice does not authorize deployment. This current worksheet supersedes older Pages project/Direct Upload assumptions below; use the [Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md) and [A-to-Z procedure](HOST_ON_CLOUDFLARE_A_TO_Z.md).
 
+The current main baseline is `ee8ba766578a3144f2ec6a8b90d0ed4d3ad00dfd`; post-merge run [47606076929](https://github.com/Rofikali/imgengine/actions/runs/47606076929) passed all 12 jobs. The Workers implementation branch has not yet passed PR CI. The product remains nine browser-local tools and is NOT RELEASED.
 
-**Record type:** operator-filled release worksheet. **Initial state 2026-11-21: NO GO / UNAPPROVED.** This is a **blank template**, not approval, a signed attestation, or evidence that a Cloudflare deployment exists. Do **not** commit personal contact details, credentials, token values, customer images, filenames or raw image-bearing network traffic. Keep the final immutable approval and artifact hashes in a protected external release record; a Git PR is not independent sign-off.
+## Owner supplied account observations
 
-See [owner A-to-Z guide](HOST_ON_CLOUDFLARE_A_TO_Z.md), [policy runbook](CLOUDFLARE_PAGES_RELEASE_PLAYBOOK.md), [release plan](release-manifest.json), [security evidence](evidence-matrix.md).
+On 6 December the owner reported Workers Free active, no payment method/invoices shown, Free entitlements, one Super Administrator with user MFA, no Pages project, and an existing separate `white-tooth-f003` Worker. Current-month Billable Usage showed “No data”; billing API returned 403. This is not a numeric zero bill. Account-wide MFA enforcement, recovery, token/OAuth inventory, some Cloudflare products and retention remain unavailable or unconfirmed. Observability returned no recent activity, which does not establish zero provider metadata processing. Retention was unavailable/not shown. Keep underlying screenshots and identifiers private.
 
-**Candidate reproducibility milestone:** [F5-RC-ARCHIVE-01](F5_RC_ARCHIVE_01.md) prepares a normalized deterministic static tar + separately re-audited SHA-256 evidence. Only `candidate-archive.json` and `candidate-manifest.json` are CI-uploaded for review, never an unapproved website. A reproducible candidate is **not** an immutable owner-approved archive, independent SBOM/license sign-off, or permission to create `free-v1.0.0`.
+| Account gate | Evidence required before GO | Current state |
+|---|---|---|
+| Free plan / accrued charges / billing access | Dated owner review of actual plan, subscriptions, invoices and usage; explain inaccessible 403 scope | PARTIAL; zero charges not established |
+| Account MFA / recovery / memberships | Owner verifies account-wide enforcement, recovery readiness and least privilege | PARTIAL; individual MFA reported on |
+| Existing services and logs | Inspect any unreadable resource/token inventories; document logging/analytics, retention and metadata disclosures | PARTIAL; no enabling changes |
+| Target collision | Full account Worker list must show `imgengine` absent; fail closed if inventory cannot be read completely | Workflow check implemented; not executed |
+| Production host | `imgengine.alirofikr.workers.dev` only; preview URLs disabled; no custom domain | Owner decision recorded; configuration candidate |
 
+## Exact source and release approval
 
-## Read-only owner evidence collection, 23 November 2026
+Record every value from the final candidate; do not infer it from this PR or older runs.
 
-Cloudflare Pages is primary. Consult the [consolidated matrix](evidence-matrix.md) for completed account observations. Use the worksheet below for remaining evidence and future changes. Record inspection date, account or zone alias, observed setting and scope. Share redacted summaries. Omit credentials, customer records, full identifiers and raw logs. If an account feature is unavailable, record the dashboard result and its scope. An empty project list only establishes absence within the inspected account.
-
-| Check | Where to inspect and what to record |
+| Item | Current value/state |
 |---|---|
-| Plan and charges | On 23 November 2026 the owner inspected Cloudflare Settings → Billing → Subscriptions. Workers Free was active at $0/month. No paid subscriptions were listed and no payment method was on file. Workers Paid appeared as an available upgrade only. Next inspect Account Billing → Subscriptions, invoices and usage. Record the zone plan separately from account subscriptions, active paid products, metered usage, outstanding charges and billing alerts. |
-| Pages project | Workers & Pages → overview, filter Pages. Record project existence, domain, production branch and any Functions or bindings. If absent, stop at the list. |
-| Analytics and injection | Inspect Web Analytics for the site, Pages settings and the corresponding zone settings for Zaraz, Rocket Loader and other HTML/script transformations. Record each enabled control and intended purpose. Later compare served HTML and network traffic with the archive. |
-| Request logs and locations | In zone Analytics & Logs and account Logpush, inventory available datasets, enabled jobs, fields, destinations, region, access and retention. Review account data-localization settings and applicable provider terms. Obtain provider confirmation where infrastructure processing or backup locations and retention are undisclosed. Operator export settings alone cannot establish internal retention. |
-| HTTPS, headers and cache | Inspect SSL/TLS → Edge Certificates, HTTPS redirect, minimum TLS and HSTS on the actual hostname. Inspect Cache Rules, custom headers and transforms. Record effective scope separately for pages.dev and any custom domain. Compare live headers, redirects, cache validators and 404 responses after authorization. |
-| Preview and rollback | Inspect preview access policies and existing production deployment history read-only. Preview URLs can be reachable publicly. Test access restrictions before sharing any authorized preview. For a first release agree a withdrawal procedure. Otherwise identify a known-good production deployment and owner responsible for rollback, containment and incident triage. |
+| Product scope | IMGENGINE Free v1.0.0, nine browser-local tools |
+| Canonical tag | `free-v1.0.0`; NOT CREATED; separate tag authorization required |
+| Frozen exact source SHA | PENDING final merge and freeze |
+| Candidate run | PENDING successful manual preflight on protected main |
+| Static archive SHA-256 / tree SHA-256 | PENDING exact candidate |
+| `wrangler.free-static.json` SHA-256 | PENDING exact candidate |
+| SBOM / third-party license evidence | PENDING independent review |
+| Seven detached review files and Ed25519 signature | PENDING: provenance, SBOM, licenses, legal/privacy, security, acceptance, hosting/billing/rollback |
+| Trusted public key / environment protection / API token | Owner-managed configuration pending; none created here |
+| Separate exact-artifact deployment approval | PENDING; required before dispatch |
+| Cloudflare live deployment and smoke | NOT RUN / NOT AUTHORIZED |
 
-The static candidate includes nine routes, explicit 404.html, hashed inline-script CSP and security headers. CI simulates their application. Published Free limits include 20,000 files per site and 25 MiB per asset. Static requests are free under the documented static model; Functions have separate metering. Account subscription, domains, paid features, effective cache and actual network behavior still require verification. [Limits](https://developers.cloudflare.com/pages/platform/limits/) · [Pricing](https://developers.cloudflare.com/pages/functions/pricing/) · [Serving and caching](https://developers.cloudflare.com/pages/configuration/serving-pages/) · [Preview access](https://developers.cloudflare.com/pages/configuration/preview-deployments/)
+The approval must bind source, archive, static tree, Wrangler config, exact account ID, Worker `imgengine`, production URL, action, expiry and digests for all seven evidence files. The manual deployment workflow must use the verified archive without rebuilding; it must stop for a mismatched artifact, invalid signature, incomplete inventory, existing target or missing environment gate. No ad hoc flags or bypasses.
 
-## A. Verified release identity (fill after independent frozen build)
+## Required pre-publication gates
 
-| Item | Actual value / evidence | Current decision |
-| --- | --- | --- |
-| Public product | IMGENGINE **Free** v1.0.0, five browser-local tools only | SCOPE DEFINED, NOT RELEASED |
-| Proposed release tag | `free-v1.0.0` (not yet created) | NO GO |
-| Frozen source Git SHA | **NOT ASSIGNED**; use exact 40-character immutable commit | NOT VERIFIED |
-| Complete audited static archive SHA-256 | **NOT ASSIGNED**; compute over the actual approved archive | NOT VERIFIED |
-| Detached candidate JSON/tree digest | **NOT APPROVAL**; record exact workflow run and file provenance | CANDIDATE ONLY |
-| Complete license/SBOM provenance review | **NOT ATTACHED** | NOT VERIFIED |
-| Clean production lockfile audit on frozen SHA | **NOT ATTACHED**; link run and severities | NOT VERIFIED |
-| Exact-head main/full CI | Current main `889be673220d4489325ff63a7a1ad6642b17fa2b` [full CI #44888710794](https://github.com/Rofikali/imgengine/actions/runs/44888710794) passed after #103's Firefox/WebKit test-lifecycle repair; no frozen release SHA has been selected | PASS ON CURRENT MAIN / NOT A RELEASE ATTESTATION |
-| Owner security/privacy/legal written approvals | **NOT ATTACHED** | NOT VERIFIED |
-| Hosting account / Free-only product selection | **NOT ENTERED** (non-secret reference only) | NOT VERIFIED |
-| Cloudflare project & deployment ID | **NOT CREATED / NOT OBSERVED** | NOT DEPLOYED |
-| Owner's explicit production GO | **NOT GIVEN** | NO GO |
+- [ ] All exact-head required CI, CI verification gate, production audit, browser/static matrix and manual preflight pass; post-merge main checks verified.
+- [ ] Candidate static output and every file checksum independently reviewed; nine tools, notices, root `_headers`, true 404; no server, Worker code, binding, API/upload path or secret.
+- [ ] Final privacy, terms and support content, operator contact/effective date and retention disclosures approved; no unsupported legal or residency claim.
+- [ ] Production dependency and license/SBOM inventory independently reviewed; PDF library/font obligations resolved.
+- [ ] Product acceptance and resource limits reviewed. Record actual physical printing, real-device and assistive-technology checks; any unperformed item remains NOT RUN.
+- [ ] Cloudflare Free/account evidence limitations and no-charge path reviewed; no paid feature or add-on enabled.
+- [ ] Exact artifact signed approval, protected environment, operator identity and deployment/withdrawal authority documented.
 
-The source-controlled `release-manifest.json` intentionally uses null fields rather than embedding its own commit SHA. A manifest on `main` does **not** sign or certify the final archive.
+Any UNKNOWN, FAIL or missing evidence means NO-GO.
 
-## B. Mandatory go/no-go gates
+## Live smoke after separate approval only
 
-Mark each item **PASS** only with exact evidence URL/identifier, UTC timestamp and separate reviewer; **FAIL** or **UNKNOWN** means NO GO:
+Host: `https://imgengine.alirofikr.workers.dev`. Use redacted logs and no customer files.
 
-- [ ] Exact frozen SHA reviewed, branch protection satisfied, PR diffs/merged dependencies accounted for
-- [ ] CI verification gate **PASS** on the frozen SHA, including all selected Rust/C/Docker/Linux/CI policy jobs
-- [ ] Browser-local and full static four-project matrix **PASS** on frozen SHA, including Firefox six-route privacy navigation, WebKit, CSP and negative API routes
-- [ ] `pnpm install --frozen-lockfile` plus source-locked `verify:free-release-dependencies` **PASS** with zero critical/high/moderate production advisories; cross-major override compatibility reviewed
-- [ ] `build:free-static` and `verify:free-static` **PASS**; exactly nine routes, true `404.html`, root `_headers`; zero server/Functions/Workers/Rust or hidden credential output
-- [ ] Frozen source, independent immutable public-file archive, deterministic digest, SBOM/licenses and external provenance reproducibly match; no private customer payloads
-- [ ] Privacy, Terms and Support public copy finished; actual operator legal/support contact and effective date approved; hosting metadata, cookie/analytics/retention facts accurate
-- [ ] The deliberately fail-closed `check-free-publication-ready.mjs` is replaced/enhanced **only through a separately reviewed implementation with verifiable detached post-freeze approval**, and the final gate truly passes; no `|| true`, mock approval or test skip
-- [ ] Cloudflare account Free plan, project, permissions, MFA, recovery, domain strategy, zero paid add-ons and usage monitoring reviewed by owner
-- [ ] Real Pages CDN smoke and rollback/withdrawal plan approved (may involve a separately authorized access-protected prelaunch rehearsal)
-- [ ] A dated, separate **owner GO** authorizes the exact artifact digest, intended Pages account/project, first public exposure and roll-forward/withdrawal operator
+| Check | Expected | Result |
+|---|---|---|
+| HTTPS/TLS and redirects | Valid and secure; no unexpected redirect/host | NOT RUN |
+| Routes | `/`, `/resize-image`, `/crop-image`, `/compress-image`, `/rotate-image`, `/convert-image`, `/photo-sheet`, `/signature-maker`, `/application-photo`, `/image-to-pdf`, `/privacy`, `/terms`, `/support` all return expected static documents | NOT RUN |
+| Unknown and `/api/*` paths | Genuine 404; no SPA/server fallback | NOT RUN |
+| Headers | Expected CSP, nosniff, frame denial and referrer policy on every route | NOT RUN |
+| Content/traffic | No injected analytics, image upload, filename/EXIF/image-data egress or server API | NOT RUN |
+| Hosting config | Only production workers.dev host; previews off; no script/bindings/paid add-ons | NOT RUN |
+| Recovery | Initial exposure can be withdrawn; later release can return to verified known-good version | NOT RUN |
 
-**Required reviewers:** engineering/security owner; privacy/legal/support owner; hosting/SRE operator; financial/cost approver; final accountable release owner. These may be the same individual in a solo project, but **every decision and its role must be documented independently**. The responsibility matrix does not assert external professional certifications.
+## Finance and operation
 
-## C. Approved deployment execution (complete only after all above PASS)
+Cloudflare currently documents static asset request delivery as free/unlimited and provides Workers Free asset/size limits; terms and limits can change. This does not certify account accrued charges. Recheck current terms and actual account before GO. Do not add a custom domain, paid plan, database, storage, analytics, ad network or server workload. [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/), [billing/limits](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [headers](https://developers.cloudflare.com/workers/static-assets/headers/), [rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/).
 
-| Field | Record |
-| --- | --- |
-| Freeze source SHA | PENDING |
-| Archive SHA-256 | PENDING |
-| Exact full CI run URL and outcome | PENDING |
-| Approval record URL/ID and UTC | PENDING |
-| Actual Cloudflare account/project (no tokens) | PENDING |
-| Verified Free pricing/optional services | PENDING |
-| Static upload method | Dashboard Direct Upload, after owner GO |
-| Cloudflare deployment ID / URL | PENDING — do not invent |
-| UTC deployment timestamp | PENDING |
-| Operator and independent verifier | PENDING |
-| Previous verified deployment / first-launch exposure control | PENDING |
-
-## D. Live `pages.dev` HTTP/browser smoke tests (after authorized deploy)
-
-Capture **actual** Cloudflare URL and browser/device/build versions, UTC time, HTTP status/headers and redacted evidence. Do not log or transmit customer filenames/image data.
-
-| Live test | Expected | Result |
-| --- | --- | --- |
-| TLS/HTTPS | Valid certificate, HTTP→HTTPS as applicable | NOT RUN |
-| Routes `/`, `/resize-image`, `/crop-image`, `/compress-image`, `/rotate-image`, `/convert-image`, `/privacy`, `/terms`, `/support` | All deliver expected static HTML; approved final notices | NOT RUN |
-| Missing `/does-not-exist` and forbidden `/api/render`, `/api/sheet-render` | **HTTP 404**, not HTTP 200 fallback or dynamic response | NOT RUN |
-| CSP and response headers | `default-src 'none'`, `script-src 'self'`, `connect-src 'self' blob:`, `frame-ancestors 'none'`, nosniff, DENY, no-referrer; no unexpected violations | NOT RUN |
-| Confidential browser work | No image-bearing request/filename/metadata leakage, local processing only, no analytics unexpected by approval | NOT RUN |
-| PNG/JPEG operations | Five tools functional; EXIF, alpha, bounds, cancellation and URL cleanup per contracted behavior | NOT RUN |
-| Compatibility & a11y | Desktop/mobile Chromium, Firefox and WebKit; keyboard and accessibility regression | NOT RUN |
-| Infrastructure & finance | No functions/Workers/server, unexpected paid bindings, domain charges or unapproved analytics | NOT RUN |
-| Recovery | Actual rollback previous good deploy **or** first-deployment withdrawal method tested | NOT RUN |
-| Artifact integrity | Observed CDN asset inventory and headers correspond to approved immutable build | NOT RUN |
-
-Optional operator HTTP inspection **after** a public deployment has been authorized (substitute only an actual URL, never a guessed project name):
-
-```bash
-# Trusted operator terminal. Real HTTPS host assigned by Cloudflare only:
-export BASE_URL="https://<ACTUAL_PROJECT>.pages.dev"
-curl -sS -D - -o /dev/null "$BASE_URL/"
-curl -sS -D - -o /dev/null "$BASE_URL/privacy"
-curl -sS -D - -o /dev/null "$BASE_URL/does-not-exist"
-curl -sS -D - -o /dev/null "$BASE_URL/api/render"
-# Inspect response codes and actual CSP/security headers; do not count curl as browser QA.
-```
-
-## E. Finance / SRE controls
-
-- Cloudflare Pages **Free static requests**: provider says free and unlimited; Free site limit **20,000 files**; individual asset maximum **25 MiB**. Validate current billing/plan and every optional service on the owner's actual account. The lack of server costs is conditional on **not deploying Functions/Workers/backend/analytics paid add-ons**.
-- No optional custom domain needed for first `pages.dev` deployment. A purchased domain is a separate commercial decision and can incur cost.
-- Monitor availability, security headers, error statuses, caching, deployment health and spending without collecting image bytes, EXIF or filenames. Write an incident log and preapprove release withdrawal/rollback; the first deployment has no prior good version.
-- Protect GitHub and Cloudflare accounts with MFA and least privilege. Never store Cloudflare auth material in source files, logs or unreviewed third-party services.
-
-## F. Final decision and record preservation
-
-**Decision today: NO GO**. Final owner go/no-go must identify source, full audit and tests, immutable digest, hosting project/account, signed reviewer records, UTC time, and a live smoke plan. Publication may be announced as IMGENGINE Free v1.0.0 only after verified deployment, rollback and approval. The tagged version identity `free-v1.0.0` must refer to the exact approved source and must never be silently retargeted.
-
-**Official references:**
-- <https://developers.cloudflare.com/pages/get-started/direct-upload/>
-- <https://developers.cloudflare.com/pages/platform/limits/>
-- <https://developers.cloudflare.com/pages/functions/pricing/>
-- <https://developers.cloudflare.com/pages/configuration/headers/>
-- <https://developers.cloudflare.com/pages/configuration/serving-pages/>
-- <https://developers.cloudflare.com/pages/configuration/rollbacks/>
+**Final decision field:** NO-GO until the accountable owner records the exact source and artifact, detached approvals, actual account/billing disposition, deployment authority, smoke owner and recovery procedure. The release tag must identify the approved source and may never be silently retargeted.

@@ -19,13 +19,13 @@ Physical print scale, real-device performance and assistive-technology acceptanc
 
 ## Hosting and privacy promise (subject to verification)
 
-The intended Free distribution is a static, browser-local Nuxt build on Cloudflare Pages, with **no IMGENGINE server-side image processing**, account, telemetry of image bytes, Rust/C service or paid entitlement. Asset delivery and hosting request metadata are separate from IMGENGINE image processing and must be addressed accurately in the approved privacy notice.
+The intended Free distribution is a static, browser-local Nuxt build on Cloudflare Workers Static Assets, in a dedicated assets-only Worker named `imgengine`, with **no IMGENGINE server-side image processing**, account, telemetry of image bytes, Rust/C service or paid entitlement. The owner selected only `https://imgengine.alirofikr.workers.dev` for production and version previews off. Asset delivery and hosting request metadata are separate from IMGENGINE image processing and must be addressed accurately in the approved privacy notice. This remains a draft target, not a live service.
 
 ## Verification and release evidence — not complete
 
 **Release tag:** `free-v1.0.0` — NOT CREATED
 **GitHub Release:** NOT PUBLISHED
-**Cloudflare Pages public URL:** UNKNOWN / NOT VERIFIED
+**Workers Static Assets public URL:** `https://imgengine.alirofikr.workers.dev` selected as target; NOT DEPLOYED / NOT VERIFIED
 **Frozen source commit:** NOT APPROVED
 **Immutable static artifact digest:** NOT RECORDED
 **Dependency audit:** Main strict security run 47247308048 passed. Repeat on the frozen revision.

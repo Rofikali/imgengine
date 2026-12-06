@@ -12,8 +12,16 @@ const placeholders = /pre-launch draft|launch (pending|blocker):|not yet approve
 try {
   const plan = JSON.parse(readFileSync(new URL('../../../docs/releases/free/v1.0.0/release-manifest.json', import.meta.url)))
   if (plan.product !== 'imgengine-free' || plan.version !== '1.0.0' || plan.publicly_released !== false ||
-      plan.state !== 'READY_FOR_RELEASE_REVIEW' || plan.distribution.hosting_target !== 'cloudflare-pages' ||
-      plan.distribution.type !== 'verified-static-assets-only') throw Error('Unexpected Free release plan')
+      plan.state !== 'READY_FOR_RELEASE_REVIEW' || plan.distribution.hosting_target !== 'cloudflare-workers-static-assets' ||
+      plan.distribution.upload_method !== 'pinned-wrangler-assets-only' ||
+      plan.distribution.type !== 'verified-static-assets-only' ||
+      plan.distribution.nuxt_server_runtime_allowed !== false || plan.distribution.cloudflare_pages_functions_allowed !== false ||
+      plan.distribution.cloudflare_worker_script_allowed !== false || plan.distribution.worker_bindings_allowed !== false ||
+      plan.distribution.worker_previews_allowed !== false || plan.distribution.workers_paid_allowed !== false ||
+      plan.distribution.server_image_upload_allowed !== false || plan.distribution.automatic_git_deployment_allowed !== false ||
+      plan.production.worker_name !== 'imgengine' ||
+      plan.production.target_url !== 'https://imgengine.alirofikr.workers.dev' ||
+      plan.production.public_url !== null || plan.production.deployment_id !== null) throw Error('Unexpected Free release plan')
   const audit = auditFreeStatic(output)
   const informationRoutes = new Set(['/', '/about', '/contact', '/privacy', '/terms', '/support'])
   const toolRoutes = audit.routes.filter(route => !informationRoutes.has(route)).sort()

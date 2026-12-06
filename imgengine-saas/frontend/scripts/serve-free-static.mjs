@@ -36,7 +36,7 @@ createServer((req, res) => {
       if (!res.writableFinished) console.error('[free-static-test-http] incomplete id=' + id + ' status=' + res.statusCode + ' ms=' + duration())
     })
   }
-  // Simulate Cloudflare Pages applying the generated _headers on static responses.
+  // Apply the same static _headers contract used by Cloudflare Workers Static Assets.
   for (const [name, value] of providerHeaders) res.setHeader(name, value)
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD' }); res.end(); return

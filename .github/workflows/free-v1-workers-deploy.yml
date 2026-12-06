@@ -1,0 +1,194 @@
+name: IMGENGINE Free v1.0.0 approved Workers Static Assets deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run_id:
+        description: Successful main-branch manual release preflight run ID
+        required: true
+        type: string
+      source_sha:
+        description: Exact 40-character source SHA bound by the signed approval
+        required: true
+        type: string
+      archive_sha256:
+        description: Exact approved candidate-static.tar SHA-256
+        required: true
+        type: string
+      static_tree_sha256:
+        description: Exact approved static-tree SHA-256
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: imgengine-free-production-workers
+  cancel-in-progress: false
+
+jobs:
+  deploy-approved-static-artifact:
+    if: github.ref == 'refs/heads/main'
+    name: Verify and deploy one signed Free static artifact
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --shm-size=1g
+    timeout-minutes: 25
+    environment: free-production
+    env:
+      HOME: /root
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+      ARCHIVE_SHA256: ${{ inputs.archive_sha256 }}
+      STATIC_TREE_SHA256: ${{ inputs.static_tree_sha256 }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      FREE_RELEASE_DEPLOYMENT_ENABLED: ${{ vars.FREE_RELEASE_DEPLOYMENT_ENABLED }}
+      FREE_RELEASE_WORKER_TARGET: ${{ vars.FREE_RELEASE_WORKER_TARGET }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.22.3
+      - name: Validate protected source, target and no-charge release gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /etc/os-release
+          test "$ID" = ubuntu && test "$VERSION_ID" = "24.04"
+          test "$(node --version)" = "v24.22.3"
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$CANDIDATE_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$ARCHIVE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$STATIC_TREE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          test "$FREE_RELEASE_DEPLOYMENT_ENABLED" = YES
+          test "$FREE_RELEASE_WORKER_TARGET" = imgengine
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-f0-9]{32}$ ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" refs/remotes/origin/main
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test -z "$(git status --porcelain)"
+          echo 'Target remains the dedicated imgengine Worker on Workers Free; no Worker script/bindings or automatic deployment.'
+      - name: Verify candidate preflight run metadata on main
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node tools/free-workers-publisher/src/verify-preflight-run.mjs "$CANDIDATE_RUN_ID" "$SOURCE_SHA"
+      - name: Download the exact short-retention candidate artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: free-v1-workers-candidate
+          run-id: ${{ inputs.candidate_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/free-v1-candidate
+      - name: Verify artifact inventory, SHA-256 values and tar paths
+        run: node tools/free-workers-publisher/src/verify-candidate-artifact.mjs "$RUNNER_TEMP/free-v1-candidate" "$SOURCE_SHA" "$ARCHIVE_SHA256" "$STATIC_TREE_SHA256"
+      - name: Confirm attached Wrangler config matches the reviewed source config
+        shell: bash
+        run: cmp wrangler.free-static.json "$RUNNER_TEMP/free-v1-candidate/wrangler.free-static.json"
+      - name: Extract only the verified archive and recheck the static tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          destination=imgengine-saas/frontend/.output/public
+          mkdir -p "$destination"
+          tar -xf "$RUNNER_TEMP/free-v1-candidate/candidate-static.tar" -C "$destination" --no-same-owner --no-same-permissions
+          (cd "$destination" && sha256sum --strict -c "$RUNNER_TEMP/free-v1-candidate/static-files.sha256")
+      - name: Install exact frontend lock for source and production audit checks
+        working-directory: imgengine-saas/frontend
+        run: |
+          corepack enable
+          test "$(pnpm --version)" = "10.34.9"
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm run verify:free-release-dependencies
+          node scripts/verify-free-static.mjs .output/public
+          node scripts/check-free-publication-ready.mjs .output/public
+      - name: Install isolated pinned Wrangler and validate dry-run configuration
+        working-directory: tools/free-workers-publisher
+        run: |
+          corepack enable
+          test "$(pnpm --version)" = "10.34.9"
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm audit --audit-level low
+          pnpm run check-config
+          pnpm run test
+      - name: Verify detached exact-artifact owner approval and seven evidence files
+        env:
+          FREE_RELEASE_AUTH_BUNDLE_B64: ${{ secrets.FREE_RELEASE_AUTH_BUNDLE_B64 }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          FREE_RELEASE_OPERATOR_PUBLIC_KEY_B64: ${{ vars.FREE_RELEASE_OPERATOR_PUBLIC_KEY_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$FREE_RELEASE_AUTH_BUNDLE_B64"
+          test "${#FREE_RELEASE_AUTH_BUNDLE_B64}" -le 48000
+          test -n "$FREE_RELEASE_OPERATOR_PUBLIC_KEY_B64"
+          install -d -m 0700 /run/imgengine-release-trust
+          printf '%s' "$FREE_RELEASE_OPERATOR_PUBLIC_KEY_B64" | base64 --decode > /run/imgengine-release-trust/operator.pem
+          chmod 0400 /run/imgengine-release-trust/operator.pem
+          auth_dir="$RUNNER_TEMP/free-v1-authorization"
+          mkdir -m 0700 "$auth_dir"
+          printf '%s' "$FREE_RELEASE_AUTH_BUNDLE_B64" | base64 --decode | gzip --decompress > "$RUNNER_TEMP/free-v1-authorization.tar"
+          test "$(stat -c '%s' "$RUNNER_TEMP/free-v1-authorization.tar")" -le 52428800
+          expected="$RUNNER_TEMP/free-v1-authorization-files.txt"
+          printf '%s\n' acceptance approval.json approval.sig hosting_billing_rollback legal_privacy licenses provenance sbom security > "$expected"
+          tar -tf "$RUNNER_TEMP/free-v1-authorization.tar" | LC_ALL=C sort > "$RUNNER_TEMP/free-v1-authorization-actual.txt"
+          cmp "$expected" "$RUNNER_TEMP/free-v1-authorization-actual.txt"
+          if tar -tf "$RUNNER_TEMP/free-v1-authorization.tar" | grep -Eq '(^/|(^|/)\.\.?(/|$)|\\)'; then
+            echo 'Unsafe authorization evidence path'
+            exit 1
+          fi
+          tar -tvf "$RUNNER_TEMP/free-v1-authorization.tar" | awk 'substr($0,1,1) != "-" { exit 1 }'
+          tar -xf "$RUNNER_TEMP/free-v1-authorization.tar" -C "$auth_dir" --no-same-owner --no-same-permissions
+          chmod -R go-rwx "$auth_dir"
+          node imgengine-saas/frontend/scripts/verify-free-deployment-approval.mjs \
+            imgengine-saas/frontend/.output/public "$auth_dir" "$SOURCE_SHA" "$CLOUDFLARE_ACCOUNT_ID" imgengine
+      - name: Confirm the dedicated Worker name is still unused
+        working-directory: tools/free-workers-publisher
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node src/check-worker-absent.mjs
+      - name: Wrangler deployment dry-run against the signed static files
+        working-directory: tools/free-workers-publisher
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: ./node_modules/.bin/wrangler deploy --dry-run --config ../../wrangler.free-static.json
+      - name: Deploy the same already-verified archive to the dedicated Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          ./tools/free-workers-publisher/node_modules/.bin/wrangler deploy \
+            --config wrangler.free-static.json \
+            --message "IMGENGINE Free v1.0.0 $SOURCE_SHA $ARCHIVE_SHA256" \
+            --yes
+      - name: Verify live Workers Static Assets headers, routes and true 404s
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://imgengine.alirofikr.workers.dev
+          paths=(/ /resize-image /crop-image /compress-image /rotate-image /convert-image /photo-sheet /signature-maker /application-photo /image-to-pdf /privacy /terms /support)
+          index=0
+          for path in "${paths[@]}"; do
+            headers="$RUNNER_TEMP/imgengine-route-headers-$index.txt"
+            code="$(curl --fail-with-body --silent --show-error --location --dump-header "$headers" --output /dev/null --write-out '%{http_code}' "$base$path")"
+            test "$code" = 200 || { echo "Unexpected HTTP $code for $path"; exit 1; }
+            grep -Eiq '^content-security-policy:.*default-src' "$headers"
+            grep -Eiq '^x-content-type-options: nosniff' "$headers"
+            grep -Eiq '^x-frame-options: DENY' "$headers"
+            grep -Eiq '^referrer-policy: no-referrer' "$headers"
+            index=$((index + 1))
+          done
+          for path in /__imgengine_missing_release_probe__ /api/render /api/v1/render /api/sheet-render; do
+            code="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base$path")"
+            test "$code" = 404 || { echo "Expected a real 404 for $path, got $code"; exit 1; }
+          done

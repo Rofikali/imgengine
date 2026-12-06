@@ -1,16 +1,16 @@
 # IMGENGINE Free v1.0.0 — Static-only public distribution contract
 
-**6 December 2026 — F5-HOST-WORKERS-01 (documentation candidate; implementation not started).** Owner requests recording the Cloudflare evidence and Workers Static Assets Free migration plan. Dedicated `imgengine` target; preserve `white-tooth-f003`; retain nine browser-local tools and zero hosting expenditure target. Owner-supplied screenshots/report show Workers Free, no invoices/payment method and free entitlements; total accrued charges and inaccessible inventories remain unverified, MFA enforcement still pending. Existing Pages machine contract and verifier remain unchanged; no deployment to either host, no new features, spend, credentials, analytics, ads or domain. Main `732793af` integration 12/12 and preflight 3/3 passed on 5 December; candidate NOT APPROVED. New-head CI NOT RUN at preparation. [Canonical migration and owner evidence](WORKERS_STATIC_PUBLICATION_PLAN.md). NEXT: review documentation, then migrate manifest/schema/verifier/configuration/CI together with negative tests; prior Pages instructions below are historical for migration planning, not deployment authority.
+**6 December 2026 — current contract: Workers Static Assets candidate; NOT RELEASED.** Dedicated assets-only Worker `imgengine`, selected production URL `https://imgengine.alirofikr.workers.dev`, version previews off. Preserve `white-tooth-f003`. Keep all nine browser-local tools. See the [current Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md); prior Pages-specific implementation notes below are historical and do not define the host or deployment procedure.
 
-**F5-HOST-HDR-01 merged implementation (#85; not production approval):** Free distribution permits **one** root Cloudflare Pages `_headers` file derived from compiled HTML, strictly checked alongside the static allowlist. `_worker.js`, `_routes.json`, Functions, Node/Nitro, native executables and server APIs remain prohibited. The CSP hashes executable inline Nuxt scripts (no script `unsafe-inline` or `unsafe-eval`), permits same-origin and browser-local `blob:` fetch/worker operations, and blocks frames/forms/objects. Scoped `style-src 'unsafe-inline'` remains a documented limitation; `X-Robots-Tag: noindex, nofollow` protects drafts until separate content/legal approval. [Exact-head 12/12 CI](https://github.com/Rofikali/imgengine/actions/runs/44722531833) verified the build and local four-browser behavior, **not** live Cloudflare responses.
+**F5-HOST-HDR-01 merged implementation (#85; not production approval):** Free distribution permits **one** root `_headers` file derived from compiled HTML, strictly checked alongside the static allowlist. `_worker.js`, `_routes.json`, executable Worker code, bindings, Node/Nitro, native executables and server APIs remain prohibited. The CSP hashes executable inline Nuxt scripts (no script `unsafe-inline` or `unsafe-eval`), permits same-origin and browser-local `blob:` fetch/worker operations, and blocks frames/forms/objects. Scoped `style-src 'unsafe-inline'` remains a documented limitation; `X-Robots-Tag: noindex, nofollow` protects drafts until separate content/legal approval. Historical CI evidence verifies build and local browser behavior, **not** live Cloudflare responses.
 
-Cloudflare `_headers` applies only to **static asset responses**, not Pages Functions. No Functions are allowed. Local Playwright **simulates provider headers** using the generated file, which is evidence of browser compatibility but **not** proof of actual Cloudflare CDN behavior. See [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/). No Cloudflare account/project setting is touched.
+Cloudflare Workers Static Assets applies `_headers` to **static asset responses**. No Worker script or Functions are allowed. Local Playwright **simulates provider headers** using the generated file; it is not proof of actual Cloudflare CDN behavior. See [Cloudflare Workers Static Assets headers](https://developers.cloudflare.com/workers/static-assets/headers/). No account setting has been changed.
 
 **Status:** F5-STATIC-01 [#83](https://github.com/Rofikali/imgengine/pull/83), F5-TRUST-01 [#84](https://github.com/Rofikali/imgengine/pull/84), and F5-HOST-HDR-01 [#85](https://github.com/Rofikali/imgengine/pull/85) IMPLEMENTATION MERGED AND CI VERIFIED. **NOT A FROZEN OR PUBLIC RELEASE.** Actual Cloudflare TLS/headers, final privacy/legal notices, dependencies and owner authorization remain independent gates.
 
 ## Build and distribution boundary
 
-| Retained in complete Git source | Permitted in Cloudflare Pages deployment |
+| Retained in complete Git source | Permitted in Workers Static Assets artifact |
 | --- | --- |
 | C17 `.a`/`.so`, public headers, native test harnesses | **Not** published or executed |
 | Rust/Axum, Rust FFI, supervisor, server APIs | **Not** published or executed |
@@ -30,7 +30,9 @@ The static inventory includes the landing page, nine tools (resize-image, crop-i
 - **No unsupported feature promise**: Pro, Studio, Developer API, SDK/Desktop, physical print layouts, accounts, batch/paid services or server render are not offered as working Free v1 features.
 - **No hidden price or platform dependency**: Free v1 cannot require billed Workers, Functions, R2/D1/KV, private servers, domains, paid accounts or server-side compute. CDN asset delivery may still expose normal hosting-layer access metadata and is not equivalent to zero provider data processing.
 
-## F5-STATIC-01 implementation surface (candidate, not evidence of PASS)
+## Historical F5-STATIC-01 implementation notes
+
+The following describes the original Pages-oriented implementation and older route counts. It is retained for history; use the nine-route Workers manifest, current validators and Workers plan for release acceptance.
 
 - `imgengine-saas/frontend/nuxt.config.ts`: opt-in `IMGENGINE_FREE_STATIC_BUILD=1`; maps only six Free paths, replaces the normal homepage with a Free-only landing component, and selects an empty Nuxt `serverDir` so normal `server/api` handlers do not join the build.
 - `imgengine-saas/frontend/free-static/landing.vue` and `free-static/empty-server/.gitkeep`: Free entrypoint and explicit isolated server scan root.
@@ -62,7 +64,7 @@ The existing [picomatch temporary exception](../../../FRONTEND_PICOMATCH_TEMPORA
 
 The source-controlled plan is READY_FOR_RELEASE_REVIEW. Candidate verification checks compiled notices, licenses and static boundaries. The detached deployment verifier and destination-specific decision are required before upload.
 
-**Cloudflare provider-specific security remains F5-HOST-01:** the service must validate actual `_headers`/CSP, page behavior, analytics configuration, HTTPS and privacy disclosures against the final chosen Pages project before production. Cloudflare may automatically enable Web Analytics, so do not claim no analytics without checking the dashboard. [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/) and [analytics guidance](https://developers.cloudflare.com/pages/how-to/web-analytics/) are reference sources; no provider settings were changed here.
+**Cloudflare provider-specific security remains F5-HOST-WORKERS:** validate actual `_headers`/CSP, page behavior, analytics configuration, HTTPS and privacy disclosures against the selected Worker after separate approval. Do not claim analytics disabled without checking account settings. [Workers headers](https://developers.cloudflare.com/workers/static-assets/headers/) and [analytics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/) are current references; no provider settings were changed here.
 
 Pro/Studio may reuse the same source through governed `main` and short-lived `feat/pro/*` / `feat/studio/*` branches, but have independent release artifacts, security boundaries, support and pricing decisions. The public Free static artifact is a selected **output**, never a forked/deleted codebase.
 

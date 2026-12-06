@@ -13,9 +13,10 @@ export function verifyApproval(bytes, signature, publicKey, expected, evidenceDi
   const key = createPublicKey(publicKey)
   if (key.asymmetricKeyType !== 'ed25519' || !verify(null, bytes, key, signature)) throw Error('Invalid operator signature')
   const approval = JSON.parse(bytes)
-  if (approval.action !== 'deploy-imgengine-free-v1.0.0-cloudflare-pages-direct-upload' ||
+  if (approval.action !== 'deploy-imgengine-free-v1.0.0-cloudflare-workers-static-assets' ||
       !/^[0-9a-f]{40}$/.test(expected.source_sha) || !/^[0-9a-f]{32}$/.test(expected.account_id) ||
-      !/^[a-z0-9](?:[a-z0-9-]{0,56}[a-z0-9])?$/.test(expected.project) ||
+      expected.worker_name !== 'imgengine' || expected.public_url !== 'https://imgengine.alirofikr.workers.dev' ||
+      !/^[a-f0-9]{64}$/.test(expected.wrangler_config_sha256) ||
       !/^[a-f0-9]{64}$/.test(expected.archive_sha256) || !/^[a-f0-9]{64}$/.test(expected.static_tree_sha256)) {
     throw Error('Invalid deployment scope')
   }
@@ -34,8 +35,8 @@ export function verifyApproval(bytes, signature, publicKey, expected, evidenceDi
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   let temp
   try {
-    if (process.argv.length !== 7) throw Error('Expected STATIC_ROOT EVIDENCE_DIR SOURCE_SHA ACCOUNT_ID PROJECT')
-    const [root, dir, source_sha, account_id, project] = process.argv.slice(2)
+    if (process.argv.length !== 7) throw Error('Expected STATIC_ROOT EVIDENCE_DIR SOURCE_SHA ACCOUNT_ID WORKER_NAME')
+    const [root, dir, source_sha, account_id, worker_name] = process.argv.slice(2)
     const key = readFileSync('/run/imgengine-release-trust/operator.pem')
     const gitOptions = {encoding: 'utf8', cwd: fileURLToPath(new URL('../', import.meta.url))}
     const head = execFileSync('git', ['rev-parse', 'HEAD'], gitOptions).trim()
@@ -45,9 +46,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const archive = writeFreeArchiveCandidate(root, temp, source_sha)
     if (sha256(readFileSync(join(dir, archive.archive_filename))) !== archive.archive_sha256) throw Error('Archive differs from audited static output')
     verifyApproval(readFileSync(join(dir, 'approval.json')), readFileSync(join(dir, 'approval.sig')), key, {
-      account_id, project, source_sha, archive_sha256: archive.archive_sha256, static_tree_sha256: archive.static_tree_sha256,
+      account_id, worker_name, public_url: 'https://imgengine.alirofikr.workers.dev', source_sha,
+      wrangler_config_sha256: sha256(readFileSync(new URL('../../../wrangler.free-static.json', import.meta.url))),
+      archive_sha256: archive.archive_sha256, static_tree_sha256: archive.static_tree_sha256,
     }, dir)
-    console.log('Verified signed Pages upload approval for archive ' + archive.archive_sha256)
+    console.log('Verified signed Workers Static Assets approval for archive ' + archive.archive_sha256)
   } catch (error) {
     console.error('DEPLOYMENT BLOCKED:', error.message)
     process.exitCode = 1

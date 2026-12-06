@@ -1,119 +1,42 @@
-# IMGENGINE Free v1.0.0 — Cloudflare Pages A-to-Z owner guide
+# IMGENGINE Free v1.0.0 — Cloudflare Workers Static Assets A-to-Z
 
-**4 December 2026 — FREE-PUBLISH-HANDOFF-01 (owner directs Phase 3 / Codex):** #165 merged at `2d50b20375b0656fed5cc681acdff7b93dbb789d`, final head `a29e6adf6c6833927d399a33e8fb717c4bbfa2fc`; [PR integration](https://github.com/Rofikali/imgengine/actions/runs/47124387427) 12/12, [main integration](https://github.com/Rofikali/imgengine/actions/runs/47247308162) 12/12, [main detached evidence](https://github.com/Rofikali/imgengine/actions/runs/47247308125) and [strict security](https://github.com/Rofikali/imgengine/actions/runs/47247308048) passed. Main browser job 144753854365 reports all four profiles passed. Nine tool routes implemented; manual print/device/AT and independent PDF renderer acceptance remain open. Current source release plan lists five tools and Pages Direct Upload; prior owner-reported Workers endpoint requires reconciliation. No new deployment, tag, scope/host approval or legal clearance inferred. Prior #165 failure checkpoints are historical. [Current publication handoff](CODEX_PUBLICATION_HANDOFF.md).
+**6 December 2026 — preparation only; NO-GO.** Current direction is a dedicated assets-only Worker `imgengine`. Preserve `white-tooth-f003`. Owner selected only `https://imgengine.alirofikr.workers.dev` for the production host; preview URLs must remain disabled. This configuration choice does not approve a deployment. See the [current Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md), [deployment workflow](../../../.github/workflows/free-v1-workers-deploy.yml) and [publication handoff](CODEX_PUBLICATION_HANDOFF.md).
 
+## Release boundaries
 
-**Date checked:** 2026-11-21. **Decision:** Cloudflare Pages Free is technically suitable for the Free static build; **PUBLIC RELEASE HOLD** until the independent launch gates below pass. This file is a practical deployment procedure, **not** approval to upload or a claim that any Cloudflare account/project/URL exists.
+- Keep all nine tools browser-local: resize, crop, compress, rotate, convert, photo sheet, signature maker, application photo and image to PDF.
+- Cloudflare receives only the reviewed static artifact. Do not enable Worker script code, bindings, Workers Builds, Git auto-deploy, previews, analytics, ads, custom domains or paid products.
+- No public release, token creation, Cloudflare deployment, tag or expenditure is authorized by this guide. The workflow is manual and must require a fresh signed exact-artifact approval plus configured protected environment controls.
+- Existing Cloudflare report is owner supplied: Free tier/no payment method/invoices displayed, but numeric account balance and some inventories were unavailable. Do not claim account-wide $0 from that evidence.
 
-For the security/engineering policy see [the canonical release operator playbook](CLOUDFLARE_PAGES_RELEASE_PLAYBOOK.md), [release plan](release-manifest.json), [static-only contract](static-only-contract.md), and [deployment and rollback runbook](deployment-runbook.md). For an auditable sign-off use [the release decision worksheet](CLOUDFLARE_LAUNCH_GATE_AND_SMOKE_TEST.md). Do not copy outdated status paragraphs from historical records as current facts.
+## A. Final source and candidate
 
-## 1. What exactly will be hosted?
+1. Start from the reviewed clean `main` commit and verify branch, full SHA and clean status inside the pinned Ubuntu 24.04 Docker/CI environment. Keep Node/pnpm and Wrangler at their reviewed pins. Do not use Windows Node or a generic Nuxt deployment.
+2. Run the full required CI and manual release preflight. The candidate build must include exactly the reviewed contents of `imgengine-saas/frontend/.output/public`, nine tool routes, privacy/terms/support notices, root `_headers`, and a real 404. It must contain no `_worker.js`, `_routes.json`, backend/server output, image uploads or secrets.
+3. Retain the candidate archive, per-file checksum list, static-tree digest, SBOM, license inventory, source SHA and `wrangler.free-static.json` digest as one short-retention CI artifact. This is a review candidate, not approval.
+4. Independently review legal/privacy/support notices, shipped licenses, security and accessibility/manual acceptance. Physical printing, real-device and assistive-technology results must be recorded as actually performed or NOT RUN. Reconcile Cloudflare billing limitations and the account’s inaccessible inventories.
 
-**Only** `imgengine-saas/frontend/.output/public/` from the **approved, frozen Git source SHA**. The Free product supplies five **browser-local** image tools: resize, crop, compress, rotate and convert, plus public homepage, privacy, terms and support routes. The browser downloads HTML/CSS/JavaScript over HTTPS; image data is supposed to remain local to the user's device. Normal CDN request metadata is a separate data category and must be disclosed accurately.
+## B. Exact artifact authorization
 
-No GitHub source tree, `.output/server`, Nuxt/Nitro runtime, C/Rust backend, Docker services, image-upload endpoints, database, Pages Functions, Workers, R2, API token or paid service is part of the Free deployment. **Do not choose a generic Nuxt SSR/Workers deployment or Git-connected automatic builds** as a shortcut; that would violate the source-controlled Free release plan.
+1. Freeze the exact source and candidate archive/tree/config digests after every independent review is complete. Do not rebuild after approval.
+2. Prepare seven detached evidence files: `provenance`, `sbom`, `licenses`, `legal_privacy`, `security`, `acceptance`, and `hosting_billing_rollback`. The Ed25519 approval must bind these evidence digests, source SHA, archive/tree/config hashes, Cloudflare account ID, Worker name `imgengine`, exact public URL, action and validity period. Keep signer private key and review evidence outside the repository.
+3. Only the owner configures exact values in GitHub’s protected `free-production` environment after reviewing the workflow: deployment-enable switch, expected Worker target, account ID, trusted public key, a gzip-compressed tar of the signed approval and seven evidence records (base64 secret limited to 48,000 characters), and an appropriately scoped Cloudflare API token. Never put values in source, PRs or general CI secrets. Creating or changing a credential is a separate owner action; this work has not created one. If the reviewed evidence cannot fit this limit, stop and approve a different private evidence transport before deployment; do not omit evidence or weaken verification.
+4. A manual dispatch is not approval. Dispatch only after separate exact-artifact deployment consent. The workflow checks protected main, the exact successful preflight run and artifact, source config, signature/evidence, target absence and Wrangler dry-run before deployment.
 
-Required distribution root: `index.html`, `404.html`, `_headers`, all nine pre-rendered routes and hashed static assets. `_headers` is consumed by Pages for static asset responses and must remain at the upload root. `404.html` prevents fallback-to-index success for unknown paths. `_worker.js`, `_routes.json`, source maps, runtime folders, images uploaded by users or secrets are forbidden.
+## C. Deploy and verify (only after the separate approval)
 
-## 2. CURRENT GO/NO-GO: do not mistake a merge for a release
+The workflow deploys the verified archive using the pinned Wrangler config, with no rebuild. `workers_dev=true` enables the selected production hostname, and `preview_urls=false` keeps version previews disabled. No other hostname is configured. The deployment step is an irreversible external publication action and must never be run as part of PR or ordinary CI.
 
-- [PR #98](https://github.com/Rofikali/imgengine/pull/98) is **MERGED** in main at `f00a7ac522d0f90e3e834022c400c30973e8f4e3`. Its original desktop-Firefox full-load timeout and a subsequent main timeout are historical failures; neither established a privacy leak, and neither merge overrode the browser gate.
-- [PR #103](https://github.com/Rofikali/imgengine/pull/103) isolated the Firefox/WebKit privacy-route test lifecycle. Current main `889be673220d4489325ff63a7a1ad6642b17fa2b` passed [full CI #44888710794](https://github.com/Rofikali/imgengine/actions/runs/44888710794), including the four-browser static-boundary matrix and all selected native/Docker/Rust/frontend jobs. This clears that CI regression only; the final release gate remains **NO GO** until frozen-source, legal, attestation, artifact and live-host evidence exists.
-- The production `glob/minimatch` lockfile fix from [PR #97](https://github.com/Rofikali/imgengine/pull/97) passed [strict audit #44877676779](https://github.com/Rofikali/imgengine/actions/runs/44877676779) on that historic source. **Recheck the exact frozen source's audit**, compatibility and licenses; earlier green results are not release attestation.
-- `/privacy`, `/terms`, `/support` are **PRE-LAUNCH DRAFTS**, not operator/legal-approved notices; the publication script `scripts/check-free-publication-ready.mjs` intentionally **always fails** until a separate, verifiable post-freeze sign-off mechanism is implemented. Do **not** patch or ignore its exit code to upload.
-- No approved immutable production archive and SHA-256 provenance/SBOM/licenses bundle, signed owner/security/legal/hosting approval, verified live Cloudflare response, rollback proof or `free-v1.0.0` tag exists in the verified evidence for this document.
-- The milestone bot's inability to create GitHub review PRs is **separate**: repository **Settings > Actions > General > Workflow permissions > Allow GitHub Actions to create and approve pull requests** is an owner-controlled setting. It does not authorize a Free product release.
+After an authorized deployment, inspect the exact production URL and every route: homepage; resize, crop, compress, rotate, convert, photo sheet, signature maker, application photo, image to PDF; privacy, terms and support. Check CSP and security headers on pages, true 404 responses on unknown/API paths, TLS/redirect behavior, no analytics injection, no server endpoints and no image-data egress. Keep only redacted response evidence. These checks have not yet run against Cloudflare.
 
-**Allowed now:** review the Free plan, set up account security, prepare source/build tooling, run local offline/static tests, review the checklists. **Not approved:** a public `pages.dev` deploy, release tag, automatic deployment or paid resource. A Pages URL becomes reachable on the Internet as soon as deployed; `noindex` alone is not access control.
+## D. Roll back or withdraw
 
-## 3. Cloudflare account setup (owner only; no deployment)
+- For an initial release incident, stop future deployment runs, disable the dedicated `imgengine` workers.dev subdomain, then verify the public hostname no longer serves assets. Keep incident evidence and do not touch `white-tooth-f003`.
+- For an update, select only a previously verified known-good Worker version/deployment using Cloudflare’s documented rollback mechanism; verify the restored version, archive digest, headers and routes. Do not overwrite tags or assume rollback repairs a privacy/legal defect.
+- A public rollback rehearsal or deployment has not occurred. The operator must record who acted, exact version and outcome in the detached hosting/rollback evidence.
 
-1. Open <https://dash.cloudflare.com/>. Sign up/sign in and confirm you control the account email. Select **Free** and verify that the account has not been upgraded or enabled additional paid features. Enable two-factor authentication and store recovery methods securely.
-2. In the dashboard, find **Workers & Pages**. Review the Pages Free limits, plan, memberships and any billing/usage settings. A **`*.pages.dev` address does not require buying a domain or a VPS**; a custom domain is optional and domain registration may cost money.
-3. **Choose Direct Upload when an approved deployment is ready**. In current Cloudflare documentation the dashboard path is **Workers & Pages → Create application → Get started → Drag and drop your files** (labels can change). Do **not** select Git integration: its branch auto-publish is not part of this release plan, and Direct Upload projects cannot later be converted in place to Git integration.
-4. **Stop before pressing Deploy site** while launch gates are blocked. Project creation during the drag-and-drop flow may immediately publish an asset; do not assume a draft project is private. For an owner-authorized internal rehearsal, use access controls configured and tested **before** sharing preview URLs. Preview URLs are Internet-reachable unless protected. The current owner request does not independently authorize a public rehearsal upload.
+## Evidence status and official references
 
-Official references: [Cloudflare Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/), [Pages Free limits](https://developers.cloudflare.com/pages/platform/limits/), [Preview protection](https://developers.cloudflare.com/pages/configuration/preview-deployments/).
+The current `main` baseline is `ee8ba766578a3144f2ec6a8b90d0ed4d3ad00dfd` with post-merge run [47606076929](https://github.com/Rofikali/imgengine/actions/runs/47606076929), 12/12 successful. This does not verify this branch or approve a release. PR-head CI, final source freeze, signed exact-artifact approval, token/environment setup, account billing reconciliation, legal and manual acceptance, and Cloudflare live smoke remain outstanding.
 
-## 4. Prepare the exact static build in the existing Linux/Docker workflow
-
-1. Use the repository's Ubuntu **24.04** / Playwright **1.58.2** verified container build environment, Node **24**, and `pnpm@10.34.9`. Do not substitute Windows local builds for authoritative CI. Source must be a **reviewed, immutable commit**, not whichever `main` happens to be checked out.
-2. In that Ubuntu environment, at the repository root, inspect the source: `git rev-parse HEAD`, `git status --porcelain`, `git tag -l free-v1.0.0`. Freeze the approved source when authorized. From `imgengine-saas/frontend` run these **preparation** commands:
-
-```bash
-# Execute inside an approved Ubuntu 24.04 container with Node 24 and pnpm 10.34.9
-cd imgengine-saas/frontend
-node --version
-corepack enable
-pnpm --version
-pnpm install --frozen-lockfile
-
-# These are mandatory source and static boundaries, not optional warnings
-pnpm run verify:free-release-dependencies
-pnpm run typecheck
-pnpm test
-pnpm run build:free-static
-pnpm run verify:free-static
-pnpm run test:browser:free-static
-
-# Observe the generated upload ROOT, not a Nitro/server output
-test -f .output/public/index.html
-test -f .output/public/404.html
-test -f .output/public/_headers
-test ! -e .output/public/_worker.js
-test ! -e .output/public/_routes.json
-```
-
-The four-browser runner needs the correctly installed Playwright browser engines and sufficient shared memory; using the same pinned CI container avoids false discrepancies. The exact-head **full native/Docker/browser GitHub CI** must also be green. The separate browser-local test suite remains a release check as documented in the existing playbook.
-
-3. The **manual, read-only** workflow **GitHub → Actions → IMGENGINE Free v1.0.0 manual release preflight → Run workflow** can create candidate evidence after static verification. It intentionally keeps the publication/legal job failing while authorizations are missing. The source-bound candidate JSON is **not** an immutable signed archive and must not be mistaken for permission to deploy.
-4. After closing the release blockers, an independent release operator must freeze the exact source SHA, hash/store the complete static artifact in a protected immutable archive, collect SBOM/license/security evidence, compare manifests and verify the approved **post-freeze** publication attestation. Capture the source SHA, artifact SHA-256, CI run IDs, reviewer and UTC approval time outside any self-referential tracked Git manifest.
-
-**Never upload the source root, `.output/` as a whole, `.output/server`, `node_modules`, `backend`, `infra`, `.env` or a generic `nuxt build` output.**
-
-## 5. Deploy after an explicit, documented GO decision
-
-Only after all gates in [the launch-gate worksheet](CLOUDFLARE_LAUNCH_GATE_AND_SMOKE_TEST.md) are complete and owner approves the exact artifact and target account:
-
-**Dashboard method (recommended for the first release):**
-
-1. Log into the correct Cloudflare account, open **Workers & Pages**, and select **Create application → Get started → Drag and drop your files**.
-2. Enter an owner-approved, available project name. The eventual production URL follows `https://<actual-project>.pages.dev` (Cloudflare may append characters if the name is taken); **never guess or record this as a real deployed site before Cloudflare reports it**.
-3. Drag the **contents of the approved static output folder** (or ZIP with the output files at the ZIP root) into Direct Upload. The archive root must have `index.html`, `404.html` and `_headers`, **not** an extra `public/` parent folder. Cloudflare dashboard supports folders and ZIPs.
-4. Review project, Free plan and uploaded files, then select **Deploy site** / **Save and Deploy** as the dashboard directs. Record the **actual** URL and deployment ID. This operation makes the site reachable; no independent confirmation step should be assumed.
-
-**Authenticated CLI alternative (only on the owner's trusted terminal after GO):**
-
-```bash
-# From imgengine-saas/frontend after verified output exists:
-npx wrangler login
-npx wrangler pages project create     # first time: choose the approved project/branch
-npx wrangler pages deploy .output/public --project-name=<ACTUAL_PROJECT_NAME>
-```
-
-Do not paste API tokens into chat, PRs, shell screenshots or files. The CLI consumes a **folder**, not ZIP. For deliberate preview vs production deployment, inspect the official `--branch` behavior and the project's actual production branch before invoking; Direct Upload does not automatically publish each `main` push.
-
-Official method: <https://developers.cloudflare.com/pages/get-started/direct-upload/>.
-
-## 6. Validate the REAL Cloudflare deployment before announcing v1.0.0
-
-Use the **actual** `https://...` URL from the dashboard and fill out [the deployment evidence worksheet](CLOUDFLARE_LAUNCH_GATE_AND_SMOKE_TEST.md). Required observations:
-
-- HTTPS/certificate, root and five tool routes plus `/privacy`, `/terms`, `/support` (approved final notices); verify all nine static routes and correct navigation on phone and desktop.
-- Root and tool responses include **actual** live CSP with `default-src 'none'`, `script-src 'self'`, `connect-src 'self' blob:`, `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`; reconcile actual header scope and redirect behavior against the approved `_headers`.
-- `/does-not-exist`, `/api/render` and other forbidden APIs return a **real HTTP 404**, not the homepage, a successful SPA fallback or a function response.
-- All five features work in Chromium, Firefox and WebKit/Safari; keyboard/accessibility, PNG/JPEG/EXIF behavior and resource cleanup are acceptable; inspect Developer Tools to ensure no image bytes, filenames or metadata are sent to an application server. Do not claim Cloudflare receives **no** normal request metadata.
-- Confirm there is no Pages Function/Worker deploy, no external runtime dependency, unexpected analytics, paid resource, custom cache rule or changed CDN asset. Verify actual usage, budget and rollback path.
-- Record the exact approved source SHA, archived digest, checked CDN URL/deployment ID, real response headers, pass/fail matrix, operator/owner approvals and UTC timestamp. If any required check is red or unknown: **NO GO**, do not announce or tag a public release.
-
-## 7. Version identity, rollback and finance
-
-- Canonical **proposed** final annotated Git tag is `free-v1.0.0`, **not** an unreviewed `v1.0.0`. Create it only after the release's independent source, archive, security/legal, owner and live-host decision have been recorded. Never rewrite a published tag to conceal a bad deployment.
-- Cloudflare Pages supports reverting to an earlier production deployment, but **the first deployment may have no known-good rollback target**. Owner must approve an emergency exposure restriction/withdrawal plan before launch. Preserve the immutable source archive outside Cloudflare: provider deployment retention is not an indefinite artifact archive.
-- **Cost policy:** Free static-only Pages requests are listed as free and unlimited; current Pages Free plan includes **20,000 site files**, **25 MiB max per asset** and applicable deployment limits. Optional domains, Workers/Functions, R2 or upgrades have separate policies/costs. Confirm billing/usage settings yourself; avoid creating any chargeable product just to host IMGENGINE Free.
-
-Official references: [Pages pricing (static vs Functions)](https://developers.cloudflare.com/pages/functions/pricing/), [Limits](https://developers.cloudflare.com/pages/platform/limits/), [Rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/), [HTTP headers](https://developers.cloudflare.com/pages/configuration/headers/), [Serving Pages/404](https://developers.cloudflare.com/pages/configuration/serving-pages/).
-
-## 8. Release decision summary
-
-**YES, suitable hosting architecture. NO, not production-authorized today.** First repair/re-verify the Firefox privacy CI regression on the **latest release source**, then approve real legal/support/privacy information, implement/verify independent publication attestation and immutable artifact archive, review Cloudflare free-plan exposure, and obtain explicit owner GO. Only then use the above deployment process. The GitHub source merge, this guide and any ChatGPT response do **not** create a Cloudflare account, public site, final release tag or approved artifact.
+References: [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/), [billing and limits](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [static headers](https://developers.cloudflare.com/workers/static-assets/headers/), [workers.dev routing](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), [version rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/).
