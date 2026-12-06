@@ -139,9 +139,17 @@ jobs:
           pnpm run build:free-static
           pnpm run verify:free-static
           pnpm run verify:free-publication-ready
-          cd "$GITHUB_WORKSPACE"
-          pnpm --dir tools/free-workers-publisher run dry-run
-          pnpm --dir tools/free-workers-publisher run test:static-host
+      - name: Dry-run pinned Wrangler configuration against the static candidate
+        working-directory: tools/free-workers-publisher
+        run: pnpm run dry-run
+      - name: Smoke-test Workers local static hosting, headers and 404s
+        working-directory: tools/free-workers-publisher
+        run: pnpm run test:static-host
+      - name: Continue static candidate evidence generation
+        working-directory: imgengine-saas/frontend
+        shell: bash
+        run: |
+          set -euo pipefail
           review_dir="$RUNNER_TEMP/imgengine-free-rc-evidence"
           mkdir -p "$review_dir"
           node scripts/write-free-browser-sbom.mjs .output/public > "$review_dir/browser-sbom.json"
