@@ -9,6 +9,7 @@
 - Preserve the current `white-tooth-f003` Worker. Before any future deployment, a read-only script inventory must confirm `imgengine` is absent; incomplete/forbidden inventory is a hard stop.
 - Deploy only the already verified static archive with pinned Wrangler. No `main`, Worker code, bindings, secrets, service APIs, automatic Workers Builds, PR deployments or rebuild after approval.
 - Maintain the zero-expenditure target. Current owner account screenshots are evidence of Free/no invoice/no payment method shown, not proof of a numeric zero balance or absence of unreadable resources.
+- Cloudflare's official [Static Assets billing terms](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) currently say static asset requests are free and unlimited and storage has no additional charge. The candidate is 80 files / 1,051,311 bytes, within the Free limit of 20,000 files per Worker version and 25 MiB per file ([platform limits](https://developers.cloudflare.com/workers/platform/limits/)). The script-free config avoids metered Worker execution. Recheck the terms at approval; this says nothing about accrued charges or unrelated account products.
 
 ## Current review candidate and dispatch inputs
 

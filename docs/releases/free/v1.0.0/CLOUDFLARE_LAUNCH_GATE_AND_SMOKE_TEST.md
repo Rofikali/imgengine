@@ -12,9 +12,11 @@ On 6 December the owner reported Workers Free active, no payment method/invoices
 
 The owner reconfirmed on 7 December that IMGENGINE Free has no user charge and image processing stays in each user's browser. These are product requirements; Cloudflare delivery metadata remains a separate disclosed data path, and account billing evidence is still required to substantiate the zero-expenditure hosting decision.
 
+Cloudflare's official [Workers Static Assets billing terms](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) currently state asset requests are free and unlimited and storage has no additional charge. The official [Free limits](https://developers.cloudflare.com/workers/platform/limits/) allow 20,000 assets per Worker version and 25 MiB per file; this candidate contains 80 files totaling 1,051,311 bytes and has no executable Worker script or bindings. That supports a zero-additional-hosting-charge design under the current published terms, subject to rechecking before approval. It does not establish the account's pre-existing balance or costs from other services.
+
 | Account gate | Evidence required before GO | Current state |
 |---|---|---|
-| Free plan / accrued charges / billing access | Dated owner review of actual plan, subscriptions, invoices and usage; explain inaccessible 403 scope | Free plan reported; billing amount unavailable, zero charges not established |
+| Static hosting charge / account billing scope | Confirm current static-asset terms and Free limits; disclose whether account-wide billing was readable | Static requests/storage currently documented free; candidate is in limits. Account-wide accrued/unrelated charges remain unknown because the supplied credential lacks billing access. |
 | Account MFA / recovery / memberships | Owner verifies account-wide enforcement, recovery readiness and least privilege | PARTIAL; individual MFA reported on |
 | Existing services and logs | Inspect any unreadable resource/token inventories; document logging/analytics, retention and metadata disclosures | PARTIAL; no enabling changes |
 | Target collision | Full account Worker list must show `imgengine` absent; fail closed if inventory cannot be read completely | Cloudflare AI reports name/hostname available; deployment workflow still performs a fresh fail-closed check |

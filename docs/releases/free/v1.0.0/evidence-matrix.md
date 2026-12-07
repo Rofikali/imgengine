@@ -8,7 +8,8 @@
 | Main CI and exact-source preflight | PASS | Main run `47820357254` 12/12; candidate run `47811318315`; Docker independently verified artifact `16057387692`. |
 | Browser-local processing and privacy | Automated candidate checks PASS | Manual device, assistive-technology and physical-print acceptance must be recorded by actual observers; live-host data-egress smoke awaits authorized deployment. |
 | Legal, notices, support, license and font-data rights | BLOCKED | Obtain independent review and approval of current notice text and distributed package/font-data terms. |
-| Cloudflare zero-expenditure evidence | PARTIAL | Free plan, no payment method/invoices displayed, and target availability are owner-supplied; billing API could not read charges. Supply dated billing evidence or record a signed access limitation. |
+| Workers static-asset delivery charge | PASS under currently published terms | Cloudflare states static requests and storage are free; this 80-file, 1,051,311-byte, script-free candidate is within Free limits. Recheck official terms before approval. |
+| Account-wide accrued or unrelated charges | UNKNOWN | Billing was unreadable to the supplied credential. Owner should check the account billing view if available or record that prior/unrelated charges cannot be established; do not represent this as a confirmed $0 balance. |
 | Account baseline and operations | PARTIAL | Obtain timestamped `white-tooth-f003` settings/bindings/observability baseline, plus rollback rehearsal and support/incident decision. |
 | Signed evidence bundle and exact-artifact approval | NOT PREPARED | Seven evidence files, trusted Ed25519 signature, protected `free-production` environment, and separate exact-artifact deployment approval are required. |
 | Cloudflare publication, live smoke, release tag | NOT RUN / NOT AUTHORIZED | Deploy only after exact-artifact approval; tag only after hosted acceptance and separate tag approval. |
