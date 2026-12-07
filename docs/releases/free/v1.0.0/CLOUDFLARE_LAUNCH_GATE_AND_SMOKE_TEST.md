@@ -2,7 +2,7 @@
 
 **Current decision: NO-GO / NOT DEPLOYED.** The owner selected a dedicated Workers Static Assets Worker `imgengine`, with only `https://imgengine.alirofikr.workers.dev` exposed for production and version previews off. Keep `white-tooth-f003` unchanged. This host choice does not authorize deployment. This current worksheet supersedes older Pages project/Direct Upload assumptions below; use the [Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md) and [A-to-Z procedure](HOST_ON_CLOUDFLARE_A_TO_Z.md).
 
-Current main: `262ff02d5faad2f1b5ad48304776206279d50b86`; all 12 post-merge checks passed in [47806385094](https://github.com/Rofikali/imgengine/actions/runs/47806385094). Exact-main read-only preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315) succeeded and produced candidate `16057387692`. Its local independent artifact verification is blocked because Docker Desktop's Linux engine is unavailable. Candidate is not independently verified or approved; this is not a freeze or release approval. Product remains nine browser-local tools and NOT RELEASED.
+Current main: `262ff02d5faad2f1b5ad48304776206279d50b86`; all 12 post-merge checks passed in [47806385094](https://github.com/Rofikali/imgengine/actions/runs/47806385094). Exact-main read-only preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315) succeeded and produced candidate `16057387692`. The candidate’s source, static tree, archive, config, inventory and license file were independently verified in Ubuntu 24.04 Docker. It remains unapproved and is not a freeze or release approval. Product remains nine browser-local tools and NOT RELEASED.
 
 ## Owner supplied account observations
 
@@ -26,9 +26,9 @@ Record every value from the final candidate; do not infer it from this PR or old
 | Canonical tag | `free-v1.0.0`; NOT CREATED; separate tag authorization required |
 | Frozen exact source SHA | Not frozen. Candidate source: `262ff02d5faad2f1b5ad48304776206279d50b86` |
 | Candidate run | Successful preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315); artifact ID `16057387692`, 7-day retention; local independent verification BLOCKED (Docker unavailable). |
-| Static archive SHA-256 / tree SHA-256 | Not independently verified; record only after Ubuntu Docker verification. |
-| `wrangler.free-static.json` SHA-256 | Current candidate digest awaits local Docker verification; previous verified config SHA-256: `3e54209b93eaa487f54b74e1d1b7e86e891722866b41813d2aef70b22f1f05b7` |
-| SBOM / third-party license evidence | Preflight generated CycloneDX and bundled third-party license evidence; local artifact verification is blocked and independent review remains pending |
+| Static archive SHA-256 / tree SHA-256 | `f48c20060bd18ce9d9fbc28f44be550adaa2cc87fe453534aedac43ac0c07f51` / `54b336aaabd22eb776f1e6810b51247f69d6e3b3c2de57f830fdcf897447f875` |
+| `wrangler.free-static.json` SHA-256 | `3e54209b93eaa487f54b74e1d1b7e86e891722866b41813d2aef70b22f1f05b7` |
+| SBOM / third-party license evidence | CycloneDX SBOM: 21 components; `_nuxt/third-party-licenses.txt` SHA-256 `c8ed09f2ed03d217b74e657a72b8867de6f7fa400bbc3674f6e3f25622db6c26`; independent approval pending |
 | Seven detached review files and Ed25519 signature | PENDING: provenance, SBOM, licenses, legal/privacy, security, acceptance, hosting/billing/rollback |
 | Trusted public key / environment protection / API token | Owner-managed configuration pending; none created here |
 | Separate exact-artifact deployment approval | PENDING; required before dispatch |
