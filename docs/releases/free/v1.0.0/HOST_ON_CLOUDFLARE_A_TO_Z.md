@@ -1,6 +1,6 @@
 # IMGENGINE Free v1.0.0 — Cloudflare Workers Static Assets A-to-Z
 
-**6 December 2026 — preparation only; NO-GO.** Current direction is a dedicated assets-only Worker `imgengine`. Preserve `white-tooth-f003`. Owner selected only `https://imgengine.alirofikr.workers.dev` for the production host; preview URLs must remain disabled. This configuration choice does not approve a deployment. See the [current Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md), [deployment workflow](../../../.github/workflows/free-v1-workers-deploy.yml) and [publication handoff](CODEX_PUBLICATION_HANDOFF.md).
+**7 December 2026 — preparation only; NO-GO.** Current direction is a dedicated assets-only Worker `imgengine`. Preserve `white-tooth-f003`. Owner selected only `https://imgengine.alirofikr.workers.dev` for the production host; preview URLs must remain disabled. Exact-main candidate and Docker verification passed, but legal/license review, signed evidence, account/billing reconciliation, manual acceptance and separate exact-artifact approval are still required. This configuration choice does not approve a deployment. See the [current Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md), [deployment workflow](../../../.github/workflows/free-v1-workers-deploy.yml) and [publication handoff](CODEX_PUBLICATION_HANDOFF.md).
 
 ## Release boundaries
 
@@ -37,6 +37,6 @@ After an authorized deployment, inspect the exact production URL and every route
 
 ## Evidence status and official references
 
-The current `main` baseline is `ee8ba766578a3144f2ec6a8b90d0ed4d3ad00dfd` with post-merge run [47606076929](https://github.com/Rofikali/imgengine/actions/runs/47606076929), 12/12 successful. This does not verify this branch or approve a release. PR-head CI, final source freeze, signed exact-artifact approval, token/environment setup, account billing reconciliation, legal and manual acceptance, and Cloudflare live smoke remain outstanding.
+The current `main` baseline is `37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a`; post-merge run [47820357254](https://github.com/Rofikali/imgengine/actions/runs/47820357254) passed 12/12. Product source `262ff02d5faad2f1b5ad48304776206279d50b86` passed exact-main preflight [47811318315], artifact `16057387692` was independently verified in Ubuntu 24.04 Docker, and the candidate remains unapproved. Separate signed exact-artifact approval, protected environment setup, account/billing reconciliation, legal/license and manual acceptance, and Cloudflare live smoke remain outstanding.
 
 References: [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/), [billing and limits](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [static headers](https://developers.cloudflare.com/workers/static-assets/headers/), [workers.dev routing](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), [version rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/).

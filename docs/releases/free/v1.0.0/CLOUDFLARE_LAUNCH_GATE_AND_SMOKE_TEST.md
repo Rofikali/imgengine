@@ -4,9 +4,13 @@
 
 Current main: `37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a`; its post-merge CI [47820357254](https://github.com/Rofikali/imgengine/actions/runs/47820357254) passed all 12 checks. PR #175 was documentation-only. Product candidate source `262ff02d5faad2f1b5ad48304776206279d50b86` passed all 12 source checks and preflight, then was independently verified in Ubuntu 24.04 Docker. Candidate artifact `16057387692` remains unapproved and is not a freeze or release approval. Product remains nine browser-local tools and NOT RELEASED.
 
+On 7 December, the local Ubuntu 24.04.5 Free frontend container (Node 24.22.3, pnpm 10.34.9) reran the compiled publication guard against the extracted candidate and printed the expected static-tree digest. The strict production dependency audit also passed with zero findings at critical, high, moderate or low. These checks validate artifact contents and dependency state; they do not resolve legal/license rights, certify Cloudflare billing, or approve publication.
+
 ## Owner supplied account observations
 
 On 6 December the owner reported Workers Free active, no payment method/invoices shown, Free entitlements, one Super Administrator with user MFA, no Pages project, and an existing separate `white-tooth-f003` Worker. A later Cloudflare AI read-only report supplied by the owner says the account remains Free, there is one Worker, and `imgengine` plus `imgengine.alirofikr.workers.dev` are available. The report did not include an observation timestamp. It could not read billing. Earlier Billable Usage showed “No data” and the billing API returned 403; this is not a numeric zero bill. A fresh `white-tooth-f003` configuration/bindings baseline was requested and is not yet recorded. Account-wide MFA enforcement, recovery, token/OAuth inventory, some products and retention remain unavailable or unconfirmed. Keep underlying screenshots and identifiers private.
+
+The owner reconfirmed on 7 December that IMGENGINE Free has no user charge and image processing stays in each user's browser. These are product requirements; Cloudflare delivery metadata remains a separate disclosed data path, and account billing evidence is still required to substantiate the zero-expenditure hosting decision.
 
 | Account gate | Evidence required before GO | Current state |
 |---|---|---|
