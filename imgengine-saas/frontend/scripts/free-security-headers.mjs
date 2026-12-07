@@ -3,8 +3,8 @@ import { readdirSync, readFileSync, statSync, existsSync, writeFileSync, lstatSy
 import { extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-// F5-HOST-HDR-01 — Cloudflare Pages _headers for STATIC ASSETS only.
-// Strictly no Functions, Workers, runtime API, domain or deploy configured here.
+// F5-HOST-HDR-01 — Cloudflare Workers Static Assets _headers for static files only.
+// No executable Worker entry point, binding, runtime API, custom domain or deploy is configured here.
 const REQUIRED_HEADER_NAMES = Object.freeze([
   'Content-Security-Policy',
   'X-Content-Type-Options',

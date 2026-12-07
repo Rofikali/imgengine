@@ -31,7 +31,7 @@ function walk(root) {
     }
     if (!st.isFile()) throw Error('Non-file static output: ' + relative(root, path))
     files.push(path)
-    if (files.length > MAX_FILES) throw Error('Cloudflare Pages static file count exceeds limit')
+    if (files.length > MAX_FILES) throw Error('Cloudflare Workers Free static asset count exceeds limit')
   }
   visit(root)
   return files
@@ -63,7 +63,7 @@ export function auditFreeStatic(root) {
     if (extname(name).toLowerCase() === '.map') throw Error('Source map requires separate approval: ' + name)
     if (name !== '_headers' && !allowed.has(extname(name).toLowerCase())) throw Error('Unapproved file type in Free artifact: ' + name)
     const data = readFileSync(path)
-    if (data.length > MAX_FILE_BYTES) throw Error('Cloudflare Pages per-file limit exceeded: ' + name)
+    if (data.length > MAX_FILE_BYTES) throw Error('Cloudflare Workers Static Assets per-file limit exceeded: ' + name)
     total += data.length
     if (/\.(?:html|js|mjs|css|json|svg|txt)$/i.test(name)) {
       const text = data.toString('utf8')

@@ -1,0 +1,20 @@
+{
+  "name": "@imgengine/free-workers-publisher",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=20.0.0 <25"
+  },
+  "scripts": {
+    "check-config": "node src/check-config.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:static-host": "node src/test-static-host.mjs",
+    "verify-candidate": "node src/verify-candidate-artifact.mjs",
+    "wrangler-version": "wrangler --version",
+    "dry-run": "wrangler deploy --dry-run --config ../../wrangler.free-static.json"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.0"
+  }
+}

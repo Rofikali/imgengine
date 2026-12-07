@@ -21,10 +21,14 @@
     "type": "verified-static-assets-only",
     "candidate_output": "imgengine-saas/frontend/.output/public",
     "build_environment": "ubuntu-24.04-docker",
-    "hosting_target": "cloudflare-pages",
-    "upload_method": "direct-upload",
+    "hosting_target": "cloudflare-workers-static-assets",
+    "upload_method": "pinned-wrangler-assets-only",
     "nuxt_server_runtime_allowed": false,
     "cloudflare_pages_functions_allowed": false,
+    "cloudflare_worker_script_allowed": false,
+    "worker_bindings_allowed": false,
+    "worker_previews_allowed": false,
+    "workers_paid_allowed": false,
     "public_rust_or_c_api_allowed": false,
     "server_image_upload_allowed": false,
     "automatic_git_deployment_allowed": false
@@ -47,7 +51,8 @@
   },
   "production": {
     "owner_approval_reference": null,
-    "pages_project": null,
+    "worker_name": "imgengine",
+      "target_url": "https://imgengine.alirofikr.workers.dev",
     "deployment_id": null,
     "public_url": null,
     "deployed_at_utc": null

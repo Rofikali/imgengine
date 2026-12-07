@@ -70,6 +70,10 @@
         "upload_method",
         "nuxt_server_runtime_allowed",
         "cloudflare_pages_functions_allowed",
+        "cloudflare_worker_script_allowed",
+        "worker_bindings_allowed",
+        "worker_previews_allowed",
+        "workers_paid_allowed",
         "public_rust_or_c_api_allowed",
         "server_image_upload_allowed",
         "automatic_git_deployment_allowed"
@@ -94,6 +98,18 @@
           "type": "boolean"
         },
         "cloudflare_pages_functions_allowed": {
+          "type": "boolean"
+        },
+        "cloudflare_worker_script_allowed": {
+          "type": "boolean"
+        },
+        "worker_bindings_allowed": {
+          "type": "boolean"
+        },
+        "worker_previews_allowed": {
+          "type": "boolean"
+        },
+        "workers_paid_allowed": {
           "type": "boolean"
         },
         "public_rust_or_c_api_allowed": {
@@ -200,7 +216,8 @@
       "additionalProperties": false,
       "required": [
         "owner_approval_reference",
-        "pages_project",
+        "worker_name",
+        "target_url",
         "deployment_id",
         "public_url",
         "deployed_at_utc"
@@ -212,7 +229,13 @@
             "null"
           ]
         },
-        "pages_project": {
+        "worker_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target_url": {
           "type": [
             "string",
             "null"

@@ -1,7 +1,7 @@
 name: IMGENGINE Free v1.0.0 manual release preflight
 
 # On-demand read-only release evidence. Intentionally does not create a tag,
-# GitHub Release, Pages project, deployment, domain, token or paid resource.
+# GitHub Release, Worker deployment, domain, token or paid resource.
 on:
   workflow_dispatch:
 
@@ -64,15 +64,21 @@ jobs:
           if (p.product !== 'imgengine-free' || p.version !== '1.0.0' ||
               p.source_control?.proposed_immutable_tag !== 'free-v1.0.0' ||
               p.distribution?.type !== 'verified-static-assets-only' ||
-              p.distribution?.hosting_target !== 'cloudflare-pages' ||
-              p.distribution?.upload_method !== 'direct-upload' ||
+              p.distribution?.hosting_target !== 'cloudflare-workers-static-assets' ||
+              p.distribution?.upload_method !== 'pinned-wrangler-assets-only' ||
               p.distribution?.automatic_git_deployment_allowed !== false ||
-              p.distribution?.cloudflare_pages_functions_allowed !== false) {
+              p.distribution?.cloudflare_pages_functions_allowed !== false ||
+              p.distribution?.cloudflare_worker_script_allowed !== false ||
+              p.distribution?.worker_bindings_allowed !== false ||
+              p.distribution?.worker_previews_allowed !== false ||
+              p.distribution?.workers_paid_allowed !== false ||
+              p.production?.worker_name !== 'imgengine' ||
+              p.production?.target_url !== 'https://imgengine.alirofikr.workers.dev' ||
+              p.production?.public_url !== null || p.production?.deployment_id !== null) {
             throw Error('Release plan deviates from approved Free-only scope')
           }
-          console.log('Release-plan identity and Free-only Cloudflare boundary valid')
+          console.log('Release plan is dedicated imgengine static assets only, Workers Free, and no automation')
           NODE
-
   reproduce-static-candidate:
     name: F5 Free static artifact and four-browser QA (NOT a release)
     runs-on: ubuntu-24.04
@@ -102,6 +108,15 @@ jobs:
           # Git metadata may be unavailable inside the Playwright job container.
           # Frozen installation is the source-locked integrity check; never
           # regenerate or silently amend a production candidate lockfile.
+      - name: Install isolated pinned Wrangler tooling and verify static-only config
+        working-directory: tools/free-workers-publisher
+        run: |
+          corepack enable
+          test "$(pnpm --version)" = "10.34.9"
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm audit --audit-level low
+          pnpm run check-config
+          pnpm run test
       - name: Unit, type and browser-local regression
         working-directory: imgengine-saas/frontend
         run: |
@@ -124,6 +139,17 @@ jobs:
           pnpm run build:free-static
           pnpm run verify:free-static
           pnpm run verify:free-publication-ready
+      - name: Dry-run pinned Wrangler configuration against the static candidate
+        working-directory: tools/free-workers-publisher
+        run: pnpm run dry-run
+      - name: Smoke-test Workers local static hosting, headers and 404s
+        working-directory: tools/free-workers-publisher
+        run: pnpm run test:static-host
+      - name: Continue static candidate evidence generation
+        working-directory: imgengine-saas/frontend
+        shell: bash
+        run: |
+          set -euo pipefail
           review_dir="$RUNNER_TEMP/imgengine-free-rc-evidence"
           mkdir -p "$review_dir"
           node scripts/write-free-browser-sbom.mjs .output/public > "$review_dir/browser-sbom.json"
@@ -140,7 +166,7 @@ jobs:
           test -f .output/public/_headers
           test -f .output/public/404.html
           if test -f .output/public/_worker.js || test -f .output/public/_routes.json; then
-            echo "::error::Pages Functions/Workers output forbidden for Free release"
+            echo "::error::Worker code or Pages routing output forbidden for Free release"
             exit 1
           fi
           printf 'Source SHA: %s\n' "$GITHUB_SHA"
@@ -178,11 +204,14 @@ jobs:
             test -s "$RUNNER_TEMP/imgengine-free-rc-evidence/$name"
             cp "$RUNNER_TEMP/imgengine-free-rc-evidence/$name" "$destination/"
           done
+          cp "$RUNNER_TEMP/imgengine-free-rc-evidence/candidate-static.tar" "$destination/"
           (cd .output/public && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > "$destination/static-files.sha256"
-      - name: Attach REVIEW-ONLY candidate evidence JSON, never the unapproved static site
-        uses: actions/upload-artifact@v4
+          cp "$GITHUB_WORKSPACE/wrangler.free-static.json" "$destination/"
+          (cd "$GITHUB_WORKSPACE" && sha256sum wrangler.free-static.json) > "$destination/wrangler-config.sha256"
+      - name: Attach short-retention REVIEW-ONLY candidate archive and evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: free-v1-candidate-evidence
+          name: free-v1-workers-candidate
           path: free-review-evidence/
           if-no-files-found: error
           retention-days: 7
