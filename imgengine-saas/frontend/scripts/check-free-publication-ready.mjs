@@ -73,6 +73,8 @@ try {
   for (const route of ['privacy', 'terms', 'support']) {
     const page = readFileSync(join(output, route, 'index.html'), 'utf8')
     if (placeholders.test(page) || !page.includes('mailto:alirofikr@gmail.com')) throw Error('Invalid compiled notice: ' + route)
+    if (route === 'privacy' && (!page.includes('Cloudflare Workers Static Assets delivers the static site.') ||
+        page.includes('Cloudflare Pages'))) throw Error('Privacy notice host disclosure does not match the Workers Static Assets release target')
     if (route === 'terms' && !page.includes('href="/_nuxt/third-party-licenses.txt"')) throw Error('Missing Terms license link')
     if (route === 'terms' && !page.includes('href="/_nuxt/Adobe-Core14-MustRead.html.txt"')) throw Error('Missing Terms font data link')
   }
