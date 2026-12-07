@@ -2,19 +2,19 @@
 
 **Current decision: NO-GO / NOT DEPLOYED.** The owner selected a dedicated Workers Static Assets Worker `imgengine`, with only `https://imgengine.alirofikr.workers.dev` exposed for production and version previews off. Keep `white-tooth-f003` unchanged. This host choice does not authorize deployment. This current worksheet supersedes older Pages project/Direct Upload assumptions below; use the [Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md) and [A-to-Z procedure](HOST_ON_CLOUDFLARE_A_TO_Z.md).
 
-Current main: `37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a`; its post-merge CI [47820357254](https://github.com/Rofikali/imgengine/actions/runs/47820357254) is pending. PR #175 was documentation-only. Product candidate source `262ff02d5faad2f1b5ad48304776206279d50b86` passed all 12 checks and preflight, then was independently verified in Ubuntu 24.04 Docker. Candidate artifact `16057387692` remains unapproved and is not a freeze or release approval. Product remains nine browser-local tools and NOT RELEASED.
+Current main: `37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a`; its post-merge CI [47820357254](https://github.com/Rofikali/imgengine/actions/runs/47820357254) passed all 12 checks. PR #175 was documentation-only. Product candidate source `262ff02d5faad2f1b5ad48304776206279d50b86` passed all 12 source checks and preflight, then was independently verified in Ubuntu 24.04 Docker. Candidate artifact `16057387692` remains unapproved and is not a freeze or release approval. Product remains nine browser-local tools and NOT RELEASED.
 
 ## Owner supplied account observations
 
-On 6 December the owner reported Workers Free active, no payment method/invoices shown, Free entitlements, one Super Administrator with user MFA, no Pages project, and an existing separate `white-tooth-f003` Worker. Current-month Billable Usage showed “No data”; billing API returned 403. This is not a numeric zero bill. Account-wide MFA enforcement, recovery, token/OAuth inventory, some Cloudflare products and retention remain unavailable or unconfirmed. Observability returned no recent activity, which does not establish zero provider metadata processing. Retention was unavailable/not shown. Keep underlying screenshots and identifiers private.
+On 6 December the owner reported Workers Free active, no payment method/invoices shown, Free entitlements, one Super Administrator with user MFA, no Pages project, and an existing separate `white-tooth-f003` Worker. A later Cloudflare AI read-only report supplied by the owner says the account remains Free, there is one Worker, and `imgengine` plus `imgengine.alirofikr.workers.dev` are available. The report did not include an observation timestamp. It could not read billing. Earlier Billable Usage showed “No data” and the billing API returned 403; this is not a numeric zero bill. A fresh `white-tooth-f003` configuration/bindings baseline was requested and is not yet recorded. Account-wide MFA enforcement, recovery, token/OAuth inventory, some products and retention remain unavailable or unconfirmed. Keep underlying screenshots and identifiers private.
 
 | Account gate | Evidence required before GO | Current state |
 |---|---|---|
-| Free plan / accrued charges / billing access | Dated owner review of actual plan, subscriptions, invoices and usage; explain inaccessible 403 scope | PARTIAL; zero charges not established |
+| Free plan / accrued charges / billing access | Dated owner review of actual plan, subscriptions, invoices and usage; explain inaccessible 403 scope | Free plan reported; billing amount unavailable, zero charges not established |
 | Account MFA / recovery / memberships | Owner verifies account-wide enforcement, recovery readiness and least privilege | PARTIAL; individual MFA reported on |
 | Existing services and logs | Inspect any unreadable resource/token inventories; document logging/analytics, retention and metadata disclosures | PARTIAL; no enabling changes |
-| Target collision | Full account Worker list must show `imgengine` absent; fail closed if inventory cannot be read completely | Workflow check implemented; not executed |
-| Production host | `imgengine.alirofikr.workers.dev` only; preview URLs disabled; no custom domain | Owner decision recorded; configuration candidate |
+| Target collision | Full account Worker list must show `imgengine` absent; fail closed if inventory cannot be read completely | Cloudflare AI reports name/hostname available; deployment workflow still performs a fresh fail-closed check |
+| Production host | `imgengine.alirofikr.workers.dev` only; preview URLs disabled; no custom domain | Owner decision and reported hostname availability recorded; config candidate |
 
 ## Exact source and release approval
 
@@ -25,7 +25,7 @@ Record every value from the final candidate; do not infer it from this PR or old
 | Product scope | IMGENGINE Free v1.0.0, nine browser-local tools |
 | Canonical tag | `free-v1.0.0`; NOT CREATED; separate tag authorization required |
 | Frozen exact source SHA | Not frozen. Candidate source: `262ff02d5faad2f1b5ad48304776206279d50b86` |
-| Candidate run | Successful preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315); artifact ID `16057387692`, 7-day retention; local independent verification BLOCKED (Docker unavailable). |
+| Candidate run | Successful preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315); artifact ID `16057387692`, 7-day retention; independent Ubuntu 24.04 Docker verification PASS. |
 | Static archive SHA-256 / tree SHA-256 | `f48c20060bd18ce9d9fbc28f44be550adaa2cc87fe453534aedac43ac0c07f51` / `54b336aaabd22eb776f1e6810b51247f69d6e3b3c2de57f830fdcf897447f875` |
 | `wrangler.free-static.json` SHA-256 | `3e54209b93eaa487f54b74e1d1b7e86e891722866b41813d2aef70b22f1f05b7` |
 | SBOM / third-party license evidence | CycloneDX SBOM: 21 components; `_nuxt/third-party-licenses.txt` SHA-256 `c8ed09f2ed03d217b74e657a72b8867de6f7fa400bbc3674f6e3f25622db6c26`; independent approval pending |
