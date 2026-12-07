@@ -2,7 +2,7 @@
 
 **Current decision: NO-GO / NOT DEPLOYED.** The owner selected a dedicated Workers Static Assets Worker `imgengine`, with only `https://imgengine.alirofikr.workers.dev` exposed for production and version previews off. Keep `white-tooth-f003` unchanged. This host choice does not authorize deployment. This current worksheet supersedes older Pages project/Direct Upload assumptions below; use the [Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md) and [A-to-Z procedure](HOST_ON_CLOUDFLARE_A_TO_Z.md).
 
-Current main: `262ff02d5faad2f1b5ad48304776206279d50b86`; all 12 post-merge checks passed in [47806385094](https://github.com/Rofikali/imgengine/actions/runs/47806385094). Exact-main read-only preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315) succeeded and produced candidate `16057387692`. The candidate’s source, static tree, archive, config, inventory and license file were independently verified in Ubuntu 24.04 Docker. It remains unapproved and is not a freeze or release approval. Product remains nine browser-local tools and NOT RELEASED.
+Current main: `37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a`; its post-merge CI [47820357254](https://github.com/Rofikali/imgengine/actions/runs/47820357254) is pending. PR #175 was documentation-only. Product candidate source `262ff02d5faad2f1b5ad48304776206279d50b86` passed all 12 checks and preflight, then was independently verified in Ubuntu 24.04 Docker. Candidate artifact `16057387692` remains unapproved and is not a freeze or release approval. Product remains nine browser-local tools and NOT RELEASED.
 
 ## Owner supplied account observations
 
