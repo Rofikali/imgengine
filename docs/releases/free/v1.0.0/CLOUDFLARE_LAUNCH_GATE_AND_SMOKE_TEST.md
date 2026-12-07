@@ -2,7 +2,7 @@
 
 **Current decision: NO-GO / NOT DEPLOYED.** The owner selected a dedicated Workers Static Assets Worker `imgengine`, with only `https://imgengine.alirofikr.workers.dev` exposed for production and version previews off. Keep `white-tooth-f003` unchanged. This host choice does not authorize deployment. This current worksheet supersedes older Pages project/Direct Upload assumptions below; use the [Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md) and [A-to-Z procedure](HOST_ON_CLOUDFLARE_A_TO_Z.md).
 
-The current main baseline is `ee8ba766578a3144f2ec6a8b90d0ed4d3ad00dfd`; post-merge run [47606076929](https://github.com/Rofikali/imgengine/actions/runs/47606076929) passed all 12 jobs. The Workers implementation branch has not yet passed PR CI. The product remains nine browser-local tools and is NOT RELEASED.
+Current main: `7272d4cd37e4295c7f69c8dd7062ce23604d5100`; exact-main post-merge CI [47755817529](https://github.com/Rofikali/imgengine/actions/runs/47755817529) passed all 15 checks. Exact-main read-only preflight [47755887981](https://github.com/Rofikali/imgengine/actions/runs/47755887981) passed all steps and uploaded candidate artifact `16032239056`. This candidate is `CANDIDATE_NOT_APPROVED`, not a frozen or authorized release. Product remains nine browser-local tools and NOT RELEASED.
 
 ## Owner supplied account observations
 
@@ -24,11 +24,11 @@ Record every value from the final candidate; do not infer it from this PR or old
 |---|---|
 | Product scope | IMGENGINE Free v1.0.0, nine browser-local tools |
 | Canonical tag | `free-v1.0.0`; NOT CREATED; separate tag authorization required |
-| Frozen exact source SHA | PENDING final merge and freeze |
-| Candidate run | PENDING successful manual preflight on protected main |
-| Static archive SHA-256 / tree SHA-256 | PENDING exact candidate |
-| `wrangler.free-static.json` SHA-256 | PENDING exact candidate |
-| SBOM / third-party license evidence | PENDING independent review |
+| Frozen exact source SHA | Not frozen. Current review candidate source: `7272d4cd37e4295c7f69c8dd7062ce23604d5100` |
+| Candidate run | Successful read-only protected-main preflight [47755887981](https://github.com/Rofikali/imgengine/actions/runs/47755887981); artifact ID `16032239056`, 7-day retention |
+| Static archive SHA-256 / tree SHA-256 | Candidate only: `91d01273180972911f4473297dd90ce88724a8e015529283cbd448ae54fdd7e7` / `fb1f8c969e401b623ddd9fc292dc3a40c3f1ade78df704bc1fb4244a4824684a` |
+| `wrangler.free-static.json` SHA-256 | Candidate: `3e54209b93eaa487f54b74e1d1b7e86e891722866b41813d2aef70b22f1f05b7` |
+| SBOM / third-party license evidence | Candidate includes CycloneDX 21 components and bundled third-party license notice; independent approval pending |
 | Seven detached review files and Ed25519 signature | PENDING: provenance, SBOM, licenses, legal/privacy, security, acceptance, hosting/billing/rollback |
 | Trusted public key / environment protection / API token | Owner-managed configuration pending; none created here |
 | Separate exact-artifact deployment approval | PENDING; required before dispatch |
