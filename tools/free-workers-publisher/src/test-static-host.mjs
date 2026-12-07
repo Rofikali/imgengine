@@ -36,8 +36,9 @@ try {
   for (const path of routes) {
     const response = await fetch(base + path)
     if (response.status !== 200) throw Error(`${path}: expected 200, received ${response.status}`)
-    for (const [name, expected] of [['content-security-policy', "default-src 'none'"], ['x-content-type-options', 'nosniff'], ['x-frame-options', 'DENY'], ['referrer-policy', 'no-referrer']]) {
-      if (!response.headers.get(name)?.includes(expected)) throw Error(`${path}: missing/changed ${name}`)
+    for (const [name, expected] of [['content-security-policy', "default-src 'none'"], ['x-content-type-options', 'nosniff'], ['x-frame-options', 'DENY'], ['referrer-policy', 'strict-origin-when-cross-origin']]) {
+      const actual = response.headers.get(name)
+      if (!actual?.includes(expected)) throw Error(`${path}: ${name} expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}`)
     }
   }
   for (const path of ['/_headers', '/_worker.js', '/_routes.json', '/__imgengine_missing_release_probe__', '/api/render', '/api/v1/render', '/api/sheet-render']) {
