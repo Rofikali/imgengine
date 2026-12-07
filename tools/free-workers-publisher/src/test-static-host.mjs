@@ -46,6 +46,8 @@ try {
   }
   console.log(`PASS: Workers Static Assets local smoke (${routes.length} routes, 7 negative paths, headers and 404 handling)`)
 } catch (error) {
+  const detail = String(error?.message ?? error).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A').replaceAll(':', '%3A').replaceAll(',', '%2C')
+  console.error(`::error title=Workers Static Assets local smoke failed::${detail}`)
   console.error('Workers Static Assets local smoke failed:', error.message)
   if (logs) console.error(logs)
   process.exitCode = 1
