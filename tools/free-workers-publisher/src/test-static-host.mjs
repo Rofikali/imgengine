@@ -3,6 +3,8 @@ import {createServer} from 'node:net'
 import {once} from 'node:events'
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
+import {smokeHost, STATIC_ROOT} from './smoke-host.mjs'
+import {verifyFreeHeaders} from '../../../imgengine-saas/frontend/scripts/free-security-headers.mjs'
 
 const cwd = fileURLToPath(new URL('../../..', import.meta.url))
 const wrangler = resolve(cwd, 'tools/free-workers-publisher/node_modules/.bin/wrangler')
@@ -21,7 +23,7 @@ const child = spawn(wrangler, ['dev', '--local', '--ip', '127.0.0.1', '--port', 
 let logs = ''
 for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', chunk => { logs = (logs + chunk).slice(-12000) })
 const base = `http://127.0.0.1:${port}`
-const routes = ['/', '/resize-image', '/crop-image', '/compress-image', '/rotate-image', '/convert-image', '/photo-sheet', '/signature-maker', '/application-photo', '/image-to-pdf', '/privacy', '/terms', '/support']
+
 try {
   let ready = false
   for (let i = 0; i < 80 && !ready; i++) {
@@ -33,19 +35,8 @@ try {
     if (!ready) await new Promise(resolve => setTimeout(resolve, 250))
   }
   if (!ready) throw Error('Wrangler local static server did not become ready')
-  for (const path of routes) {
-    const response = await fetch(base + path)
-    if (response.status !== 200) throw Error(`${path}: expected 200, received ${response.status}`)
-    for (const [name, expected] of [['content-security-policy', "default-src 'none'"], ['x-content-type-options', 'nosniff'], ['x-frame-options', 'DENY'], ['referrer-policy', 'strict-origin-when-cross-origin']]) {
-      const actual = response.headers.get(name)
-      if (!actual?.includes(expected)) throw Error(`${path}: ${name} expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}`)
-    }
-  }
-  for (const path of ['/_headers', '/_worker.js', '/_routes.json', '/__imgengine_missing_release_probe__', '/api/render', '/api/v1/render', '/api/sheet-render']) {
-    const response = await fetch(base + path)
-    if (response.status !== 404) throw Error(`${path}: expected real 404, received ${response.status}`)
-  }
-  console.log(`PASS: Workers Static Assets local smoke (${routes.length} routes, 7 negative paths, headers and 404 handling)`)
+  const result = await smokeHost(base, verifyFreeHeaders(STATIC_ROOT))
+  console.log('PASS: Workers Static Assets local smoke ' + JSON.stringify(result))
 } catch (error) {
   const detail = String(error?.message ?? error).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A').replaceAll(':', '%3A').replaceAll(',', '%2C')
   console.error(`::error title=Workers Static Assets local smoke failed::${detail}`)
