@@ -1,6 +1,6 @@
 # F5-LIVE-RECON-01 — owner-reported Workers deployment
 
-**4 December 2026 — read-only recheck.** The reported Workers URL returned HTTP 200 for / and HTTP 404 for /image-to-pdf/. It cannot supply acceptance evidence for the nine-tool candidate. The reviewed destination remains Pages Direct Upload. Record actual project type, deployment identifier, billing period/amounts and logging/analytics configuration privately.
+**Historical 4 December 2026 — read-only recheck; destination superseded.** The reported Workers URL returned HTTP 200 for / and HTTP 404 for /image-to-pdf/. It cannot supply acceptance evidence for the nine-tool candidate. Pages Direct Upload was the plan at that time; Workers Static Assets is the current target. Record actual project type, deployment identifier, billing period/amounts and logging/analytics configuration privately.
 
 **Status: PARTIAL / no release-certification claim.** On 28 November 2026 the owner identified `https://white-tooth-f003.alirofikr.workers.dev/` as the first online Free release. This read-only reconciliation used the approved Ubuntu 24.04 Free frontend container with no service dependencies. It did not deploy, mutate Cloudflare settings, spend money, upload images or submit a form.
 

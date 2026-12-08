@@ -2,19 +2,27 @@
 
 **Current decision: NO-GO / NOT DEPLOYED.** The owner selected a dedicated Workers Static Assets Worker `imgengine`, with only `https://imgengine.alirofikr.workers.dev` exposed for production and version previews off. Keep `white-tooth-f003` unchanged. This host choice does not authorize deployment. This current worksheet supersedes older Pages project/Direct Upload assumptions below; use the [Workers plan](WORKERS_STATIC_PUBLICATION_PLAN.md) and [A-to-Z procedure](HOST_ON_CLOUDFLARE_A_TO_Z.md).
 
-Current main: `262ff02d5faad2f1b5ad48304776206279d50b86`; all 12 post-merge checks passed in [47806385094](https://github.com/Rofikali/imgengine/actions/runs/47806385094). Exact-main read-only preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315) succeeded and produced candidate `16057387692`. The candidate’s source, static tree, archive, config, inventory and license file were independently verified in Ubuntu 24.04 Docker. It remains unapproved and is not a freeze or release approval. Product remains nine browser-local tools and NOT RELEASED.
+Current main: `37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a`; its post-merge CI [47820357254](https://github.com/Rofikali/imgengine/actions/runs/47820357254) passed all 12 checks. PR #175 was documentation-only. The former candidate source `262ff02d5faad2f1b5ad48304776206279d50b86` and artifact `16057387692` are superseded and must not be used. Current local source `5d591217de74cdd608861311a88634a7deb99335` passed Docker typecheck, 173 unit tests, static build/verification/publication guard, zero-finding strict release audit, and all four browser profiles at 89/89 each. Its detached local archive has 80 files / 1,051,343 bytes; tree SHA-256 `9d11364eeea9f8ab370462bc9a511391482a4429207cf5727d3d1a9ac5c0995e` and tar SHA-256 `e0aaf07b3b98cf2fea047b9617476a45c53d7fa0a3fd0e3cecff1490cae9c76e`. Branch is unpushed; exact-head CI and preflight are NOT RUN. Product remains nine browser-local tools and NOT RELEASED.
+
+**Candidate correction, 7 December:** the compiled privacy notice in that remote artifact named Pages, so artifact `16057387692` is superseded and must not be deployed. Local source `5d591217de74cdd608861311a88634a7deb99335` corrects the host to Workers Static Assets. Its local Docker build and verification passed, but it remains an unpushed review candidate without exact-head GitHub CI or a fresh preflight run. Current local hashes are recorded in the Workers plan and deployment runbook.
+
+On 7 December, the local Ubuntu 24.04.5 Free frontend container (Node 24.22.3, pnpm 10.34.9) reran the compiled publication guard against the extracted candidate and printed the expected static-tree digest. The strict production dependency audit also passed with zero findings at critical, high, moderate or low. These checks validate artifact contents and dependency state; they do not resolve legal/license rights, certify Cloudflare billing, or approve publication.
 
 ## Owner supplied account observations
 
-On 6 December the owner reported Workers Free active, no payment method/invoices shown, Free entitlements, one Super Administrator with user MFA, no Pages project, and an existing separate `white-tooth-f003` Worker. Current-month Billable Usage showed “No data”; billing API returned 403. This is not a numeric zero bill. Account-wide MFA enforcement, recovery, token/OAuth inventory, some Cloudflare products and retention remain unavailable or unconfirmed. Observability returned no recent activity, which does not establish zero provider metadata processing. Retention was unavailable/not shown. Keep underlying screenshots and identifiers private.
+On 6 December the owner reported Workers Free active, no payment method/invoices shown, Free entitlements, one Super Administrator with user MFA, no Pages project, and an existing separate `white-tooth-f003` Worker. A later Cloudflare AI read-only report supplied by the owner says the account remains Free, there is one Worker, and `imgengine` plus `imgengine.alirofikr.workers.dev` are available. The report did not include an observation timestamp. It could not read billing. Earlier Billable Usage showed “No data” and the billing API returned 403; this is not a numeric zero bill. A fresh `white-tooth-f003` configuration/bindings baseline was requested and is not yet recorded. Account-wide MFA enforcement, recovery, token/OAuth inventory, some products and retention remain unavailable or unconfirmed. Keep underlying screenshots and identifiers private.
+
+The owner reconfirmed on 7 December that IMGENGINE Free has no user charge and image processing stays in each user's browser. These are product requirements; Cloudflare delivery metadata remains a separate disclosed data path, and account billing evidence is still required to substantiate the zero-expenditure hosting decision.
+
+Cloudflare's official [Workers Static Assets billing terms](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) were rechecked on 8 December 2026 and state static asset requests are free and unlimited and asset storage has no additional cost. The [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/) currently allow 20,000 static asset files per Worker version and 25 MiB per file; this local candidate contains 80 files totaling 1,051,343 bytes and has no executable Worker script or bindings. That supports a zero-additional-hosting-charge design under the current published terms, subject to rechecking before approval. It does not establish the account's pre-existing balance or costs from other services.
 
 | Account gate | Evidence required before GO | Current state |
 |---|---|---|
-| Free plan / accrued charges / billing access | Dated owner review of actual plan, subscriptions, invoices and usage; explain inaccessible 403 scope | PARTIAL; zero charges not established |
+| Static hosting charge / account billing scope | Confirm current static-asset terms and Free limits; disclose whether account-wide billing was readable | Static requests/storage currently documented free; candidate is in limits. Account-wide accrued/unrelated charges remain unknown because the supplied credential lacks billing access. |
 | Account MFA / recovery / memberships | Owner verifies account-wide enforcement, recovery readiness and least privilege | PARTIAL; individual MFA reported on |
 | Existing services and logs | Inspect any unreadable resource/token inventories; document logging/analytics, retention and metadata disclosures | PARTIAL; no enabling changes |
-| Target collision | Full account Worker list must show `imgengine` absent; fail closed if inventory cannot be read completely | Workflow check implemented; not executed |
-| Production host | `imgengine.alirofikr.workers.dev` only; preview URLs disabled; no custom domain | Owner decision recorded; configuration candidate |
+| Target collision | Full account Worker list must show `imgengine` absent; fail closed if inventory cannot be read completely | Cloudflare AI reports name/hostname available; deployment workflow still performs a fresh fail-closed check |
+| Production host | `imgengine.alirofikr.workers.dev` only; preview URLs disabled; no custom domain | Owner decision and reported hostname availability recorded; config candidate |
 
 ## Exact source and release approval
 
@@ -24,9 +32,9 @@ Record every value from the final candidate; do not infer it from this PR or old
 |---|---|
 | Product scope | IMGENGINE Free v1.0.0, nine browser-local tools |
 | Canonical tag | `free-v1.0.0`; NOT CREATED; separate tag authorization required |
-| Frozen exact source SHA | Not frozen. Candidate source: `262ff02d5faad2f1b5ad48304776206279d50b86` |
-| Candidate run | Successful preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315); artifact ID `16057387692`, 7-day retention; local independent verification BLOCKED (Docker unavailable). |
-| Static archive SHA-256 / tree SHA-256 | `f48c20060bd18ce9d9fbc28f44be550adaa2cc87fe453534aedac43ac0c07f51` / `54b336aaabd22eb776f1e6810b51247f69d6e3b3c2de57f830fdcf897447f875` |
+| Frozen exact source SHA | Not frozen. Local review source `5d591217de74cdd608861311a88634a7deb99335`; fresh remote CI/preflight needed. |
+| Candidate run | Not available for corrected source; do not reuse superseded run `47811318315` / artifact `16057387692`. |
+| Static archive SHA-256 / tree SHA-256 | Local review tar `e0aaf07b3b98cf2fea047b9617476a45c53d7fa0a3fd0e3cecff1490cae9c76e` / tree `9d11364eeea9f8ab370462bc9a511391482a4429207cf5727d3d1a9ac5c0995e`. |
 | `wrangler.free-static.json` SHA-256 | `3e54209b93eaa487f54b74e1d1b7e86e891722866b41813d2aef70b22f1f05b7` |
 | SBOM / third-party license evidence | CycloneDX SBOM: 21 components; `_nuxt/third-party-licenses.txt` SHA-256 `c8ed09f2ed03d217b74e657a72b8867de6f7fa400bbc3674f6e3f25622db6c26`; independent approval pending |
 | Seven detached review files and Ed25519 signature | PENDING: provenance, SBOM, licenses, legal/privacy, security, acceptance, hosting/billing/rollback |

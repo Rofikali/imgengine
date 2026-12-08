@@ -9,6 +9,38 @@
 - Preserve the current `white-tooth-f003` Worker. Before any future deployment, a read-only script inventory must confirm `imgengine` is absent; incomplete/forbidden inventory is a hard stop.
 - Deploy only the already verified static archive with pinned Wrangler. No `main`, Worker code, bindings, secrets, service APIs, automatic Workers Builds, PR deployments or rebuild after approval.
 - Maintain the zero-expenditure target. Current owner account screenshots are evidence of Free/no invoice/no payment method shown, not proof of a numeric zero balance or absence of unreadable resources.
+- Cloudflare's official [Static Assets billing terms](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) currently say static asset requests are free and unlimited and storage has no additional charge. The current candidate is 80 files / 1,051,343 bytes, within the Free limit of 20,000 files per Worker version and 25 MiB per file ([platform limits](https://developers.cloudflare.com/workers/platform/limits/)). The script-free config avoids metered Worker execution. Recheck the terms at approval; this says nothing about accrued charges or unrelated account products.
+
+## Current review candidate and dispatch inputs
+
+The former exact-main preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315), artifact `16057387692`, and source `262ff02d5faad2f1b5ad48304776206279d50b86` are **superseded** because the compiled privacy notice names Cloudflare Pages. Current local source `5d591217de74cdd608861311a88634a7deb99335` corrects it to Workers Static Assets and has passed local Docker typecheck, 173 unit tests, static build/audit/guard, strict dependency audit and detached archive verification. It has no trusted GitHub CI/preflight artifact because the branch is unpushed. Do not dispatch using the old run/artifact. A fresh manual preflight must produce a new `candidate_run_id` after this source is reviewed and pushed with owner authorization.
+
+| Manual workflow input | Candidate value |
+|---|---|
+| `candidate_run_id` | **Not available**; generate by fresh trusted preflight on the corrected source |
+| `source_sha` | Local review source `5d591217de74cdd608861311a88634a7deb99335`; needs remote CI/preflight |
+| `archive_sha256` | Local review tar `e0aaf07b3b98cf2fea047b9617476a45c53d7fa0a3fd0e3cecff1490cae9c76e` |
+| `static_tree_sha256` | Local review tree `9d11364eeea9f8ab370462bc9a511391482a4429207cf5727d3d1a9ac5c0995e` |
+| `wrangler.free-static.json` SHA-256 (signed approval field) | `3e54209b93eaa487f54b74e1d1b7e86e891722866b41813d2aef70b22f1f05b7` |
+| Target and public URL | `imgengine` / `https://imgengine.alirofikr.workers.dev` |
+
+The owner-managed GitHub Environment named `free-production` must contain these variables: `CLOUDFLARE_ACCOUNT_ID` (32 lowercase hex), `FREE_RELEASE_DEPLOYMENT_ENABLED=YES`, `FREE_RELEASE_WORKER_TARGET=imgengine`, and `FREE_RELEASE_OPERATOR_PUBLIC_KEY_B64` (trusted Ed25519 public key PEM encoded as base64). Required environment secrets are `CLOUDFLARE_API_TOKEN` and `FREE_RELEASE_AUTH_BUNDLE_B64`. Enable environment protection/owner approval. Never put token or private signing key in this repository, a PR, issue, chat, or candidate artifact. No value or credential has been configured by this work.
+
+The auth bundle is a gzip-compressed tar, base64-encoded, with exactly these flat regular files: `acceptance`, `approval.json`, `approval.sig`, `hosting_billing_rollback`, `legal_privacy`, `licenses`, `provenance`, `sbom`, and `security`. The seven review records must be nonempty and independently approved. `approval.json` must bind action `deploy-imgengine-free-v1.0.0-cloudflare-workers-static-assets`, `account_id`, `worker_name`, `public_url`, `source_sha`, `wrangler_config_sha256`, `archive_sha256`, `static_tree_sha256`, `issued_at`, `expires_at`, and `evidence_sha256` for the seven review records. `approval.sig` is an Ed25519 signature over the exact approval JSON bytes. The workflow enforces a 48,000-character encoded-secret cap and a 50 MiB uncompressed bundle cap.
+
+The owner-supplied Cloudflare AI result reports Workers Free, one existing Worker, and the target Worker name/hostname available; its billing credential cannot read billing state. It is an account-side observation, not deployment authorization. Current `white-tooth-f003` configuration was requested for a fresh baseline but has not yet been returned. The workflow performs a fresh Worker collision check immediately before deployment.
+
+## Remaining owner/reviewer inputs
+
+- [ ] Provide the fresh, timestamped read-only `white-tooth-f003` baseline: account-selected Worker name, hostname, routes/domains, `workers_dev`/preview state, bindings by name/type only, and observability/logging settings. Do not include secret values. Confirm it was not changed.
+- [ ] Resolve billing evidence with a billing-capable account view if available: plan, billing period, billable usage/charges, subscriptions and invoices. If still inaccessible, the signed hosting review must name the scope limitation and must not claim accrued charges are zero.
+- [ ] Independent reviewer disposition for privacy/terms/support notice text, operator contact/retention disclosures, incident handling and applicable Indian obligations. Record reviewer, date, exact reviewed source and any caveat in the private `legal_privacy` evidence.
+- [ ] Independent license disposition for all shipped packages and third-party data/notices, including the Adobe Core 14 font metric data; reconcile the production SBOM and distributed license notice in `licenses` and `sbom` evidence.
+- [ ] Complete acceptance record for the nine tools, keyboard/accessibility review, real-device/mobile review, independent PDF rendering and physical print checks. Mark unavailable checks NOT RUN; do not infer them from CI.
+- [ ] Owner-reviewed security and rollback/withdrawal plan, including first exposure disablement of only `imgengine`, preservation of `white-tooth-f003`, and the live verification/incident owner. Keep this in `security` and `hosting_billing_rollback` evidence.
+- [ ] After the above evidence is complete, sign the approval over the exact artifact identities in this runbook. Separately authorize dispatch of the manual production workflow. Tagging/release publication remains a separate decision after hosted acceptance.
+
+These inputs are intentionally not inferred from the green CI, account Free status, hostname availability, or a read-only candidate build. No new payment method, paid plan, secret, signing key, or credential has been created by this work.
 
 ## Pre-deployment checklist
 
