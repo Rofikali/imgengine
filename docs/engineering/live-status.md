@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+**8 December 2026 — F5-TRUST-FINAL owner acceptance update (owner-reported).** The owner reports completion of all eight requested observations: account-wide MFA/recovery readiness, billing/spend review, satisfactory nine-tool device testing, physical sheet print/dimensions, independent PDF reader check, keyboard/assistive-technology acceptance, notice review and independent legal/licensing review. Do not infer missing measurements, billing amounts, reviewer dispositions, artifact identity or deployment consent. Earlier statements of missing owner observations are superseded only to this extent. Independent evidence assembly and exact-artifact authorization remain separate. Documentation-only; no release or provider action; new-head CI NOT RUN. [Owner acceptance record](../releases/free/v1.0.0/OWNER_ACCEPTANCE_2026-12-08.md).
+
 ## Active work entry: F5-WORKERS-PUBLICATION-ENGINEERING-01
 
 | Field | Record |
