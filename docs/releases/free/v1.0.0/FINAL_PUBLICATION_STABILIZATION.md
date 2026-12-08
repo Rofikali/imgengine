@@ -1,5 +1,7 @@
 # F5 — Final publication stabilization and proportionate owner review
 
+**Same-PR review, 8 December:** Ensure publisher regression tests run in the existing detached-evidence CI on PR/push, without installing tooling or invoking deploy. Immediately before upload, compare audited full tree digest to the signed value (reject unlisted extra files) and recheck attached configuration. Earlier main 2207b630 integration run 48059334181 completed successfully; prior candidate run evidence is not this new head. Exact new-head CI and real Wrangler preflight NOT RUN at preparation. No secret, provider action or gate waiver.
+
 8 December 2026. Owner directs A-to-Z release preparation, PR review and merge. Status IMPLEMENTED on candidate branch; exact-head CI/preflight NOT RUN at preparation. Baseline main 2207b630d29f6776f911197842b9803e2e08077c, PR #176 exact-head CI passed 12/12; main run 48059334181 was in progress. Integrate into existing PR #177, not a competing Free branch.
 
 ## Technical scope

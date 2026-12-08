@@ -168,7 +168,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
-          node imgengine-saas/frontend/scripts/verify-free-static.mjs imgengine-saas/frontend/.output/public
+          node --input-type=module -e 'import {auditFreeStatic} from "./imgengine-saas/frontend/scripts/verify-free-static.mjs"; import assert from "node:assert/strict"; assert.equal(auditFreeStatic("imgengine-saas/frontend/.output/public").staticTreeSha256, process.env.STATIC_TREE_SHA256, "final upload tree differs from signed digest")'
+          cmp wrangler.free-static.json "$RUNNER_TEMP/free-v1-candidate/wrangler.free-static.json"
           (cd imgengine-saas/frontend/.output/public && sha256sum --strict -c "$RUNNER_TEMP/free-v1-candidate/static-files.sha256")
           ./tools/free-workers-publisher/node_modules/.bin/wrangler deploy \
             --config wrangler.free-static.json \
