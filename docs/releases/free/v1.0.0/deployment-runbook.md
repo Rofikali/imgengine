@@ -9,18 +9,18 @@
 - Preserve the current `white-tooth-f003` Worker. Before any future deployment, a read-only script inventory must confirm `imgengine` is absent; incomplete/forbidden inventory is a hard stop.
 - Deploy only the already verified static archive with pinned Wrangler. No `main`, Worker code, bindings, secrets, service APIs, automatic Workers Builds, PR deployments or rebuild after approval.
 - Maintain the zero-expenditure target. Current owner account screenshots are evidence of Free/no invoice/no payment method shown, not proof of a numeric zero balance or absence of unreadable resources.
-- Cloudflare's official [Static Assets billing terms](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) currently say static asset requests are free and unlimited and storage has no additional charge. The candidate is 80 files / 1,051,311 bytes, within the Free limit of 20,000 files per Worker version and 25 MiB per file ([platform limits](https://developers.cloudflare.com/workers/platform/limits/)). The script-free config avoids metered Worker execution. Recheck the terms at approval; this says nothing about accrued charges or unrelated account products.
+- Cloudflare's official [Static Assets billing terms](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) currently say static asset requests are free and unlimited and storage has no additional charge. The current candidate is 80 files / 1,051,343 bytes, within the Free limit of 20,000 files per Worker version and 25 MiB per file ([platform limits](https://developers.cloudflare.com/workers/platform/limits/)). The script-free config avoids metered Worker execution. Recheck the terms at approval; this says nothing about accrued charges or unrelated account products.
 
 ## Current review candidate and dispatch inputs
 
-The exact-main read-only preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315) produced review artifact `16057387692` (7-day retention) from product source `262ff02d5faad2f1b5ad48304776206279d50b86`. Main CI for that source [47806385094](https://github.com/Rofikali/imgengine/actions/runs/47806385094) passed all 12 checks; the later docs-only main merge `37161cdbf0c1fa85ad16ce9dda28b6965c4b2d9a` also passed [47820357254](https://github.com/Rofikali/imgengine/actions/runs/47820357254). The candidate remains `CANDIDATE_NOT_APPROVED` and must not be dispatched until the exact-artifact approval and all release gates are complete.
+The former exact-main preflight [47811318315](https://github.com/Rofikali/imgengine/actions/runs/47811318315), artifact `16057387692`, and source `262ff02d5faad2f1b5ad48304776206279d50b86` are **superseded** because the compiled privacy notice names Cloudflare Pages. Current local source `5d591217de74cdd608861311a88634a7deb99335` corrects it to Workers Static Assets and has passed local Docker typecheck, 173 unit tests, static build/audit/guard, strict dependency audit and detached archive verification. It has no trusted GitHub CI/preflight artifact because the branch is unpushed. Do not dispatch using the old run/artifact. A fresh manual preflight must produce a new `candidate_run_id` after this source is reviewed and pushed with owner authorization.
 
 | Manual workflow input | Candidate value |
 |---|---|
-| `candidate_run_id` | `47811318315` |
-| `source_sha` | `262ff02d5faad2f1b5ad48304776206279d50b86` |
-| `archive_sha256` | `f48c20060bd18ce9d9fbc28f44be550adaa2cc87fe453534aedac43ac0c07f51` |
-| `static_tree_sha256` | `54b336aaabd22eb776f1e6810b51247f69d6e3b3c2de57f830fdcf897447f875` |
+| `candidate_run_id` | **Not available**; generate by fresh trusted preflight on the corrected source |
+| `source_sha` | Local review source `5d591217de74cdd608861311a88634a7deb99335`; needs remote CI/preflight |
+| `archive_sha256` | Local review tar `e0aaf07b3b98cf2fea047b9617476a45c53d7fa0a3fd0e3cecff1490cae9c76e` |
+| `static_tree_sha256` | Local review tree `9d11364eeea9f8ab370462bc9a511391482a4429207cf5727d3d1a9ac5c0995e` |
 | `wrangler.free-static.json` SHA-256 (signed approval field) | `3e54209b93eaa487f54b74e1d1b7e86e891722866b41813d2aef70b22f1f05b7` |
 | Target and public URL | `imgengine` / `https://imgengine.alirofikr.workers.dev` |
 
