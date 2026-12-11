@@ -1,0 +1,67 @@
+name: Native phase verification (local Docker)
+
+on:
+  pull_request:
+    paths:
+      - 'infra/Dockerfile.native-phases'
+      - 'infra/docker-compose.native-*.yml'
+      - 'infra/scripts/run-native-phase.sh'
+      - '.github/workflows/native-phase-verification.yml'
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Verification phase (not release or deployment)
+        required: true
+        default: c-then-rust
+        type: choice
+        options:
+          - config-only
+          - c-only
+          - c-then-rust
+          - integrated
+
+permissions:
+  contents: read
+
+jobs:
+  native-phase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate all phase configurations
+        run: |
+          set -euo pipefail
+          bash -n infra/scripts/run-native-phase.sh
+          for file in infra/docker-compose.native-{c,rust,integration}.yml; do
+            docker compose -f "$file" config --quiet
+          done
+      - name: C-only test and optional Rust artifact consumer
+        if: github.event_name == 'pull_request' || inputs.phase == 'c-only' || inputs.phase == 'c-then-rust'
+        env:
+          PHASE: ${{ inputs.phase || 'c-then-rust' }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          name="imgengine-c-check-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+          source_sha="$(git rev-parse HEAD)"
+          docker compose -f infra/docker-compose.native-c.yml build c-only
+          docker compose -f infra/docker-compose.native-c.yml run --no-deps --name "$name" -e IMGENGINE_SOURCE_SHA="$source_sha" c-only
+          docker cp "$name:/work/native-sdk.tar.gz" "$tmp/native-sdk.tar.gz"
+          native_hash="$(sha256sum "$tmp/native-sdk.tar.gz" | cut -d ' ' -f 1)"
+          if [ "$PHASE" = c-then-rust ]; then
+            docker compose -f infra/docker-compose.native-rust.yml build rust-only
+            docker compose -f infra/docker-compose.native-rust.yml run --rm --no-deps \
+              -e IMGENGINE_NATIVE_SOURCE_SHA="$source_sha" \
+              -e IMGENGINE_NATIVE_SHA256="$native_hash" \
+              --volume "$tmp/native-sdk.tar.gz:/input/native-sdk.tar.gz:ro" rust-only
+          fi
+      - name: Full C and Rust integration
+        if: github.event_name == 'workflow_dispatch' && inputs.phase == 'integrated'
+        run: |
+          set -euo pipefail
+          docker compose -f infra/docker-compose.native-integration.yml build integrated
+          docker compose -f infra/docker-compose.native-integration.yml run --rm --no-deps integrated
