@@ -1,5 +1,7 @@
 # Native-first engineering roadmap — A to Z
 
+**2026-12-11 — Astra native-first execution entry point:** [Master handoff](../docs/ASTRA_NATIVE_FIRST_HANDOFF.md) and [native-first agent skill](../.agents/skills/imgengine-native-first/SKILL.md) are the current startup/continuation instructions for the native program, subject to integration and existing approval rules. Read linked contracts and live status; old frontend-first plans are historical for this phase. CORE-00 / PR #178 reconciliation candidate, then infrastructure and CI scope, C core/ABI/CLI/C SDK, explicit C-EXIT before new Rust features, NATIVE-EXIT before separately approved frontend. Historical C/Rust CI is not acceptance; fresh head checks pending. Preserve Free history, no runtime code, spending or deployment in this documentation change.
+
 **2026-12-11 — INFRA-NATIVE-PHASE-01:** owner requests real separate C-only, Rust artifact-consumer and combined C/Rust Docker lanes. [Native phase runbook](../infra/NATIVE_PHASES.md) governs explicit accepted C artifact checksum/source handoff and future integration. New candidate config/scripts/workflow; existing full CI, Free/P7/P8/P14, backend runtime and deployment rules unchanged. No frontend, public listener, spend, release or local Docker runtime proof. Reconcile exact-head CI before acceptance.
 
 Normative scope: [ADR-NATIVE-FIRST](ADR_NATIVE_FIRST_2026-12-11.md). All rows below are planned/require reconciliation, not new test passes. Start CORE-00 then CORE-01/02; compatible preparations may overlap but integrate by verified prerequisites.
