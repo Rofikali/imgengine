@@ -14,4 +14,3 @@ NATIVE-EXIT in [roadmap](NATIVE_FIRST_ENGINEERING_ROADMAP.md) must record accept
 
 ## Acceptance after owner approval
 Contract version/error/capability discovery, golden fixture parity (dimensions, crop rounding, pixels/tolerance, physical print), unsupported capability fallback, bounded file import and worker cancellation, mobile/desktop browsers, accessibility/keyboard, offline behavior, privacy/no-upload checks, independent static build and asset manifest, dependency/license notices, secure origin and secrets, actual printer/PDF checks and local customer pilot. Do not automatically replace Free implementation or migrate existing deployed Worker. Preserve Free domain/hosting choice; custom domain is separate owner purchase/cutover. Use Product Platform's current build/release docs, not historical source receipts, and its required CI. Independent release review and deployment approval per product.
-
