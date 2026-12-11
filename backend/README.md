@@ -1,5 +1,7 @@
 # IMGENGINE Rust backend
 
+**2026-12-11 — Native-first program (owner-directed; documentation candidate).** See [native-first ADR](../docs/ADR_NATIVE_FIRST_2026-12-11.md), [A–Z roadmap](../docs/NATIVE_FIRST_ENGINEERING_ROADMAP.md), [product contracts](../docs/NATIVE_FIRST_PRODUCT_CONTRACTS.md) and [deferred Product Platform integration](../docs/NATIVE_FIRST_FRONTEND_INTEGRATION.md). Upon integration, current IMGENGINE engineering scope is C17 core, C-only CLI, C SDK, Rust FFI/SDK/supervisor/local API and headless Pro/Studio. Earlier Free-only sequencing is superseded for this scope only; preserve Free and original frontend, no frontend changes until native exit and separate web approval. No spend, upstream source import, public release or deployment. Existing safety, CI and licensing gates remain. Start CORE-00 then CORE-01/02; exact candidate runtime/CI evidence not yet available. Prior dated entries are historical, not overrides.
+
 **Status:** active Rust/Tokio/Axum backend in top-level `backend/`, relocated by [merged PR #37](https://github.com/Rofikali/imgengine/pull/37) with [7/7 GitHub CI jobs passed](https://github.com/Rofikali/imgengine/actions/runs/43618598771) on its reviewed head. See [migration history](../docs/RUST_BACKEND_DIRECTORY_MIGRATION.md). This is the active **Rust/Tokio/Axum backend** source tree. It does **not** contain or depend on the retained Python/FastAPI service in `imgengine-saas/backend/`.
 
 ## Crates
