@@ -1,0 +1,51 @@
+# Local verification images, never production runtime images.
+# Keep C-only free of Cargo/rustc; Rust-only gets only the installed C artifact.
+FROM ubuntu:24.04 AS base
+ENV DEBIAN_FRONTEND=noninteractive HOME=/home/imgengine
+RUN groupadd --gid 10001 imgengine \
+    && useradd --uid 10001 --gid 10001 --create-home --shell /bin/bash imgengine \
+    && mkdir -p /work /src /opt/cargo /input \
+    && chown 10001:10001 /work /opt/cargo
+COPY infra/scripts/run-native-phase.sh /usr/local/bin/run-native-phase
+WORKDIR /work
+
+FROM base AS c-only
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates clang clang-format libclang-rt-18-dev \
+        cmake git imagemagick libnuma-dev libturbojpeg0-dev liburing-dev \
+        llvm nasm ninja-build python3 \
+    && rm -rf /var/lib/apt/lists/*
+COPY imgengine /src/imgengine
+USER 10001:10001
+CMD ["bash", "/usr/local/bin/run-native-phase", "c-only"]
+
+FROM base AS rust-only
+# GCC is the Rust linker driver, not a C engine build toolchain.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates cargo rustc rustfmt gcc libc6-dev \
+        libnuma1 libturbojpeg liburing2 \
+    && rm -rf /var/lib/apt/lists/*
+COPY backend /src/backend
+# The existing API tests include a real-image fixture at compile time.
+COPY imgengine/tests/fixtures /src/imgengine/tests/fixtures
+ENV CARGO_HOME=/opt/cargo CARGO_TARGET_DIR=/work/cargo-target
+USER 10001:10001
+RUN for crate in imgengine imgengine-ffi-smoke imgengine-supervisor imgengine-api; do \
+        cargo fetch --locked --manifest-path "/src/backend/$crate/Cargo.toml" || exit 1; \
+    done
+CMD ["bash", "/usr/local/bin/run-native-phase", "rust-only"]
+
+FROM c-only AS integrated
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends cargo rustc rustfmt \
+    && rm -rf /var/lib/apt/lists/*
+COPY backend /src/backend
+ENV CARGO_HOME=/opt/cargo CARGO_TARGET_DIR=/work/cargo-target
+USER 10001:10001
+RUN for crate in imgengine imgengine-ffi-smoke imgengine-supervisor imgengine-api; do \
+        cargo fetch --locked --manifest-path "/src/backend/$crate/Cargo.toml" || exit 1; \
+    done
+CMD ["bash", "/usr/local/bin/run-native-phase", "integrated"]

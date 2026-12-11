@@ -1,0 +1,74 @@
+# Astra / Codex native-first execution handoff — start here
+
+Owner-directed 2026-12-11. This is the persistent execution entry point, not a release certificate. It consolidates the chat instructions into repository authority. Read the [native-first ADR](ADR_NATIVE_FIRST_2026-12-11.md), [A–Z roadmap](NATIVE_FIRST_ENGINEERING_ROADMAP.md), [product contracts](NATIVE_FIRST_PRODUCT_CONTRACTS.md), [deferred integration](NATIVE_FIRST_FRONTEND_INTEGRATION.md) and [native Docker runbook](../infra/NATIVE_PHASES.md). This handoff orchestrates those specifications rather than creating competing contracts.
+
+## 1. Startup and current evidence
+
+Work inside authorized Ubuntu 24.04 in Docker Desktop on Windows 11, never install toolchains on Windows. Use the already accessible Docker/Compose environment; no privileged container, unrestricted host mounts or Docker socket exposure to bypass isolation. If Docker is inaccessible, report it and execute other safe work. GitHub-hosted verification remains separate. Select Astra at the highest available reasoning effort for critical systems work; use an economical supported model for routine tasks. Model access and quotas are not repository guarantees.
+
+From the existing clone in Ubuntu:
+```sh
+git status --short --branch
+git remote -v
+git fetch origin
+git log -1 --oneline origin/main
+git branch --show-current
+codex --version
+codex login status
+```
+Use the actual authenticated repository; do not display secrets, overwrite dirty worktrees, reset local work or create redundant clones. If gh is installed and authenticated, inspect gh pr view 178 and gh pr checks 178; otherwise use available GitHub access. Read scoped AGENTS before editing. No installation outside authorized environment.
+
+Baseline before reconciliation: main 5dc82adb90045b98d17fbf378d53949a0b3fe084; PR #178 prior head 26b064914d2305d4af21457cb1391d42a8ca129a. Historical [12/12 CI](https://github.com/Rofikali/imgengine/actions/runs/48719242964) and [native phase CI](https://github.com/Rofikali/imgengine/actions/runs/48719243023) passed on that prior head, including C-only and Rust artifact consumption; the new manual integrated lane was skipped. Main incorporated Free release PR #177. The reconciliation commit 28d9cb564d0221bea3fa34b2b7e79399270d2a1b has both parents and preserves both documentation histories. Fresh exact-head CI required. Never treat historical passes as new-head acceptance. Older #95/#69/#63/#27 remain open at inspection; inspect live state before action, preserve unrelated changes. Do not redo merged work.
+
+## 2. Ordered execution, gates and handoffs
+
+| Gate / milestone | Concrete work and definition of done |
+| --- | --- |
+| CORE-00 | Reconcile current main, PR #178, native ADR, scope, license/provenance and source reachability. Review candidate, resolve actual conflicts without dropping history, check exact-head CI and merge under existing policy; verify merged main. |
+| INFRA-NATIVE-PHASE-01 | Verify C-only Compose independently. Preserve prior C/Rust verification evidence; execute new exact-head lanes as required. Run integration lane at the integration gate; historical full CI remains authoritative. |
+| CI-NATIVE-SCOPE-01 | Inspect trusted-base selector/gate and test matrix; propose a dedicated PR for focused C-only, Rust-only artifact-consumer, ABI/mixed, infra/docs and release checks. Unknown/security-sensitive diffs fail closed, preserve stable required gate and existing full fallback. No new bypass, automatic deployment or weakened tests. |
+| CORE-01 | Inventory allocator ownership and call sites, size arithmetic, aligned allocation, slab lifetime, per-job/engine memory budget incl codecs, cache and worker stacks; deterministic negative tests and failure cleanup, sanitizer evidence. |
+| CORE-02 | Reproduce suspected SPSC multi-consumer work stealing and metrics races/bounds; audit MPMC, memory order, wrap/full/empty, task exactly-once and lock order; simple correct reference then optimize. Stress and TSan where supported. |
+| CORE-03 | Admission/backpressure, worker startup, wakeup, idle CPU, cancellation, deadline, drain/shutdown; test failure paths and no release of running resources. |
+| CORE-04 | Linux safe I/O: file identity, bounded EINTR/short I/O, O_CLOEXEC, safe path/overwrite policy, temporary output + atomic commit, failure cleanup and preservation. |
+| CORE-05 | Independent C image slices: inspect, JPEG/PNG decode, JPEG encode, resize/crop/FIT/FILL, rotate/flip/grayscale, target-KB with bounded search and honest impossible-target status. Test malformed inputs and pixel/stride arithmetic; verify public capability exposure. |
+| CORE-06 | Single-source sheet parity then additive multi-source ABI with individual crops/quantities/placements; custom physical dimensions, A4 and 4x6 300 DPI, gaps/margins/crop marks, JPEG and conditional PDF. Physical print evidence by owner, not simulated. |
+| CORE-07 | Portable scalar reference, safe CPU/OS dispatch, SIMD parity and tail/alignment; measure latency, throughput, RSS and idle CPU; only then conditional AVX512/NUMA/hugepage/io_uring optimizations. |
+| ABI-01 | Preserve v1/v2 symbols, ownership/status/thread contracts; additive capability/version; installed external C consumer, exported symbols and compatibility. |
+| CLI-01 | C-only Linux x86-64 CLI candidate: help/version, stable exit codes, safe output, portable binary, clean install, manifest/SBOM/checksum/license/provenance. Separate CLI version; do not reset library ABI/version. |
+| SDK-C-01 | Installed C .so, public headers, package metadata, examples, supported dependency list, external consumer; public .a only separately accepted. |
+| C-EXIT | All scoped mandatory C gates accepted on exact evidence. Record artifact SHA256/source revision, ABI and residual risks. No public release implied. Until this gate, new production work remains C-first; existing Rust regression tests may run but no expansion of Rust features. |
+| RUST-01 | Safe FFI against accepted C artifact; repr(C), typed errors, RAII, pointer/borrowed input lifetime, no unwinding, no unsupported Send/Sync, one engine per process until proven. |
+| SDK-RUST-01 | Safe SDK, external linking and consumer tests, independently versioned artifact and documented native dependency. |
+| RUST-02 | Supervisor: bounded request admission, resource accounting, cancellation/disconnect/drain, native blocking work off async executor, no use-after-free. |
+| API-01 | Local Axum/Tokio HTTP: retain existing endpoints, add versioned validated contracts, auth, body/output bounds, overload and timeouts; no public network service or persistent images. |
+| PRODUCT-01 | Headless Pro: bounded batch resize/compress/convert, crop/rename, recipes, per-item errors, progress, cancel, ZIP at orchestration layer. |
+| PRODUCT-02 | Headless Studio: multi-source print layouts, custom dimensions, templates, anonymous local jobs, JPEG/conditional PDF, independent print verification. |
+| NATIVE-EXIT | Integrated C/Rust Docker verification, headless product acceptance, independent artifact/release readiness, security and residual risk record. No requirement to finish deferred research. |
+| INTEGRATION-01 | Only after NATIVE-EXIT and separate owner approval: Product Platform consumes pinned versioned HTTP/WASM artifacts; no duplicate native code or forced migration of Free. |
+
+Use dependency order; prepare independent tasks in parallel only when safe. No arbitrary PR budget, stop at genuine dependency/evidence or authorization blockers, not an arbitrary milestone count. Do not operate unattended between sessions. Work through as many accepted milestones as possible in the authorized session.
+
+## 3. Engineering environment and verification
+
+Use the three separate Compose files in infra. See [native phase runbook](../infra/NATIVE_PHASES.md) for exact commands, C archive extraction, SHA handoff and Rust-only consumer. C-only has no Rust/Cargo/Node toolchain. Rust consumes accepted C artifact without rebuilding C (GCC linker allowed); Cargo locked/offline runtime. Combined runs existing full verifier, separately from manual workflow dispatch. Do not claim C-EXIT just because an infrastructure smoke passes. Existing P7/P8/P14/Free configs remain intact. No production listener, credentials, privileged mode, cloud spend or deployment. Local resource bounds are test controls, not host capacity evidence.
+
+Native matrix: GCC/Clang, C17 Debug/Release, C11 regression, portable scalar, ABI/export/installed consumers, ASan/UBSan, separate TSan where supported, fault injection, fuzz, reference/property tests, concurrency stress, malformed image and resource exhaustion, filesystem safety. Rust: FFI/linkage/RAII/lifetimes, supervisor overload/cancel and local HTTP contracts. Benchmark only controlled comparable fixtures with source SHA, toolchain/flags/host, repeated samples, p50/p95/p99, peak RSS and correctness. No invented measurements or certification. Preserve existing required CI; don't disable tests because they fail. Never interpret CI skipped as passed.
+
+## 4. Seven-level operating model and management
+
+L1 function correctness; L2 module/error contracts; L3 data structures, ownership and integration; L4 concurrency and performance; L5 ABI/FFI/SDK/API compatibility; L6 architecture, threat model and reliability; L7 portfolio, technology evolution and release governance. Linux/SRE reviews POSIX, resources and reproducibility. CISSP/security reviews threat model, least privilege, dependency provenance, secure failure, vulnerability response. CCIE reviews network isolation, TLS/rate limits for a separately authorized public service, no remote URL fetch. CA/CFO reviews cost centres, cash vs labour cost, contribution margin and accounting; MBA/management validates actual workflows, retention and pricing. These are review perspectives, not certifications.
+
+Use strict C17 and existing Rust; preserve C11 regression and existing build tools. Adapt Messy-File-Cleaner specification-led methodology, study Linux concepts, independently author userspace code; no unauthorized kernel implementation import. No new paid services, VPS, DB, Redis, GPU, hosting or cloud image storage. Free remains independent; Pro batch productivity and Studio recurring print workflows (price hypotheses Rs 199 and Rs 499/month, not approved pricing); CLI developer adoption; SDK licensing/support; API/desktop/enterprise deferred commercial activation. Native phase has no new frontend code. No public artifact, tag, crate/package, deployment, purchase, proprietary-source exposure or license decision without applicable authorization.
+
+## 5. Per-task execution and record
+
+Read exact main/branch, open PRs, scoped instructions, specs and tests. Establish invariant, reachable call paths, regression oracle, security boundary and rollback. Implement minimal correction/capability, run affected checks, record actual command/exit/result, review diff and negative paths. Update AGENTS.md, skills.md, next.md, README.md and docs/engineering/live-status.md in same change; update relevant HLD/LLD/ABI/FFI/security/product/release docs rather than duplicating them. Make scoped commit/PR; inspect CI exact head, repair failures, obtain required review/approval, merge only under repository policy, verify main. Do not force-push or bypass checks. Keep all historical evidence, distinguish planned/implemented/verified/blocked/accepted, record exact SHAs and job URLs. If owner physical tests or licensing required, report precise action; proceed with unrelated safe work. Use the [native-first skill](../.agents/skills/imgengine-native-first/SKILL.md) on every new session; preserve existing legacy milestone skill if later merged.
+
+## 6. Copy-paste start prompt
+
+```text
+Continue IMGENGINE as my native-first Astra/Codex engineering agent. Read AGENTS.md, skills.md, next.md, docs/engineering/live-status.md, docs/ASTRA_NATIVE_FIRST_HANDOFF.md and .agents/skills/imgengine-native-first/SKILL.md, then all linked scoped specifications. Inspect live GitHub state, PR #178 and exact CI, preserve both Free and native histories. Verify/merge only under repository policy. Start CORE-00, INFRA-NATIVE-PHASE-01 and CI-NATIVE-SCOPE-01; then CORE-01/02/03 and subsequent C gates in dependency order. C17 first, Rust feature development after C-EXIT, combined native acceptance before separately approved Product Platform frontend integration. Work inside authorized Ubuntu Docker only, zero new paid services, no release/deploy/secret exposure, no arbitrary PR or milestone limits. Apply L1–L7, Linux, CISSP, CCIE, SRE, CA/CFO, MBA and management review perspectives. Implement actual code and tests, sync all governing docs, record exact evidence, PR/review/merge only as permitted. Make maximum verified progress this session; report genuine blockers, no fabricated evidence or background work. GO AHEAD.
+```
+
+Future continuation: "GO AHEAD — resume the native-first handoff and skill from live next.md; finish compatible milestones with actual verification and policy-compliant PRs."

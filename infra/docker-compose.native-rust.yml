@@ -1,0 +1,24 @@
+# Local one-shot verification only; no frontend, listener publication or deployment.
+name: imgengine-native-rust
+
+services:
+  rust-only:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.native-phases
+      target: rust-only
+    user: "10001:10001"
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 4g
+    memswap_limit: 4g
+    cpus: "2.0"
+    pids_limit: 256
+    ulimits:
+      nofile: { soft: 4096, hard: 4096 }
+    environment:
+      CARGO_NET_OFFLINE: "true"
+      CARGO_BUILD_JOBS: "2"
+      IMGENGINE_VERIFY_JOBS: "2"
+    restart: "no"
