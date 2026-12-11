@@ -97,6 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           destination=imgengine-saas/frontend/.output/public
+          test ! -e "$destination"
           mkdir -p "$destination"
           tar -xf "$RUNNER_TEMP/free-v1-candidate/candidate-static.tar" -C "$destination" --no-same-owner --no-same-permissions
           (cd "$destination" && sha256sum --strict -c "$RUNNER_TEMP/free-v1-candidate/static-files.sha256")
@@ -159,7 +160,7 @@ jobs:
         working-directory: tools/free-workers-publisher
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: ./node_modules/.bin/wrangler deploy --dry-run --config ../../wrangler.free-static.json
+        run: node src/check-asset-discovery.mjs
       - name: Deploy the same already-verified archive to the dedicated Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -167,28 +168,12 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
+          node --input-type=module -e 'import {auditFreeStatic} from "./imgengine-saas/frontend/scripts/verify-free-static.mjs"; import assert from "node:assert/strict"; assert.equal(auditFreeStatic("imgengine-saas/frontend/.output/public").staticTreeSha256, process.env.STATIC_TREE_SHA256, "final upload tree differs from signed digest")'
+          cmp wrangler.free-static.json "$RUNNER_TEMP/free-v1-candidate/wrangler.free-static.json"
+          (cd imgengine-saas/frontend/.output/public && sha256sum --strict -c "$RUNNER_TEMP/free-v1-candidate/static-files.sha256")
           ./tools/free-workers-publisher/node_modules/.bin/wrangler deploy \
             --config wrangler.free-static.json \
             --message "IMGENGINE Free v1.0.0 $SOURCE_SHA $ARCHIVE_SHA256" \
             --yes
       - name: Verify live Workers Static Assets headers, routes and true 404s
-        shell: bash
-        run: |
-          set -euo pipefail
-          base=https://imgengine.alirofikr.workers.dev
-          paths=(/ /resize-image /crop-image /compress-image /rotate-image /convert-image /photo-sheet /signature-maker /application-photo /image-to-pdf /privacy /terms /support)
-          index=0
-          for path in "${paths[@]}"; do
-            headers="$RUNNER_TEMP/imgengine-route-headers-$index.txt"
-            code="$(curl --fail-with-body --silent --show-error --location --dump-header "$headers" --output /dev/null --write-out '%{http_code}' "$base$path")"
-            test "$code" = 200 || { echo "Unexpected HTTP $code for $path"; exit 1; }
-            grep -Eiq '^content-security-policy:.*default-src' "$headers"
-            grep -Eiq '^x-content-type-options: nosniff' "$headers"
-            grep -Eiq '^x-frame-options: DENY' "$headers"
-            grep -Eiq '^referrer-policy: no-referrer' "$headers"
-            index=$((index + 1))
-          done
-          for path in /__imgengine_missing_release_probe__ /api/render /api/v1/render /api/sheet-render; do
-            code="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base$path")"
-            test "$code" = 404 || { echo "Expected a real 404 for $path, got $code"; exit 1; }
-          done
+        run: node tools/free-workers-publisher/src/smoke-host.mjs --production
