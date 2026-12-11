@@ -9,6 +9,8 @@ Normative scope: [ADR-NATIVE-FIRST](ADR_NATIVE_FIRST_2026-12-11.md). All rows be
 | ID | Deliverable | Acceptance/exit gate |
 | --- | --- | --- |
 | CORE-00 | Source inventory, HLD/LLD authority, scope and license register | Exact main, reachable call paths, open PRs, approved boundaries, existing CI evidence classified |
+| INFRA-NATIVE-PHASE-01 | Independent development environments | Exact-head C-only, artifact handoff verification and combined lane at integration gate; preserve existing required CI |
+| CI-NATIVE-SCOPE-01 | Focused native CI | Dedicated trusted-base policy review, regression/negative tests, full fallback, no required gate removal |
 | CORE-01 | Allocator and ownership hardening | Overflow, zero/large size, alignment, exhaustion, invalid/double-free contracts, allocation failure cleanup; per-job and engine aggregate resource ledger including codecs, caches, worker stacks |
 | CORE-02 | Queue and synchronization correctness | SPSC true single-consumer ownership or safe replacement; MPMC wrap/full/empty and stress; no lost/duplicate tasks, race-free metric snapshots and bounds; deterministic repro + TSan where supported |
 | CORE-03 | Scheduler and worker lifecycle | Bounded admission, terminal outcome exactly once, wake/sleep, cancellation, teardown, failed thread startup, idle CPU and deadline semantics; no freeing running native requests |
@@ -19,6 +21,7 @@ Normative scope: [ADR-NATIVE-FIRST](ADR_NATIVE_FIRST_2026-12-11.md). All rows be
 | ABI-01 | Stable C contracts | Preserve existing v1/v2 symbols, struct sizes, status and release semantics; additive new version and capability discovery; installed external C consumer |
 | CLI-01 | C-only Linux x86-64 candidate | Safe flags, help/version, exit codes, bounded processing, JPEG/conditional PDF, clean Ubuntu runtime installation; portable baseline, manifest/SBOM/checksum/provenance |
 | SDK-C-01 | C SDK candidate | Installed .so/headers/consumer/linking, ABI checks, licensing; public .a separate acceptance, internal archive is not SDK |
+| C-EXIT | Native C completion | CORE-00 through CORE-07, ABI-01, CLI-01 and SDK-C-01 mandatory scope accepted; record artifact SHA-256, source revision, ABI, residual risk and exclusions before new Rust feature implementation |
 | RUST-01 | Safe FFI | repr(C) layout, narrow unsafe, RAII release, typed errors, no unwinding, lifetime and status tests; preserve one-engine-per-process contract and no unproven Send/Sync |
 | SDK-RUST-01 | Rust SDK candidate | External consumer, pinned compatible library, linkage, documentation, ownership, supported capabilities and independent version |
 | RUST-02 | Supervisor | Admission, aggregate budget, backpressure, deadlines/disconnect/drain, blocking calls off async executor; cancellation never frees in-flight native resources |

@@ -28,6 +28,7 @@ docker rm imgengine-c-check
 Record successful exit, exact checkout SHA, archive checksum and tool/container environment in evidence. Source SHA is supplied by the operator; it is not independently attested by the archive. Do not export on failed tests. Do not reuse a stale container; inspect and remove only the named stopped test container if needed. The archive is an installed local verification input, NOT a release candidate, signature, SBOM or approved redistribution.
 
 ## Phase 2: Rust-only against verified C
+New Rust feature implementation requires C-EXIT per the [roadmap](../docs/NATIVE_FIRST_ENGINEERING_ROADMAP.md). Existing Rust consumer regression and CI checks may run earlier; they are not a phase-transition authorization.
 After C acceptance, record the original C source SHA and expected checksum outside the archive. Set NATIVE_ARCHIVE to the absolute path of that approved file, NATIVE_SHA256 to the independently recorded 64 hex checksum, NATIVE_SOURCE_SHA to the accepted 40 hex revision. Never trust a checksum obtained from an unknown archive; never extract third-party/unreviewed archives. The Rust checkout can advance without rebuilding C, but compatibility must pass.
 ```sh
 docker compose -f infra/docker-compose.native-rust.yml build rust-only
