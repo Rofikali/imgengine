@@ -1,5 +1,17 @@
 # CI-SCOPE-02 — Selective PR verification with fail-closed aggregate gate
 
+## Native PR scope on 11 December 2026
+
+Only modifications to the listed files can enter these focused phases. A PR may also update status documentation. The trusted selector reads the entire Git diff. Mixing native phases or adding another runtime boundary selects all nine jobs. Native main pushes, merge groups, unknown paths, renames and deletions retain full coverage.
+
+| Changed paths | Required runtime checks |
+| --- | --- |
+| Existing `imgengine/src/tests/test_layout_properties.c`, `test_layout_crop_geometry.c`, or `test_resize_kernel_equivalence.c` in the same directory | Native build, sanitizers, fuzz and Ubuntu Docker. The Docker job additionally runs C-only Compose. |
+| Existing `backend/imgengine-supervisor/src/geometry.rs` | Native build (includes supervisor tests), Rust API container and Ubuntu Docker. The Docker job builds and checks a C archive, then runs the offline Rust consumer against its checksum and source revision. |
+| Other C or Rust source, ABI/FFI, allocator, scheduler, codecs, Cargo manifests and locks, native infra, CI or release inputs | All nine runtime jobs. Review separate release workflows at the release gate. |
+
+The Docker job reports its phase only after the helper exits successfully. The aggregate gate checks this output against the trusted selection and job set. The ordinary combined Linux verifier still runs in that same job. [Ruleset 27825915](https://github.com/Rofikali/imgengine/rules/27825915) requires `CI verification gate` and `CI policy and diff validation` on an up-to-date PR with resolved review threads. Earlier protection snapshots below are historical.
+
 **30 November 2026 — #137 merged / GOV-FREE-SCOPE-01 development candidate:** PR #137 merged at `6ffe0347d7223a2f42db7a56dc1c470813d4c4f5`; [exact head CI](https://github.com/Rofikali/imgengine/actions/runs/46423558425) five succeeded, seven unrelated jobs skipped. Main run [46425616838](https://github.com/Rofikali/imgengine/actions/runs/46425616838) still running at inspection; seven unrelated jobs skipped. Palette baseline only; deferred token code remains in history. Reconcile #136 and #137 ledger; F6-01A 4/5, GOV-FREE-SCOPE-01 3/5 until a PR is actually opened. This branch candidate updates exact reviewed existing Free shell/config/landing paths and non-executable metadata paths, with selector fixtures. No product code moves, new dependencies, workflows, gate changes, deployment or cost. Candidate Node tests and CI NOT RUN. Do not open policy PR until owner explicitly accepts one-time full trusted-base verification; ordinary Free work remains static-only.
 
 Candidate: current existing Free header/footer, landing and typed tools/products catalog plus existing static browser spec select both static frontend jobs only on modifications. Existing shared app/CSS/local operations keep normal frontend; legal notice content, server/config/dependency/policy and unknown paths retain existing broader rules. Exact HLD and attempt ledger are non-executable documentation only; do not derive job selection from their content. Main uses trusted previous commit and validated first-parent range; merge queue/unknown/mixed fallback unchanged. No workflow change.

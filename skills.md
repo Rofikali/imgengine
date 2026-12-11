@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For a repeat native check, use the Compose build cache and run against a clean checkout. Compare the exported C archive checksum and embedded source revision with the recorded producer evidence before Rust regression tests. [Native Docker procedure](infra/NATIVE_PHASES.md).
+
 **2026-12-11 — Phase gates synchronized:** C-EXIT now explicitly precedes new Rust features in the native ADR, roadmap and infra runbook; NATIVE-EXIT precedes future separately approved frontend. Existing Rust regression checks remain mandatory where selected. Documentation only; no implementation or fresh runtime acceptance claimed.
 
 **2026-12-11 — Astra native-first execution entry point:** [Master handoff](docs/ASTRA_NATIVE_FIRST_HANDOFF.md) and [native-first agent skill](.agents/skills/imgengine-native-first/SKILL.md) are the current startup/continuation instructions for the native program, subject to integration and existing approval rules. Read linked contracts and live status; old frontend-first plans are historical for this phase. CORE-00 / PR #178 reconciliation candidate, then infrastructure and CI scope, C core/ABI/CLI/C SDK, explicit C-EXIT before new Rust features, NATIVE-EXIT before separately approved frontend. Historical C/Rust CI is not acceptance; fresh head checks pending. Preserve Free history, no runtime code, spending or deployment in this documentation change.
