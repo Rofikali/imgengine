@@ -141,7 +141,7 @@ jobs:
           pnpm run verify:free-publication-ready
       - name: Dry-run pinned Wrangler configuration against the static candidate
         working-directory: tools/free-workers-publisher
-        run: pnpm run dry-run
+        run: node src/check-asset-discovery.mjs
       - name: Smoke-test Workers local static hosting, headers and 404s
         working-directory: tools/free-workers-publisher
         run: pnpm run test:static-host

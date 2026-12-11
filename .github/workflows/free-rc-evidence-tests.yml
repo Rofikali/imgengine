@@ -6,6 +6,10 @@ on:
     paths:
       - ".github/workflows/free-v1-release-preflight.yml"
       - ".github/workflows/free-rc-evidence-tests.yml"
+      - ".github/workflows/free-v1-workers-deploy.yml"
+      - "tools/free-workers-publisher/**"
+      - "imgengine-saas/frontend/scripts/free-security-headers.mjs"
+      - "imgengine-saas/frontend/scripts/verify-free-static.mjs"
       - "imgengine-saas/frontend/scripts/write-free-candidate-evidence.mjs"
       - "imgengine-saas/frontend/scripts/write-free-candidate-evidence.node-test.mjs"
   push:
@@ -13,6 +17,10 @@ on:
     paths:
       - ".github/workflows/free-v1-release-preflight.yml"
       - ".github/workflows/free-rc-evidence-tests.yml"
+      - ".github/workflows/free-v1-workers-deploy.yml"
+      - "tools/free-workers-publisher/**"
+      - "imgengine-saas/frontend/scripts/free-security-headers.mjs"
+      - "imgengine-saas/frontend/scripts/verify-free-static.mjs"
       - "imgengine-saas/frontend/scripts/write-free-candidate-evidence.mjs"
       - "imgengine-saas/frontend/scripts/write-free-candidate-evidence.node-test.mjs"
   workflow_dispatch:
@@ -35,3 +43,6 @@ jobs:
       - name: Validate exact source, verified routes, output detachment and no release escalation
         working-directory: imgengine-saas/frontend
         run: node --test scripts/write-free-candidate-evidence.node-test.mjs
+      - name: Verify shared hosting contract and publisher unit tests
+        working-directory: tools/free-workers-publisher
+        run: node --test test/*.test.mjs
