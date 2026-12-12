@@ -16,6 +16,36 @@ Current resource ownership by path:
 
 This inventory describes reservations and ownership. Enforced per-job and engine budgets still require path-specific concurrency measurements, a limit decision and release of charges on failure, reset and teardown.
 
+### Direct C ABI memory measurement on 12 December 2026
+
+At `7d742d81300d08fcfbf987225fab32193478b088`, the portable Release `scheduler_c_baseline_bench` ran in the native C Compose service against the 690,175-byte repository camera JPEG (SHA-256 `95b1d6cdc0421f8582e0761f5509fa0f81aaf44b4905e87b651ea2dc6d574d5e`). Each process created one engine with one worker, ran two sequential warm-ups, then processed twelve requests at the indicated caller concurrency. Three fresh processes ran for each setting.
+
+In the C-only service, configure a portable Release build with `IMGENGINE_BENCH=ON`, `IMGENGINE_LTO=OFF` and `IMGENGINE_ENABLE_DSL_CODEGEN=OFF`. Build the `scheduler_c_baseline_bench` target. Repeat this invocation for each caller count with `build` set to the configured build directory and `callers` set to 1, 2 or 4.
+
+```sh
+"$build/scheduler_c_baseline_bench" \
+  --input /src/imgengine/tests/fixtures/cc0_camera_landscape.jpg --fixture camera \
+  --iterations 12 --warmup 2 --concurrency "$callers"
+```
+
+| Callers | Peak process RSS in KiB by run | Measured completions |
+| ---: | --- | ---: |
+| 1 | 65,132 / 65,116 / 65,228 | 36/36 |
+| 2 | 120,144 / 120,120 / 122,256 | 36/36 |
+| 4 | 120,132 / 120,224 / 120,092 | 36/36 |
+
+The public JPEG operation serializes processing on the engine lock. The benchmark uses the main thread for a single caller and spawns fresh caller threads per batch at higher concurrency. Linux process high-water RSS includes the warm-ups. The v1 API permits one active engine per process.
+
+A second set of nine fresh containers ran the same workload and binary with a 4 GiB memory limit. Compilation occurred in a separate container. Read `/sys/fs/cgroup/memory/memory.max_usage_in_bytes` after each benchmark exited and divide by 1,024 for KiB. Each row represents three containers with one benchmark process per container.
+
+| Callers | Process peak RSS in KiB by run | Cgroup peak charge in KiB by run | Measured completions |
+| ---: | --- | --- | ---: |
+| 1 | 65,072 / 65,200 / 65,076 | 63,832 / 63,812 / 63,604 | 36/36 |
+| 2 | 120,100 / 120,212 / 120,088 | 118,788 / 118,560 / 118,900 | 36/36 |
+| 4 | 120,092 / 120,116 / 120,096 | 121,024 / 118,800 / 118,572 | 36/36 |
+
+Process RSS counts resident mappings. The cgroup high-water counter measures memory charged to this container and can account for shared pages differently. Both include warm-up activity. Individual job charges, other codecs, retained outputs and persistent caller pools still need evidence before an aggregate limit can be chosen.
+
 ## Status
 
 **CLOSED — VERIFIED.** Focused, subsystem, sanitizer, and authoritative Ubuntu

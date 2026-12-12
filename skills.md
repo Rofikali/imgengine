@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For a CORE-01 process RSS baseline, build the portable Release `scheduler_c_baseline_bench` with `IMGENGINE_BENCH=ON`, run the repository camera fixture in a fresh process for each sample and check the JSON completion counts. Record warm-up, iteration and concurrency settings with the per-run peaks. To measure cgroup charges, build the binary separately and sample the memory controller high-water counter in a fresh container for each run.
+
 Run the `allocator_queue_ownership` and `safety_boundaries` CTests when changing arena alignment. Use a known 64-byte-aligned base at a nonzero offset modulo 256 so the result is independent of the host allocator. Verify the full Release and ASan/UBSan suites with the cached C-only image.
 
 For a repeat native check, use the Compose build cache and run against a clean checkout. Compare the exported C archive checksum and embedded source revision with the recorded producer evidence before Rust regression tests. [Native Docker procedure](infra/NATIVE_PHASES.md).
