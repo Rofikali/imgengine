@@ -1,5 +1,21 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 arena and resource accounting
+
+A successful aligned allocation returns an address divisible by the requested power of two. Padding depends on the address of the next free byte. Both padding and payload must fit the remaining capacity. A failed allocation leaves the offset unchanged. Default allocations promise 16-byte alignment and reserve payload space rounded up to 64 bytes. A zero-byte request may consume alignment padding and yields no writable bytes. Reset and destruction retain their existing lifetime rules.
+
+Current resource ownership by path:
+
+| Owner and lifetime | What to count |
+| --- | --- |
+| Engine | The API engine reserves one 512 MiB slab of sixteen 32 MiB blocks plus bookkeeping. Worker contexts and cached canvases borrow blocks from that same pool. Count its reservation once and track outstanding blocks separately. See [engine setup](../imgengine/src/api/api_init_engine.c) and [worker binding](../imgengine/src/api/api_init_workers.c). |
+| API caller thread | On first use, the API context may reserve a 128 MiB slab and 1 MiB arena per calling thread. These can outlive one request. Track initialized TLS contexts separately from engine worker count. See [thread context creation and cleanup](../imgengine/src/api/api_process_common.c). |
+| Render job and cache | On a cache miss, the render path can create a 1 MiB layout arena. Populating the final cache may also allocate a retained 1 MiB arena and another global slab block for the canvas. See [render preparation](../imgengine/src/runtime/job_prepare_render_stage.c). |
+| Codec and output | During stb decode the temporary RGB buffer and its destination slab block coexist. The JPEG path allocates the TurboJPEG bound subject to the request output ceiling. Account for encoder state and the lifetime of returned output through caller release. See [decode copy](../imgengine/src/io/decoder/stb_bridge.c) and [bounded encode](../imgengine/src/io/encoder/encoder_entry.c). |
+| Thread stacks and runtime overhead | Workers start with default pthread attributes. Stack reservation and resident pages depend on the host. Record actual stack attributes, queue storage, codec scratch and process/cgroup peak under the same workload before setting an aggregate limit. |
+
+This inventory describes reservations and ownership. Enforced per-job and engine budgets still require path-specific concurrency measurements, a limit decision and release of charges on failure, reset and teardown.
+
 ## Status
 
 **CLOSED — VERIFIED.** Focused, subsystem, sanitizer, and authoritative Ubuntu

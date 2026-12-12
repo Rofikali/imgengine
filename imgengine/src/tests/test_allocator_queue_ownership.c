@@ -199,6 +199,42 @@ static int test_slab_reuse_and_permitted_concurrency(void) {
     return result;
 }
 
+static int test_arena_address_alignment(void) {
+    // A valid 64-byte-aligned base that is deliberately 64 modulo 256.
+    _Alignas(256) uint8_t storage[512];
+    img_arena_t arena = {.base = storage + 64, .size = 256, .offset = 0};
+    if (img_arena_alloc_aligned(&arena, 64, 256) != storage + 256 || arena.offset != 256) {
+        fprintf(stderr, "over-aligned exact fit returned the wrong address or offset\n");
+        return 1;
+    }
+    // A zero-length borrow at an aligned end is valid. A request that
+    // needs more padding or any more storage must leave the end untouched.
+    if (img_arena_alloc(&arena, 0) != arena.base + arena.size ||
+        img_arena_alloc_aligned(&arena, 0, 256) != NULL ||
+        img_arena_alloc_aligned(&arena, 1, 1) != NULL || arena.offset != arena.size)
+        return 1;
+
+    img_arena_reset(&arena);
+    if (img_arena_alloc_aligned(&arena, 0, 0) || img_arena_alloc_aligned(&arena, 1, 3) ||
+        img_arena_alloc_aligned(&arena, SIZE_MAX, 256) || img_arena_alloc(&arena, SIZE_MAX) ||
+        arena.offset != 0)
+        return 1;
+    if (img_arena_alloc_aligned(&arena, 65, 256) != NULL || arena.offset != 0) {
+        fprintf(stderr, "alignment padding must count toward capacity\n");
+        return 1;
+    }
+
+    if (img_arena_alloc_aligned(&arena, 1, 1) != arena.base)
+        return 1;
+    void *next = img_arena_alloc(&arena, 1);
+    if (!next || (uintptr_t)next % 16 != 0 || (uint8_t *)next <= arena.base ||
+        arena.offset != (size_t)((uint8_t *)next - arena.base) + 64) {
+        fprintf(stderr, "default allocation lost alignment or its rounded reservation\n");
+        return 1;
+    }
+    return 0;
+}
+
 static int test_arena_reset_and_reuse(void) {
     img_arena_t *arena = img_arena_create(256);
     if (!arena)
@@ -436,9 +472,10 @@ static int test_worker_teardown_preserves_caller_slab_ownership(void) {
 }
 
 int main(void) {
-    int failures = test_slab_reuse_and_permitted_concurrency() || test_arena_reset_and_reuse() ||
-                   test_queue_boundaries_and_spsc_reuse() || test_mpmc_permitted_concurrency() ||
-                   test_allocation_failure_rollback() || test_repeated_lifecycle() ||
+    int failures = test_arena_address_alignment() || test_slab_reuse_and_permitted_concurrency() ||
+                   test_arena_reset_and_reuse() || test_queue_boundaries_and_spsc_reuse() ||
+                   test_mpmc_permitted_concurrency() || test_allocation_failure_rollback() ||
+                   test_repeated_lifecycle() ||
                    test_worker_teardown_preserves_caller_slab_ownership();
     if (failures)
         return 1;

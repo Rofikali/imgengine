@@ -148,7 +148,7 @@ static int test_arena_boundaries(void) {
 
     img_arena_t *arena = img_arena_create(128);
     if (!arena || !img_arena_alloc(arena, 64) || img_arena_alloc(arena, SIZE_MAX) ||
-        img_arena_alloc_aligned(arena, 1, 3) || img_arena_alloc_aligned(arena, 1, 256) ||
+        img_arena_alloc_aligned(arena, 1, 3) || img_arena_alloc_aligned(arena, 65, 256) ||
         img_arena_alloc_aligned(arena, SIZE_MAX, 64)) {
         fprintf(stderr, "arena boundary validation failed\n");
         img_arena_destroy(arena);

@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+For CORE-01 arena changes, review absolute pointer alignment, padding, reservation size and offset after rejection. The [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) records the current engine and per-job resource inventory.
+
 For native PRs, apply the [CI scope contract](docs/CI_SCOPE_02_SELECTION_GATE.md). The active main ruleset requires both CI policy validation and the aggregate gate. For a focused native selection, check that the Docker job completed the phase selected by the trusted base.
 
 **2026-12-11 — Phase gates synchronized:** C-EXIT now explicitly precedes new Rust features in the native ADR, roadmap and infra runbook; NATIVE-EXIT precedes future separately approved frontend. Existing Rust regression checks remain mandatory where selected. Documentation only; no implementation or fresh runtime acceptance claimed.
