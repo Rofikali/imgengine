@@ -7,6 +7,8 @@ const record = (path, status = 'M') => `${status}\0${path}\0`
 const names = decision => JOBS.filter(id => decision.jobs[id])
 const frontend = ['frontend-verification', 'frontend-browser-quality']
 const all = [...JOBS]
+const cJobs = ['native-build-test', 'native-sanitizers', 'native-fuzz', 'docker-linux-verification']
+const nativeJobs = ['native-build-test', 'native-sanitizers', 'native-fuzz', 'rust-api-container', 'docker-linux-verification']
 for (const [path, expected] of [
   ['README.md', []], ['next.md', []], ['docs/README.md', []],
   ['docs/FRONTEND_F4_CONVERT_CONTRACT.md', frontend],
@@ -15,9 +17,11 @@ for (const [path, expected] of [
   ['imgengine-saas/frontend/assets/main.css', frontend],
   ['imgengine-saas/frontend/types/api.ts', [...frontend, 'rust-api-container']],
   ['imgengine-saas/frontend/server/api/sheet-render.post.ts', [...frontend, 'rust-api-container']],
-  ['backend/imgengine-api/src/lib.rs', all],
-  ['backend/imgengine-supervisor/src/lib.rs', all],
-  ...['imgengine/src/a.c', 'imgengine/include/imgengine/api/v2/sheet.h', 'backend/imgengine/src/sys.rs',
+  ['backend/imgengine-api/src/lib.rs', nativeJobs],
+  ['backend/imgengine-supervisor/src/lib.rs', nativeJobs],
+  ['imgengine/include/imgengine/api/v2/sheet.h', nativeJobs],
+  ['backend/imgengine/src/sys.rs', nativeJobs],
+  ...['imgengine/src/a.c',
     '.github/workflows/ci.yml', 'scripts/ci-scope-select.mjs', 'infra/docker-compose.production.yml',
     'imgengine-saas/frontend/pnpm-lock.yaml', 'imgengine-saas/frontend/package.json',
     'docs/api-policy.md', 'docs/IMGENGINE_DOCKER_ONLY_DEVELOPMENT_POLICY.md',
@@ -118,7 +122,7 @@ test('main push selects only verified isolated or shared frontend boundaries', (
   assert.deepEqual(names(local), frontend); assert.equal(local.freeOnly, false)
   assert.deepEqual(names(selectFromEvent('push', push, pushGit(record('README.md')))), [])
 })
-test('main push fails closed for mixed, unknown, new, deleted, policy and native changes', () => {
+test('main push fails closed for mixed, unknown, new, deleted, policy and unknown native roots', () => {
   for (const raw of [record('imgengine/src/a.c'), record('scripts/ci-scope-select.mjs'), record('.github/workflows/ci.yml'), record('imgengine-saas/frontend/pages/new.vue','A'), record('imgengine-saas/frontend/free-static/config/tools.ts','D'), record('imgengine-saas/frontend/free-static/config/tools.ts') + record('backend/imgengine-api/src/lib.rs'), record('imgengine-saas/frontend/components/unknown.vue')]) {
     assert.equal(selectFromEvent('push', push, pushGit(raw)).full, true)
   }
@@ -167,37 +171,66 @@ const cGeometryTests = ['test_layout_properties', 'test_layout_crop_geometry', '
   .map(name => 'imgengine/src/tests/' + name + '.c')
 const rustGeometry = 'backend/imgengine-supervisor/src/geometry.rs'
 const statusDocs = ['AGENTS.md', 'skills.md', 'next.md', 'README.md', 'docs/engineering/live-status.md'].map(p => record(p)).join('')
-for (const [paths, phase, jobs] of [
-  [cGeometryTests, 'c-only', ['native-build-test', 'native-sanitizers', 'native-fuzz', 'docker-linux-verification']],
-  [[rustGeometry], 'c-then-rust', ['native-build-test', 'rust-api-container', 'docker-linux-verification']],
-]) test('native phase ' + phase + ' selects the verifier and its dependent checks', () => {
-  const patch = paths.map(p => record(p)).join('') + statusDocs
-  const decision = classifyDiff(patch)
-  assert.deepEqual(names(decision), jobs)
-  assert.equal(decision.reason, phase)
-  assert.equal(decision.freeOnly, false)
-  for (const path of paths) assert.equal(classifyDiff(record(path, 'A')).full, true)
-  assert.equal(selectFromEvent('push', push, pushGit(patch)).full, true)
+const allocatorDiff = [
+  'imgengine/src/memory/arena_alloc.c', 'imgengine/src/memory/arena_alloc_aligned.c',
+  'imgengine/include/memory/arena.h', 'imgengine/src/tests/test_allocator_queue_ownership.c',
+  'imgengine/src/tests/test_safety_boundaries.c', 'docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md',
+  'infra/NATIVE_PHASES.md',
+]
+for (const [label, paths, phase, jobs] of [
+  ['PR #180 with all accompanying documents', allocatorDiff, 'c-only', cJobs],
+  ['geometry', cGeometryTests, 'c-only', cJobs],
+  ['C CLI', ['imgengine/src/cmd/imgengine/args_usage_options_runtime.c'], 'c-only', cJobs],
+  ['Rust supervisor', [rustGeometry], 'c-then-rust', nativeJobs],
+  ['Rust FFI', ['backend/imgengine-ffi-smoke/src/main.rs'], 'c-then-rust', nativeJobs],
+  ['C ABI consumer', ['imgengine/tests/abi/test_real_image_consumer.c'], 'c-then-rust', nativeJobs],
+  ['mixed native', [rustGeometry, ...allocatorDiff], 'c-then-rust', nativeJobs],
+]) test(label + ' selects the same phase for PR and validated main push', () => {
+  for (const order of [paths, [...paths].reverse()]) {
+    const patch = order.map(path => record(path)).join('') + statusDocs
+    const decision = classifyDiff(patch)
+    assert.deepEqual(names(decision), jobs)
+    assert.equal(decision.reason, phase)
+    assert.equal(decision.freeOnly, false)
+    assert.deepEqual(selectFromEvent('push', push, pushGit(patch)), decision)
+  }
 })
 
-test('native mixed, unknown and security-sensitive diffs retain full coverage in either order', () => {
-  for (const other of [rustGeometry, 'imgengine-saas/frontend/pages/crop-image.vue', 'imgengine/include/imgengine/api/v2/sheet.h',
-    'imgengine/src/memory/arena_alloc.c', 'backend/imgengine/src/sys.rs', 'backend/imgengine-api/Cargo.lock',
-    'backend/imgengine-supervisor/Cargo.toml', 'backend/imgengine-api/src/new.rs',
+test('new source under a recognized native root selects its language', () => {
+  assert.deepEqual(names(classifyDiff(record('imgengine/src/memory/fresh.c', 'A'))), cJobs)
+  assert.deepEqual(names(classifyDiff(record('backend/imgengine/src/fresh.rs', 'A'))), nativeJobs)
+})
+
+test('unrelated runtimes, unknown inputs and security-sensitive changes retain full coverage', () => {
+  for (const other of ['imgengine-saas/frontend/pages/crop-image.vue', 'imgengine/src/third_party/codec.c',
+    'imgengine/src/security/input_validator.c', 'imgengine/src/startup/engine_init_sandbox.c',
+    'backend/imgengine-api/src/auth.rs', 'imgengine/CMakeLists.txt', 'backend/imgengine-api/Cargo.lock',
+    'backend/imgengine-supervisor/Cargo.toml', 'backend/unknown/src/lib.rs', 'imgengine/src/unknown/new.c',
     'infra/scripts/check-native-handoff.sh', 'docs/releases/README.md', '.github/workflows/ci.yml']) {
     for (const paths of [[cGeometryTests[0], other], [other, cGeometryTests[0]]]) {
-      assert.deepEqual(names(classifyDiff(paths.map(p => record(p)).join('') + statusDocs)), all)
+      const patch = paths.map(path => record(path)).join('') + statusDocs
+      assert.deepEqual(names(classifyDiff(patch)), all)
+      assert.equal(selectFromEvent('push', push, pushGit(patch)).full, true)
     }
   }
   assert.equal(classifyDiff(record(rustGeometry) + record('docs/api.md')).full, true)
 })
 
-test('required Docker verification consumes the trusted phase and still runs its combined verifier', () => {
+test('native isolation applies to steps inside jobs and retains the full verifier by default', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
-  assert.match(workflow, /reason: \$\{\{ steps\.select\.outputs\.reason \}\}/)
+  assert.ok(workflow.includes('reason: ${{ steps.select.outputs.reason }}'))
+  for (const step of ['Set up Rust toolchain', 'Run Rust supervisor tests',
+    'Build the repository verification image', 'Run native, Rust, sanitizer, sandbox, and fuzz gates inside Docker']) {
+    assert.ok(workflow.includes('- name: ' + step + "\n        if: ${{ needs.ci-scope.outputs.reason != 'c-only' }}"), step)
+  }
+  for (const step of ['Build production Nuxt image', 'Start Nuxt server with private Rust API credentials',
+    'Exercise browser-facing P12 Nuxt proxy without an API key']) {
+    assert.ok(workflow.includes('- name: ' + step + "\n        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' }}"), step)
+  }
   const job = workflow.split('\n  docker-linux-verification:\n')[1].split('\n  ci-gate:\n')[0]
   assert.ok(job.includes("needs.ci-scope.outputs.reason == 'c-only' || needs.ci-scope.outputs.reason == 'c-then-rust'"))
   assert.ok(job.includes('PHASE: ${{ needs.ci-scope.outputs.reason }}'))
   assert.ok(job.includes('bash infra/scripts/check-native-handoff.sh "$PHASE"'))
+  assert.match(job, /if \[\[ "\$PHASE" == c-only \]\]; then[\s\S]+verify_linux\.sh c-only[\s\S]+echo "completed=\$PHASE"/)
   assert.ok(job.includes('bash scripts/verify_linux.sh'))
 })

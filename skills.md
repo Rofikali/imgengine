@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+Replay the complete native diff, including synchronized docs, through `classifyDiff`. Verify the same selection on a validated main push. Run `verify_linux.sh c-only` inside the C-only Compose service with a fresh writable `IMGENGINE_VERIFY_BUILD_ROOT` under `/work`.
+
 For a CORE-01 process RSS baseline, build the portable Release `scheduler_c_baseline_bench` with `IMGENGINE_BENCH=ON`, run the repository camera fixture in a fresh process for each sample and check the JSON completion counts. Record warm-up, iteration and concurrency settings with the per-run peaks. To measure cgroup charges, build the binary separately and sample the memory controller high-water counter in a fresh container for each run.
 
 Run the `allocator_queue_ownership` and `safety_boundaries` CTests when changing arena alignment. Use a known 64-byte-aligned base at a nonzero offset modulo 256 so the result is independent of the host allocator. Verify the full Release and ASan/UBSan suites with the cached C-only image.

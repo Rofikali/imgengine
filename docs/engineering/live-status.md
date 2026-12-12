@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-maintained engineering activity log
 
+**CI-NATIVE-SCOPE-01 | VERIFIED locally (12 December 2026).** Updated the native classifier, aggregate gate, workflow steps and Linux verifier. All 144 selector, gate, dry-run and documentation tests passed in cached Ubuntu Docker. The C-only verifier completed the C17, C11, ASan/UBSan, sandbox and two 5,000-run fuzz suites without a Rust toolchain. [Native scope and fallback](../CI_SCOPE_02_SELECTION_GATE.md).
+
 **INFRA-NATIVE-PHASE-01 (12 December 2026).** The local Rust consumer passed 48 tests plus the real-image FFI invocation against the verified archive from merged main `0d974638a1a597b00d73dc3bd076d2ba78fbc7a4`. Wrong digest and wrong revision were rejected before Cargo. The separate combined service passed the full Linux verifier at the same source revision, including the C11 compatibility, sanitizer, sandbox and two 5,000-run fuzz gates. [Native verification evidence](../../infra/NATIVE_PHASES.md).
 
 **CORE-01 installed artifact (12 December 2026).** The [C producer and offline Rust consumer](../../infra/NATIVE_PHASES.md) passed on the library from `7d742d81300d08fcfbf987225fab32193478b088`. The C lane exercised the installed ABI consumer. The Rust FFI smoke used the exported library for real-image processing.

@@ -74,22 +74,31 @@ const REVIEWED_LOCAL_FRONTEND = new Set([
   "imgengine-saas/frontend/tests/browser/static-payload.ts"
 ])
 
-// Only edits to these existing files qualify for a focused native PR.
-const C_TEST_PATHS = new Set([
-  'imgengine/src/tests/test_layout_properties.c',
-  'imgengine/src/tests/test_layout_crop_geometry.c',
-  'imgengine/src/tests/test_resize_kernel_equivalence.c',
+// Known implementation roots only. Build policy, vendored code and security
+// directories fall through to the full matrix.
+const C_INTERNAL = /^imgengine\/(?:src|include)\/(?:arch|cmd|cold|core|hot|io|memory|observability|pipeline|plugins|runtime|startup|tests)\/(?:[\w-]+\/)*[\w-]+\.[ch]$/
+const C_TEST = /^imgengine\/tests\/(?:benchmark|fuzz)\/[\w-]+\.[ch]$/
+const C_API = /^imgengine\/(?:(?:src|include)\/api|include\/imgengine\/api|tests\/abi)\/(?:[\w-]+\/)*[\w-]+\.[ch]$/
+const RUST_SOURCE = /^backend\/imgengine(?:-ffi-smoke|-supervisor|-api)?\/src\/(?:[\w-]+\/)*[\w-]+\.rs$/
+const NATIVE_DOCS = new Set([
+  'docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md', 'infra/NATIVE_PHASES.md',
+  'imgengine/README.md', 'imgengine/AGENTS.md', 'backend/AGENTS.md',
 ])
+
+const cJobs = ['native-build-test', 'native-sanitizers', 'native-fuzz', 'docker-linux-verification']
 export const NATIVE_PHASE_JOBS = Object.freeze({
-  'c-only': ['native-build-test', 'native-sanitizers', 'native-fuzz', 'docker-linux-verification'],
-  'c-then-rust': ['native-build-test', 'rust-api-container', 'docker-linux-verification'],
+  'c-only': cJobs,
+  'c-then-rust': [...cJobs, 'rust-api-container'],
 })
-const C_TEST_JOBS = select(...NATIVE_PHASE_JOBS['c-only'])
-const RUST_GEOMETRY_JOBS = select(...NATIVE_PHASE_JOBS['c-then-rust'])
+const C = select(...NATIVE_PHASE_JOBS['c-only'])
+const C_AND_RUST = select(...NATIVE_PHASE_JOBS['c-then-rust'])
 
 function impact(path) {
-  if (C_TEST_PATHS.has(path)) return C_TEST_JOBS
-  if (path === 'backend/imgengine-supervisor/src/geometry.rs') return RUST_GEOMETRY_JOBS
+  if (/^(?:imgengine|backend)\//.test(path) &&
+      /(?:^|[\/_-])(?:security|secure|sandbox|seccomp|auth|secrets?)(?:[\/_.-]|$)/i.test(path)) return null
+  if (C_INTERNAL.test(path) || C_TEST.test(path)) return C
+  if (C_API.test(path) || RUST_SOURCE.test(path)) return C_AND_RUST
+  if (NATIVE_DOCS.has(path)) return new Set()
   if (PLANNING_DOCS.has(path)) return new Set()
   if (FREE_ONLY.has(path) || REVIEWED_LOCAL_FRONTEND.has(path)) return FRONTEND
   if (['README.md', 'next.md', 'next-history.md', 'docs/README.md'].includes(path) || /^docs\/notes\/[^/]+\.md$/.test(path)) return new Set()
@@ -121,7 +130,8 @@ export function classifyDiff(raw) {
   const selected = new Set()
   let hasFree = false
   let onlyFree = true
-  const runtimeGroups = new Set()
+  let nativePhase = ''
+  let otherRuntime = false
   for (let i = 0; i < entries.length; i += 2) {
     const [status, path] = [entries[i], entries[i + 1]]
     // Renames, deletions, submodules and unresolved conflicts all fail closed.
@@ -129,19 +139,15 @@ export function classifyDiff(raw) {
     if (!path || path.length > 1024 || /[\\\x00-\x1f\x7f]/.test(path) || path.startsWith('/') || path.split('/').some(p => !p || p === '.' || p === '..')) return full('unsafe-git-path')
     const required = impact(path)
     if (required === null) return full('shared-policy-unknown-or-high-risk')
-    if (required.size) {
-      const group = required === C_TEST_JOBS ? 'c-only' : required === RUST_GEOMETRY_JOBS ? 'c-then-rust' : 'other'
-      if (group !== 'other' && status !== 'M') return full('new-native-path')
-      runtimeGroups.add(group)
-      if (runtimeGroups.size > 1) return full('mixed-native-boundaries')
-    }
+    if (required === C_AND_RUST) nativePhase = 'c-then-rust'
+    else if (required === C) nativePhase ||= 'c-only'
+    else if (required.size) otherRuntime = true
+    if (nativePhase && otherRuntime) return full('mixed-native-boundaries')
     if (status === 'M' && FREE_ONLY.has(path)) hasFree = true
     else if (required.size !== 0) onlyFree = false
     for (const name of required) selected.add(name)
   }
-  for (const phase of ['c-only', 'c-then-rust']) {
-    if (runtimeGroups.has(phase)) return result(selected, phase)
-  }
+  if (nativePhase) return result(selected, nativePhase)
   return result(selected, selected.size ? 'impacted-boundaries' : 'docs-only', hasFree && onlyFree)
 }
 
@@ -164,14 +170,13 @@ export function selectFromEvent(eventName, event, git) {
       if (git(['rev-parse', head + '^']).trim() !== base) return full('main-multi-commit-or-unexpected-parent')
       const raw = git(['diff', '--name-status', '-z', '--find-renames', base, head, '--'])
       const decision = classifyDiff(raw)
-      if (decision.full) return decision
-      // Only reviewed existing frontend paths and known planning docs can opt in on main.
-      // New paths, other product changes and unknown/mixed changes keep full CI.
+      if (decision.full || Object.hasOwn(NATIVE_PHASE_JOBS, decision.reason)) return decision
+      // Keep the narrower main allowlist for frontend and documentation changes.
       const fields = raw.slice(0, -1).split('\0')
       for (let i = 0; i < fields.length; i += 2) {
         const [status, path] = fields.slice(i, i + 2)
         const required = impact(path)
-        if (status !== 'M' || !(PLANNING_DOCS.has(path) || ['README.md', 'next.md', 'docs/README.md'].includes(path) || FREE_ONLY.has(path) || REVIEWED_LOCAL_FRONTEND.has(path))) return full('main-path-not-reviewed')
+        if (status !== 'M' || !(NATIVE_DOCS.has(path) || PLANNING_DOCS.has(path) || ['README.md', 'next.md', 'docs/README.md'].includes(path) || FREE_ONLY.has(path) || REVIEWED_LOCAL_FRONTEND.has(path))) return full('main-path-not-reviewed')
         if (required === null || [...required].some(job => !FRONTEND.has(job))) return full('main-non-frontend')
       }
       return decision

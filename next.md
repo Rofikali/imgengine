@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+**CI-NATIVE-SCOPE-01 | IMPLEMENTED, awaiting policy integration (12 December 2026).** The proposed selector routes the #180 allocator diff to four C runtime jobs. Rust source and C API changes also select the Rust API job. #180 merged at `597f55eb31587774ef71130a778c9618c08df6a6` and passed [main CI](https://github.com/Rofikali/imgengine/actions/runs/48944535808).
+
 **CORE-01 memory measurement (12 December 2026).** The one-engine JPEG benchmark completed 216/216 measured requests across process and container measurement runs at one, two and four callers. Review the [per-run peak RSS measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) before choosing aggregate memory limits.
 
 **CORE-01 arena alignment | VERIFIED locally, ready for PR review (12 December 2026).** Code `7d742d81300d08fcfbf987225fab32193478b088` aligns the returned address and charges padding against remaining capacity. Release and ASan/UBSan with leak detection each passed 16 CTests and four regression targets. The installed archive also passed the existing Rust consumer. Next steps are PR review, required CI and verification on merged main. Per-job and aggregate memory budgets remain open.
