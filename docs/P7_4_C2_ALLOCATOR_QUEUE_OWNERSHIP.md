@@ -1,5 +1,11 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 stress test startup and rollback
+
+Both test groups need all four workers before the workload can begin. The slab group runs four allocators. The MPMC group runs two producers and two consumers. The test simulates a thread creation error at each of the four positions per group. A real failure before the scheduled position fails the test after cleanup.
+
+The launcher publishes either cancellation or permission to start through an atomic flag. Each cancelled thread returns its own worker record so the launcher can check that it left the wait loop without entering the workload. The launcher joins every thread it started before reusing the gate or releasing shared resources. The final attempt starts the complete group and checks the ordinary ownership and exactly-once transfer invariants. A failed slab ownership check skips writes to the disputed block.
+
 ## CORE-01 whole-block slab reservations
 
 Round the requested pool size and block size up to 64 bytes after checking for overflow. Divide the rounded capacity by the rounded block size to count complete blocks. Reject a count of zero. Multiplying this count by the rounded block size is bounded by the rounded capacity. Use that product for backing allocation, rollback, destruction and the address range accepted by the existing release check.

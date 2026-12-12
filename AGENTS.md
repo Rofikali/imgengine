@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+For allocator and queue stress tests, check partial thread creation at every launch position. Join each created thread before releasing its context or shared storage.
+
 For a slab change, verify that the backing size, allocation bitmap and release range all cover the same number of complete blocks. See the [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md).
 
 For native changes, use the trusted diff and the [CI scope matrix](docs/CI_SCOPE_02_SELECTION_GATE.md) to select C or C plus Rust. A public C API change needs its Rust consumer. Preserve every selected check and the aggregate gate.

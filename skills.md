@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For repeated native ownership checks, build test_allocator_queue_ownership and run `ctest -R ^allocator_queue_ownership$ --repeat until-fail:100 --timeout 30 --output-on-failure` from the C-only build directory. Verify the full C-only Linux suite separately.
+
 For slab capacity checks, run the allocator_queue_ownership and safety_boundaries CTests. Include a pool whose rounded size leaves a partial block. Check exhaustion and exact reuse after invalid or duplicate returns.
 
 Replay the complete native diff, including synchronized docs, through `classifyDiff`. Verify the same selection on a validated main push. Run `verify_linux.sh c-only` inside the C-only Compose service with a fresh writable `IMGENGINE_VERIFY_BUILD_ROOT` under `/work`.
