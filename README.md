@@ -1,5 +1,7 @@
 # imgengine
 
+Native CI follows the changed language. Internal C changes run C checks. Rust and public C API changes also exercise the Rust consumer. See the [scope matrix](docs/CI_SCOPE_02_SELECTION_GATE.md).
+
 The [allocator contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) covers mixed alignment, exact-fit reservations and measured memory use for one, two and four JPEG callers sharing one engine.
 
 The [native phase runbook](infra/NATIVE_PHASES.md) records the verified C build, installed consumer, source revision and archive checksum from the merge of PR #178. The [CI matrix](docs/CI_SCOPE_02_SELECTION_GATE.md) lists the C and Rust changes eligible for focused verification.

@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+For native changes, use the trusted diff and the [CI scope matrix](docs/CI_SCOPE_02_SELECTION_GATE.md) to select C or C plus Rust. A public C API change needs its Rust consumer. Preserve every selected check and the aggregate gate.
+
 When evaluating CORE-01 memory budgets, record the engine worker count, caller lifetime and serialization of the measured entry point alongside process peak RSS.
 
 For CORE-01 arena changes, review absolute pointer alignment, padding, reservation size and offset after rejection. The [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) records the current engine and per-job resource inventory.

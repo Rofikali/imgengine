@@ -1,16 +1,17 @@
 # CI-SCOPE-02 — Selective PR verification with fail-closed aggregate gate
 
-## Native PR scope on 11 December 2026
+## Native verification by language
 
-Only modifications to the listed files can enter these focused phases. A PR may also update status documentation. The trusted selector reads the entire Git diff. Mixing native phases or adding another runtime boundary selects all nine jobs. Native main pushes, merge groups, unknown paths, renames and deletions retain full coverage.
+The trusted selector evaluates the complete PR diff or a verified first-parent push to main. The three control jobs always run: scope selection, policy and diff validation, and the aggregate gate. Ordinary documentation and the allocator ownership and native phase runbooks can accompany native work.
 
-| Changed paths | Required runtime checks |
+| Changed files | Runtime jobs |
 | --- | --- |
-| Existing `imgengine/src/tests/test_layout_properties.c`, `test_layout_crop_geometry.c`, or `test_resize_kernel_equivalence.c` in the same directory | Native build, sanitizers, fuzz and Ubuntu Docker. The Docker job additionally runs C-only Compose. |
-| Existing `backend/imgengine-supervisor/src/geometry.rs` | Native build (includes supervisor tests), Rust API container and Ubuntu Docker. The Docker job builds and checks a C archive, then runs the offline Rust consumer against its checksum and source revision. |
-| Other C or Rust source, ABI/FFI, allocator, scheduler, codecs, Cargo manifests and locks, native infra, CI or release inputs | All nine runtime jobs. Review separate release workflows at the release gate. |
+| C implementation or internal headers in recognized native directories, C CLI, C tests, benchmarks or fuzz harnesses | Native build, sanitizer, fuzz and C-only Docker. The Docker verifier runs C17, C11 compatibility, installed ABI, image regressions, sanitizers, sandbox and bounded fuzzing. |
+| Rust source in the four supported crates, C API or ABI files, or a combination of these with internal C changes | All four C jobs plus Rust API container verification. Docker exercises the checksum- and revision-verified C archive with the offline Rust consumer and runs combined verification. The API job exercises the Rust HTTP service. |
+| Native mixed with frontend or another runtime, security-sensitive files, build or CI policy, manifests, locks, unknown inputs, deletions, renames or merge queue | Full matrix. |
+| Only recognized planning or status documents | Three control jobs. |
 
-The Docker job reports its phase only after the helper exits successfully. The aggregate gate checks this output against the trusted selection and job set. The ordinary combined Linux verifier still runs in that same job. [Ruleset 27825915](https://github.com/Rofikali/imgengine/rules/27825915) requires `CI verification gate` and `CI policy and diff validation` on an up-to-date PR with resolved review threads. Earlier protection snapshots below are historical.
+Added and modified native source files qualify under the same directory rules. The gate requires every selected job to succeed and a matching successful Docker phase. Frontend builds, browser tests, SaaS and P8 parser jobs run only when their boundary or a full-matrix rule selects them. Ruleset 27825915 requires both policy validation and the aggregate gate.
 
 **30 November 2026 — #137 merged / GOV-FREE-SCOPE-01 development candidate:** PR #137 merged at `6ffe0347d7223a2f42db7a56dc1c470813d4c4f5`; [exact head CI](https://github.com/Rofikali/imgengine/actions/runs/46423558425) five succeeded, seven unrelated jobs skipped. Main run [46425616838](https://github.com/Rofikali/imgengine/actions/runs/46425616838) still running at inspection; seven unrelated jobs skipped. Palette baseline only; deferred token code remains in history. Reconcile #136 and #137 ledger; F6-01A 4/5, GOV-FREE-SCOPE-01 3/5 until a PR is actually opened. This branch candidate updates exact reviewed existing Free shell/config/landing paths and non-executable metadata paths, with selector fixtures. No product code moves, new dependencies, workflows, gate changes, deployment or cost. Candidate Node tests and CI NOT RUN. Do not open policy PR until owner explicitly accepts one-time full trusted-base verification; ordinary Free work remains static-only.
 
@@ -26,7 +27,7 @@ A browser-only Nuxt change does not normally require another native C fuzz/sanit
 
 - Keep `pull_request` (all branches), `push: main`, and `merge_group` triggers; **no workflow-level `paths` filters or `pull_request_target`**. No new credentials or paid infrastructure.
 - `CI scope selection (trusted base)` checks out the **PR base SHA**, not feature-branch code. The selector uses only Node built-ins, read-only Git, numeric GitHub `refs/pull/N/head`, and verified webhook SHAs. A fork head cannot supply the selector script. Git errors, untrusted path/status, renames/deletes, unknown/locked/workflow/security paths and missing history **select all nine jobs**.
-- During this first rollout, the selector script does not yet exist in trusted `main`; the workflow **explicitly runs all nine original jobs** and labels it `bootstrap-full-v1`. After merge, future PRs can use `ci-scope-02-v1` from their trusted base. **Every push to main and merge-queue invocation always runs all nine**, independently of changed paths.
+- A base revision without a selector uses full bootstrap verification. Merge queues remain full. Validated main pushes use the trusted preceding revision.
 - `CI policy and diff validation` always runs Node unit tests for the selector, truth-table gate and retained dry-run classifier, plus `git diff --check`. Docs-only PRs still get this real check.
 - Existing nine job IDs and test bodies are preserved. Each has `needs: ci-scope` and an explicit Boolean output condition. No job interprets a skipped check as executed test evidence.
 - The **`CI verification gate`** is an additional always-run job with `if: always()`, depending on selector, policy and **all nine** existing jobs. It checks selector version/mode, exact per-job required flags and `needs.<job>.result`: selected must be `success`; unselected must be `skipped`; missing, cancelled, failed, malformed or unexpected results fail. Initial bootstrap likewise demands all nine actual successes. For PRs, the gate code is loaded from **base main**, not the untrusted PR; bootstrap inline logic demands the full nine.
@@ -40,9 +41,8 @@ A browser-only Nuxt change does not normally require another native C fuzz/sanit
 | Nuxt source/UI/routes/local tools and tests under `imgengine-saas/frontend/{pages,components,composables,utils,tests,types,assets,public}` | **Nuxt frontend verification** + **Nuxt browser quality** (real four-project Playwright) |
 | Browser-facing `frontend/server/**`, `types/api.ts`, `utils/render-form.ts`, `composables/useImgengineApi.ts`, or `docs/api.md` | Above frontend/browser + **Rust API container** for cross-boundary checks |
 | Scoped frontend specification `docs/FRONTEND_*.md` and `docs/IMGENGINE_FRONTEND_*.md` | Nuxt + browser |
-| Rust Axum under `backend/imgengine-api/**` | Rust API container; affected HTTP contract files escalate to frontend/browser too |
-| Rust supervisor under `backend/imgengine-supervisor/**` | Rust API container + native build job (supervisor links native) |
-| C core, public ABI, FFI, legacy service/infra, lockfiles, scripts, CI/security/AGENTS/build/ops, unknown/Wasm path, malformed diff, rename/delete | **All nine existing jobs** |
+| Recognized native sources | Apply the native verification matrix above. |
+| Unclassified source, shared policy, release inputs or unsupported status | Full matrix. |
 
 **Wasm is not yet independently classified:** there is no approved isolated browser-Wasm package/test lane today. Do **not** infer isolation from a filename and silently skip C/FFI checks. Create a separately reviewed WASM contract + actual test lane before narrowing its impact.
 

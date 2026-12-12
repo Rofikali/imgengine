@@ -94,3 +94,8 @@ for (const [phase, jobs] of Object.entries(NATIVE_PHASE_JOBS)) {
     assert.throws(() => verifyNeeds(n))
   })
 }
+
+test('a partial native matrix cannot lose both selection and completion evidence', () => {
+  const n = fixture(['native-build-test', 'docker-linux-verification'], 'selective')
+  assert.throws(() => verifyNeeds(n), /native phase/)
+})

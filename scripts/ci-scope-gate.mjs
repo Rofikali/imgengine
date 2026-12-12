@@ -27,6 +27,10 @@ export function verifyNeeds(needs) {
   if (outputs.mode === 'full' && selected !== JOBS.length) throw Error('full mode omitted tests')
   if (outputs.mode === 'selective' && selected === JOBS.length) throw Error('selective mode selected all jobs')
   const completedPhase = needs['docker-linux-verification'].outputs?.native_phase || ''
+  if (outputs.mode === 'selective' && outputs.docker_linux_verification === 'true' &&
+      !Object.hasOwn(NATIVE_PHASE_JOBS, outputs.reason)) {
+    throw Error('missing native phase for selective Docker verification')
+  }
   for (const [phase, jobs] of Object.entries(NATIVE_PHASE_JOBS)) {
     const matches = selected === jobs.length && jobs.every(id => outputs[OUTPUT_KEYS[id]] === 'true')
     if (matches || outputs.reason === phase || completedPhase === phase) {

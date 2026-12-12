@@ -134,8 +134,10 @@ jobs:
       - name: Build native targets
         run: cmake --build imgengine/build/ci --parallel
       - name: Set up Rust toolchain
+        if: ${{ needs.ci-scope.outputs.reason != 'c-only' }}
         uses: dtolnay/rust-toolchain@stable
       - name: Run Rust supervisor tests
+        if: ${{ needs.ci-scope.outputs.reason != 'c-only' }}
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/imgengine/build/ci
           RUSTFLAGS: -L native=${{ github.workspace }}/imgengine/build/ci
@@ -534,6 +536,7 @@ jobs:
       - name: Build production Rust API image
         run: docker build --file backend/Dockerfile --tag imgengine-rust-api:ci .
       - name: Build production Nuxt image
+        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' }}
         run: docker build --file imgengine-saas/frontend/Dockerfile --tag imgengine-web:ci imgengine-saas/frontend
       - name: Start isolated Rust API container
         run: |
@@ -545,6 +548,7 @@ jobs:
             --mount type=bind,src=/tmp/imgengine-production-secrets/api-keys,dst=/run/secrets/imgengine_api_keys,readonly \
             imgengine-rust-api:ci
       - name: Start Nuxt server with private Rust API credentials
+        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' }}
         run: |
           docker run --detach --name imgengine-web-ci \
             --network imgengine-ci --network-alias web \
@@ -559,6 +563,7 @@ jobs:
           API_KEY: integration-test-key
         run: bash imgengine-saas/scripts/rust_api_smoke.sh imgengine/photo.jpg
       - name: Exercise browser-facing P12 Nuxt proxy without an API key
+        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' }}
         env:
           FRONTEND_URL: http://127.0.0.1:3000
         run: bash imgengine-saas/scripts/frontend_proxy_smoke.sh imgengine/photo.jpg
@@ -593,10 +598,17 @@ jobs:
         run: |
           set -euo pipefail
           bash infra/scripts/check-native-handoff.sh "$PHASE"
+          if [[ "$PHASE" == c-only ]]; then
+            docker compose -f infra/docker-compose.native-c.yml run --rm --no-deps --pull never \
+              -e IMGENGINE_VERIFY_BUILD_ROOT=/work/verification c-only \
+              bash /src/imgengine/scripts/verify_linux.sh c-only
+          fi
           echo "completed=$PHASE" >> "$GITHUB_OUTPUT"
       - name: Build the repository verification image
+        if: ${{ needs.ci-scope.outputs.reason != 'c-only' }}
         run: docker build --file imgengine/Dockerfile.verify --tag imgengine-verify:ci imgengine
       - name: Run native, Rust, sanitizer, sandbox, and fuzz gates inside Docker
+        if: ${{ needs.ci-scope.outputs.reason != 'c-only' }}
         run: |
           docker run --rm \
             --volume "$GITHUB_WORKSPACE:/workspace" \

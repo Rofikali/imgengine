@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+mode=all
+if [[ $# -eq 1 && "$1" == c-only ]]; then
+    mode=c-only
+elif [[ $# -ne 0 ]]; then
+    echo "Usage: verify_linux.sh [c-only]" >&2
+    exit 64
+fi
+
 source_dir="${IMGENGINE_SOURCE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 build_root="${IMGENGINE_VERIFY_BUILD_ROOT:-${source_dir}/build-linux-verify}"
 jobs="${IMGENGINE_VERIFY_JOBS:-$(nproc)}"
@@ -66,10 +74,12 @@ mkdir -p "$build_root"
 configure "$build_root/normal"
 cmake --build "$build_root/normal" --target format-check
 run_ctest "$build_root/normal"
-run_rust_ffi_smoke "$build_root/normal"
-run_rust_supervisor "$build_root/normal"
-run_rust_api "$build_root/normal"
-bash "$source_dir/tests/abi/real_image_verification.sh" "$build_root/normal" "$source_dir"
+if [[ "$mode" == all ]]; then
+    run_rust_ffi_smoke "$build_root/normal"
+    run_rust_supervisor "$build_root/normal"
+    run_rust_api "$build_root/normal"
+fi
+bash "$source_dir/tests/abi/real_image_verification.sh" "$build_root/normal" "$source_dir" "$mode"
 
 # C17 is the release baseline. Keep the pre-M0 C11 core as a separate
 # compatibility regression so C17-only language features cannot accidentally
