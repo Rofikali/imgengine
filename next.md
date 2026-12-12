@@ -1,6 +1,10 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
-**CI-NATIVE-SCOPE-01 — implementation ready for review (11 December 2026).** PR #178 merged at `0d974638a1a597b00d73dc3bd076d2ba78fbc7a4`. The C environment passed on that revision. Review the native selector, the required Docker phase and the full fallback in the [CI scope matrix](docs/CI_SCOPE_02_SELECTION_GATE.md). Verify CI on the policy PR and on merged main before integrating CORE-01. C-EXIT remains open.
+**CORE-01 memory measurement (12 December 2026).** The one-engine JPEG benchmark completed 216/216 measured requests across process and container measurement runs at one, two and four callers. Review the [per-run peak RSS measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) before choosing aggregate memory limits.
+
+**CORE-01 arena alignment | VERIFIED locally, ready for PR review (12 December 2026).** Code `7d742d81300d08fcfbf987225fab32193478b088` aligns the returned address and charges padding against remaining capacity. Release and ASan/UBSan with leak detection each passed 16 CTests and four regression targets. The installed archive also passed the existing Rust consumer. Next steps are PR review, required CI and verification on merged main. Per-job and aggregate memory budgets remain open.
+
+**CI-NATIVE-SCOPE-01 | MERGED and VERIFIED (12 December 2026).** The owner merged [PR #179](https://github.com/Rofikali/imgengine/pull/179) at `efe4aafca7678adccb6b005f30ddbc519a4f8f11`. Its tree matches PR head `e3e7f31e22fb1d2f0f1a9f47289e0c85c6467b36`. All 12 [post-merge checks](https://github.com/Rofikali/imgengine/actions/runs/48940643625) passed.
 
 **2026-12-11 — Phase gates synchronized:** C-EXIT now explicitly precedes new Rust features in the native ADR, roadmap and infra runbook; NATIVE-EXIT precedes future separately approved frontend. Existing Rust regression checks remain mandatory where selected. Documentation only; no implementation or fresh runtime acceptance claimed.
 

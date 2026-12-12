@@ -1,5 +1,7 @@
 # imgengine
 
+The [allocator contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) covers mixed alignment, exact-fit reservations and measured memory use for one, two and four JPEG callers sharing one engine.
+
 The [native phase runbook](infra/NATIVE_PHASES.md) records the verified C build, installed consumer, source revision and archive checksum from the merge of PR #178. The [CI matrix](docs/CI_SCOPE_02_SELECTION_GATE.md) lists the C and Rust changes eligible for focused verification.
 
 **2026-12-11 — Phase gates synchronized:** C-EXIT now explicitly precedes new Rust features in the native ADR, roadmap and infra runbook; NATIVE-EXIT precedes future separately approved frontend. Existing Rust regression checks remain mandatory where selected. Documentation only; no implementation or fresh runtime acceptance claimed.

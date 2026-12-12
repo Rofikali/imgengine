@@ -21,10 +21,10 @@ void img_arena_destroy(img_arena_t *arena);
 
 // ================= ALLOC =================
 
-// 🔥 aligned allocation (cache-line safe)
+// Power-of-two address alignment. Failure leaves the arena offset unchanged.
 void *img_arena_alloc_aligned(img_arena_t *arena, size_t size, size_t align);
 
-// 🔥 default (16-byte aligned)
+// Returns a 16-byte-aligned borrow and reserves size rounded up to 64 bytes.
 void *img_arena_alloc(img_arena_t *arena, size_t size);
 
 // 🔥 reset (O(1))
