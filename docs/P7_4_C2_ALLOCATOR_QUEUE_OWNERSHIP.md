@@ -1,5 +1,13 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 whole-block slab reservations
+
+Round the requested pool size and block size up to 64 bytes after checking for overflow. Divide the rounded capacity by the rounded block size to count complete blocks. Reject a count of zero. Multiplying this count by the rounded block size is bounded by the rounded capacity. Use that product for backing allocation, rollback, destruction and the address range accepted by the existing release check.
+
+For a request of 257 bytes and a block size of 65, rounding yields 320 and 128 bytes. Both implementations lend two blocks. The revised allocator requests 256 bytes of backing storage, saving 64 requested bytes in this case. This measures the allocation request only. The engine's 512 MiB pool is already divisible by its block size.
+
+The ownership test checks exhaustion, a one-past-end return, an interior return, duplicate recycling and subsequent reuse. The bitmap detects returns of blocks that are already free. Once an address has been borrowed again, callers must discard the prior reference because the pointer carries no generation number.
+
 ## CORE-01 arena and resource accounting
 
 A successful aligned allocation returns an address divisible by the requested power of two. Padding depends on the address of the next free byte. Both padding and payload must fit the remaining capacity. A failed allocation leaves the offset unchanged. Default allocations promise 16-byte alignment and reserve payload space rounded up to 64 bytes. A zero-byte request may consume alignment padding and yields no writable bytes. Reset and destruction retain their existing lifetime rules.

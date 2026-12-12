@@ -12,22 +12,16 @@ img_slab_pool_t *img_slab_create(size_t total_size, size_t block_size) {
         block_size > SIZE_MAX - 63u)
         return NULL;
 
+    block_size = img_align64(block_size);
+    const size_t block_count = img_align64(total_size) / block_size;
+    if (block_count == 0)
+        return NULL;
+
+    // The backing range and bitmap must describe exactly the same whole blocks.
+    total_size = block_count * block_size;
     img_slab_pool_t *pool = malloc(sizeof(img_slab_pool_t));
     if (!pool)
         return NULL;
-
-    block_size = img_align64(block_size);
-    total_size = img_align64(total_size);
-    if (total_size < block_size) {
-        free(pool);
-        return NULL;
-    }
-
-    const size_t block_count = total_size / block_size;
-    if (block_count == 0) {
-        free(pool);
-        return NULL;
-    }
 
     int node = img_numa_get_node();
 

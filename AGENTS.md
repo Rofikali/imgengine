@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+For a slab change, verify that the backing size, allocation bitmap and release range all cover the same number of complete blocks. See the [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md).
+
 For native changes, use the trusted diff and the [CI scope matrix](docs/CI_SCOPE_02_SELECTION_GATE.md) to select C or C plus Rust. A public C API change needs its Rust consumer. Preserve every selected check and the aggregate gate.
 
 When evaluating CORE-01 memory budgets, record the engine worker count, caller lifetime and serialization of the measured entry point alongside process peak RSS.
