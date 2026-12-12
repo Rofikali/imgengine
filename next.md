@@ -1,6 +1,8 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
-**CI-NATIVE-SCOPE-01 | IMPLEMENTED, awaiting policy integration (12 December 2026).** The proposed selector routes the #180 allocator diff to four C runtime jobs. Rust source and C API changes also select the Rust API job. #180 merged at `597f55eb31587774ef71130a778c9618c08df6a6` and passed [main CI](https://github.com/Rofikali/imgengine/actions/runs/48944535808).
+**CORE-01 slab capacity | VERIFIED locally (12 December 2026).** The new allocator_queue_ownership test failed against the prior reservation size. Slab creation now reserves only complete blocks. The ownership and boundary tests each passed ten Release repetitions. In Ubuntu C-only Docker, C17, C11 and ASan/UBSan each passed 16 CTests and four regressions. Sandbox lifecycle and both 5,000-run fuzz targets passed. Per-job budget enforcement remains open.
+
+**CI-NATIVE-SCOPE-01 | MERGED (12 December 2026).** [PR #181](https://github.com/Rofikali/imgengine/pull/181) merged as `3a92f0cb65ccdb5ec8bcea811501d1b477f08782`. The selector routes the #180 allocator diff to four C runtime jobs. Rust source and C API changes also select the Rust API job. #180 merged at `597f55eb31587774ef71130a778c9618c08df6a6` and passed [main CI](https://github.com/Rofikali/imgengine/actions/runs/48944535808).
 
 **CORE-01 memory measurement (12 December 2026).** The one-engine JPEG benchmark completed 216/216 measured requests across process and container measurement runs at one, two and four callers. Review the [per-run peak RSS measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) before choosing aggregate memory limits.
 

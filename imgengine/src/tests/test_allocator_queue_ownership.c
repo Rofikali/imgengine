@@ -154,6 +154,41 @@ static void *mpmc_consumer(void *opaque) {
     return NULL;
 }
 
+static int test_slab_complete_blocks(void) {
+    // Rounding 257 bytes and 65-byte blocks to cache lines gives 320 and 128.
+    // Only two whole blocks can be borrowed, so reserve exactly 256 bytes.
+    img_slab_pool_t *pool = img_slab_create(257, 65);
+    if (!pool)
+        return 1;
+
+    int result = 1;
+    if (pool->block_size != 128 || pool->block_count != 2 || pool->total_size != 256) {
+        fprintf(stderr, "slab reservation must contain only complete blocks\n");
+        goto done;
+    }
+
+    uint8_t *a = img_slab_alloc(pool);
+    uint8_t *b = img_slab_alloc(pool);
+    if (!a || !b || a == b || img_slab_alloc(pool))
+        goto done;
+
+    img_slab_free(pool, pool->memory + pool->total_size);
+    img_slab_recycle(pool, a + 1);
+    if (img_slab_alloc(pool))
+        goto done;
+
+    img_slab_free(pool, a);
+    img_slab_recycle(pool, a);
+    if (img_slab_alloc(pool) != a || img_slab_alloc(pool))
+        goto done;
+    img_slab_free(pool, a);
+    img_slab_free(pool, b);
+    result = 0;
+done:
+    img_slab_destroy(pool);
+    return result;
+}
+
 static int test_slab_reuse_and_permitted_concurrency(void) {
     img_slab_pool_t *pool = img_slab_create(SLAB_BLOCKS * 64u, 64u);
     atomic_bool start = false;
@@ -472,10 +507,10 @@ static int test_worker_teardown_preserves_caller_slab_ownership(void) {
 }
 
 int main(void) {
-    int failures = test_arena_address_alignment() || test_slab_reuse_and_permitted_concurrency() ||
-                   test_arena_reset_and_reuse() || test_queue_boundaries_and_spsc_reuse() ||
-                   test_mpmc_permitted_concurrency() || test_allocation_failure_rollback() ||
-                   test_repeated_lifecycle() ||
+    int failures = test_slab_complete_blocks() || test_arena_address_alignment() ||
+                   test_slab_reuse_and_permitted_concurrency() || test_arena_reset_and_reuse() ||
+                   test_queue_boundaries_and_spsc_reuse() || test_mpmc_permitted_concurrency() ||
+                   test_allocation_failure_rollback() || test_repeated_lifecycle() ||
                    test_worker_teardown_preserves_caller_slab_ownership();
     if (failures)
         return 1;

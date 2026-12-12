@@ -1,5 +1,7 @@
 # imgengine
 
+Native slab pools reserve whole blocks after rounding sizes to 64 bytes. The [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) describes the capacity and recycling checks.
+
 Native CI follows the changed language. Internal C changes run C checks. Rust and public C API changes also exercise the Rust consumer. See the [scope matrix](docs/CI_SCOPE_02_SELECTION_GATE.md).
 
 The [allocator contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) covers mixed alignment, exact-fit reservations and measured memory use for one, two and four JPEG callers sharing one engine.
