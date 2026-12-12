@@ -9,6 +9,7 @@
 
 #include "core/context_internal.h"
 
+#include <errno.h>
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
@@ -27,14 +28,12 @@ enum {
 
 typedef struct {
     img_slab_pool_t *pool;
-    atomic_bool *start;
     atomic_int *in_use;
     atomic_int *failures;
 } slab_thread_context_t;
 
 typedef struct {
     img_mpmc_queue_t *queue;
-    atomic_bool *start;
     atomic_int *producers_done;
     atomic_int *completed;
     atomic_int *seen;
@@ -85,10 +84,60 @@ static void fail_calloc_on_call(int call_index) {
 }
 #endif
 
+enum startup_state { WAITING, RUN, CANCEL };
+
+typedef struct {
+    pthread_t thread;
+    void *(*work)(void *);
+    void *context;
+    atomic_int *start;
+} stress_worker_t;
+
+static void *await_start(void *opaque) {
+    stress_worker_t *worker = opaque;
+    int state;
+    while ((state = atomic_load_explicit(worker->start, memory_order_acquire)) == WAITING)
+        sched_yield();
+    if (state == CANCEL)
+        return worker;
+    return worker->work(worker->context);
+}
+
+// Inject startup failure at each position, then run the complete group once.
+// Partial groups must never enter the workload, which needs every participant.
+static int run_stress_workers(stress_worker_t *workers, size_t count) {
+    for (size_t fail_at = 0; fail_at <= count; fail_at++) {
+        atomic_int start = WAITING;
+        size_t created = 0;
+        int error = 0;
+        for (; created < count; created++) {
+            stress_worker_t *worker = &workers[created];
+            worker->start = &start;
+            error = created == fail_at ? EAGAIN
+                                       : pthread_create(&worker->thread, NULL, await_start, worker);
+            if (error)
+                break;
+        }
+
+        atomic_store_explicit(&start, error ? CANCEL : RUN, memory_order_release);
+        int failed = created != fail_at;
+        for (size_t index = 0; index < created; index++) {
+            void *result = NULL;
+            if (pthread_join(workers[index].thread, &result) != 0)
+                abort(); // Returning could invalidate a live worker's stack context.
+            if (result != (error ? &workers[index] : NULL))
+                failed = 1;
+        }
+        if (failed) {
+            fprintf(stderr, "worker startup or rollback failed at position %zu\n", created);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void *slab_worker(void *opaque) {
     slab_thread_context_t *context = opaque;
-    while (!atomic_load_explicit(context->start, memory_order_acquire))
-        sched_yield();
 
     for (int iteration = 0; iteration < SLAB_ITERATIONS; iteration++) {
         uint8_t *block = img_slab_alloc(context->pool);
@@ -102,6 +151,7 @@ static void *slab_worker(void *opaque) {
             !atomic_compare_exchange_strong_explicit(&context->in_use[index], &expected, 1,
                                                      memory_order_acq_rel, memory_order_acquire)) {
             atomic_fetch_add_explicit(context->failures, 1, memory_order_relaxed);
+            continue;
         }
         block[0] = (uint8_t)iteration;
         atomic_store_explicit(&context->in_use[index], 0, memory_order_release);
@@ -112,8 +162,6 @@ static void *slab_worker(void *opaque) {
 
 static void *mpmc_producer(void *opaque) {
     mpmc_thread_context_t *context = opaque;
-    while (!atomic_load_explicit(context->start, memory_order_acquire))
-        sched_yield();
 
     for (int index = 0; index < MPMC_PER_PRODUCER; index++) {
         uintptr_t value = (uintptr_t)(context->producer_index * MPMC_PER_PRODUCER + index + 1);
@@ -127,8 +175,6 @@ static void *mpmc_producer(void *opaque) {
 static void *mpmc_consumer(void *opaque) {
     mpmc_thread_context_t *context = opaque;
     const int total = MPMC_PRODUCERS * MPMC_PER_PRODUCER;
-    while (!atomic_load_explicit(context->start, memory_order_acquire))
-        sched_yield();
 
     while (atomic_load_explicit(context->completed, memory_order_acquire) < total) {
         void *entry = img_mpmc_pop(context->queue);
@@ -191,13 +237,11 @@ done:
 
 static int test_slab_reuse_and_permitted_concurrency(void) {
     img_slab_pool_t *pool = img_slab_create(SLAB_BLOCKS * 64u, 64u);
-    atomic_bool start = false;
     atomic_int in_use[SLAB_BLOCKS];
     atomic_int failures = 0;
-    pthread_t threads[SLAB_THREADS];
+    stress_worker_t workers[SLAB_THREADS];
     slab_thread_context_t context = {
         .pool = pool,
-        .start = &start,
         .in_use = in_use,
         .failures = &failures,
     };
@@ -219,17 +263,11 @@ static int test_slab_reuse_and_permitted_concurrency(void) {
     }
     img_slab_free(pool, first);
 
-    for (size_t index = 0; index < SLAB_THREADS; index++) {
-        if (pthread_create(&threads[index], NULL, slab_worker, &context) != 0) {
-            img_slab_destroy(pool);
-            return 1;
-        }
-    }
-    atomic_store_explicit(&start, true, memory_order_release);
     for (size_t index = 0; index < SLAB_THREADS; index++)
-        pthread_join(threads[index], NULL);
+        workers[index] = (stress_worker_t){.work = slab_worker, .context = &context};
 
-    int result = atomic_load_explicit(&failures, memory_order_acquire) != 0;
+    int result = run_stress_workers(workers, SLAB_THREADS) ||
+                 atomic_load_explicit(&failures, memory_order_acquire) != 0;
     img_slab_destroy(pool);
     return result;
 }
@@ -315,49 +353,33 @@ static int test_queue_boundaries_and_spsc_reuse(void) {
 
 static int test_mpmc_permitted_concurrency(void) {
     img_mpmc_queue_t queue = {0};
-    atomic_bool start = false;
     atomic_int producers_done = 0;
     atomic_int completed = 0;
     atomic_int failures = 0;
     atomic_int seen[MPMC_PRODUCERS * MPMC_PER_PRODUCER];
-    pthread_t producers[MPMC_PRODUCERS];
-    pthread_t consumers[MPMC_CONSUMERS];
+    stress_worker_t workers[MPMC_PRODUCERS + MPMC_CONSUMERS];
     mpmc_thread_context_t contexts[MPMC_PRODUCERS + MPMC_CONSUMERS] = {0};
 
     if (img_mpmc_init(&queue, 64) != 0)
         return 1;
     for (size_t index = 0; index < sizeof(seen) / sizeof(seen[0]); index++)
         atomic_init(&seen[index], 0);
-    for (int index = 0; index < MPMC_PRODUCERS; index++) {
+    for (int index = 0; index < MPMC_PRODUCERS + MPMC_CONSUMERS; index++) {
         contexts[index] = (mpmc_thread_context_t){
             .queue = &queue,
-            .start = &start,
             .producers_done = &producers_done,
             .completed = &completed,
             .seen = seen,
             .failures = &failures,
             .producer_index = index,
         };
-        if (pthread_create(&producers[index], NULL, mpmc_producer, &contexts[index]) != 0) {
-            img_mpmc_destroy(&queue);
-            return 1;
-        }
+        workers[index] = (stress_worker_t){
+            .work = index < MPMC_PRODUCERS ? mpmc_producer : mpmc_consumer,
+            .context = &contexts[index],
+        };
     }
-    for (int index = 0; index < MPMC_CONSUMERS; index++) {
-        contexts[MPMC_PRODUCERS + index] = contexts[0];
-        if (pthread_create(&consumers[index], NULL, mpmc_consumer,
-                           &contexts[MPMC_PRODUCERS + index]) != 0) {
-            img_mpmc_destroy(&queue);
-            return 1;
-        }
-    }
-    atomic_store_explicit(&start, true, memory_order_release);
-    for (int index = 0; index < MPMC_PRODUCERS; index++)
-        pthread_join(producers[index], NULL);
-    for (int index = 0; index < MPMC_CONSUMERS; index++)
-        pthread_join(consumers[index], NULL);
-
-    int result = atomic_load_explicit(&failures, memory_order_acquire) != 0 ||
+    int result = run_stress_workers(workers, MPMC_PRODUCERS + MPMC_CONSUMERS) ||
+                 atomic_load_explicit(&failures, memory_order_acquire) != 0 ||
                  atomic_load_explicit(&completed, memory_order_acquire) !=
                      MPMC_PRODUCERS * MPMC_PER_PRODUCER;
     for (size_t index = 0; !result && index < sizeof(seen) / sizeof(seen[0]); index++)
