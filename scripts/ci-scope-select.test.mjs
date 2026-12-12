@@ -15,8 +15,8 @@ for (const [path, expected] of [
   ['imgengine-saas/frontend/assets/main.css', frontend],
   ['imgengine-saas/frontend/types/api.ts', [...frontend, 'rust-api-container']],
   ['imgengine-saas/frontend/server/api/sheet-render.post.ts', [...frontend, 'rust-api-container']],
-  ['backend/imgengine-api/src/lib.rs', ['rust-api-container']],
-  ['backend/imgengine-supervisor/src/lib.rs', ['native-build-test', 'rust-api-container']],
+  ['backend/imgengine-api/src/lib.rs', all],
+  ['backend/imgengine-supervisor/src/lib.rs', all],
   ...['imgengine/src/a.c', 'imgengine/include/imgengine/api/v2/sheet.h', 'backend/imgengine/src/sys.rs',
     '.github/workflows/ci.yml', 'scripts/ci-scope-select.mjs', 'infra/docker-compose.production.yml',
     'imgengine-saas/frontend/pnpm-lock.yaml', 'imgengine-saas/frontend/package.json',
@@ -161,4 +161,43 @@ test('shared stylesheet and Free editor presentation retain normal frontend mode
     assert.deepEqual(names(d), frontend)
     assert.equal(d.freeOnly, false)
   }
+})
+
+const cGeometryTests = ['test_layout_properties', 'test_layout_crop_geometry', 'test_resize_kernel_equivalence']
+  .map(name => 'imgengine/src/tests/' + name + '.c')
+const rustGeometry = 'backend/imgengine-supervisor/src/geometry.rs'
+const statusDocs = ['AGENTS.md', 'skills.md', 'next.md', 'README.md', 'docs/engineering/live-status.md'].map(p => record(p)).join('')
+for (const [paths, phase, jobs] of [
+  [cGeometryTests, 'c-only', ['native-build-test', 'native-sanitizers', 'native-fuzz', 'docker-linux-verification']],
+  [[rustGeometry], 'c-then-rust', ['native-build-test', 'rust-api-container', 'docker-linux-verification']],
+]) test('native phase ' + phase + ' selects the verifier and its dependent checks', () => {
+  const patch = paths.map(p => record(p)).join('') + statusDocs
+  const decision = classifyDiff(patch)
+  assert.deepEqual(names(decision), jobs)
+  assert.equal(decision.reason, phase)
+  assert.equal(decision.freeOnly, false)
+  for (const path of paths) assert.equal(classifyDiff(record(path, 'A')).full, true)
+  assert.equal(selectFromEvent('push', push, pushGit(patch)).full, true)
+})
+
+test('native mixed, unknown and security-sensitive diffs retain full coverage in either order', () => {
+  for (const other of [rustGeometry, 'imgengine-saas/frontend/pages/crop-image.vue', 'imgengine/include/imgengine/api/v2/sheet.h',
+    'imgengine/src/memory/arena_alloc.c', 'backend/imgengine/src/sys.rs', 'backend/imgengine-api/Cargo.lock',
+    'backend/imgengine-supervisor/Cargo.toml', 'backend/imgengine-api/src/new.rs',
+    'infra/scripts/check-native-handoff.sh', 'docs/releases/README.md', '.github/workflows/ci.yml']) {
+    for (const paths of [[cGeometryTests[0], other], [other, cGeometryTests[0]]]) {
+      assert.deepEqual(names(classifyDiff(paths.map(p => record(p)).join('') + statusDocs)), all)
+    }
+  }
+  assert.equal(classifyDiff(record(rustGeometry) + record('docs/api.md')).full, true)
+})
+
+test('required Docker verification consumes the trusted phase and still runs its combined verifier', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  assert.match(workflow, /reason: \$\{\{ steps\.select\.outputs\.reason \}\}/)
+  const job = workflow.split('\n  docker-linux-verification:\n')[1].split('\n  ci-gate:\n')[0]
+  assert.ok(job.includes("needs.ci-scope.outputs.reason == 'c-only' || needs.ci-scope.outputs.reason == 'c-then-rust'"))
+  assert.ok(job.includes('PHASE: ${{ needs.ci-scope.outputs.reason }}'))
+  assert.ok(job.includes('bash infra/scripts/check-native-handoff.sh "$PHASE"'))
+  assert.ok(job.includes('bash scripts/verify_linux.sh'))
 })

@@ -1,5 +1,11 @@
 # Native phase infrastructure — local Docker only
 
+## Local C verification on 11 December 2026
+
+Source `0d974638a1a597b00d73dc3bd076d2ba78fbc7a4` passed the portable Release build, formatting, 16 CTests (including installed ABI consumer and exports), four regression targets, real-image verification and installation. Docker Desktop ran the C-only service on Ubuntu 24.04.5 as UID/GID 10001. The repeat build reused the package layer. A separate Ubuntu container rehashed the exported archive as `965c251f251cc7eb7e302098b916c409286c513452875a07d393689377be1273` and read back the same source revision. The archive is a local regression input. Existing Rust consumer regression can run before C-EXIT. New Rust features require C-EXIT.
+
+The [PR #178 phase check](https://github.com/Rofikali/imgengine/actions/runs/48739278253) passed C-only and Rust consumption and skipped manual combined integration. The CI host invokes `bash infra/scripts/check-native-handoff.sh c-only` or `c-then-rust` to use the same Compose producer and consumer.
+
 Status: configuration candidate, not runtime acceptance. Owner requests separate native C and Rust environments, followed by integration after C acceptance. Scope follows [native-first ADR](../docs/ADR_NATIVE_FIRST_2026-12-11.md). Existing Free frontend, P7 mixed frontend/Rust, P8 simulation and P14 production YAML remain unchanged. The existing imgengine/Dockerfile.verify installs both C and Rust tooling; it is still the authoritative combined verification image, not C-only. The existing backend/Dockerfile builds C + Rust API runtime; do not use it as a C-only dev environment.
 
 | Phase | Compose file / service | Prerequisite | Test |

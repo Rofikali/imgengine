@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { JOBS, OUTPUT_KEYS } from './ci-scope-select.mjs'
+import { JOBS, NATIVE_PHASE_JOBS, OUTPUT_KEYS } from './ci-scope-select.mjs'
 import { verifyNeeds } from './ci-scope-gate.mjs'
 const fixture = (selected = JOBS, mode = 'full') => {
   const needs = {
@@ -69,3 +69,28 @@ test('Free-only flag fails closed for incompatible or invalid scope', () => {
   n['ci-scope'].outputs.free_only = 'unexpected'
   assert.throws(() => verifyNeeds(n), /invalid Free-only flag/)
 })
+
+for (const [phase, jobs] of Object.entries(NATIVE_PHASE_JOBS)) {
+  test(phase + ' requires a matching successful Docker phase and matrix', () => {
+    const n = fixture(jobs, 'selective')
+    const outputs = n['ci-scope'].outputs
+    outputs.reason = phase
+    const docker = n['docker-linux-verification']
+    assert.throws(() => verifyNeeds(n), /native phase/)
+    docker.outputs.native_phase = 'unexpected'
+    assert.throws(() => verifyNeeds(n))
+    docker.outputs.native_phase = phase
+    assert.equal(verifyNeeds(n).selected, jobs.length)
+    delete outputs.reason
+    assert.throws(() => verifyNeeds(n))
+    outputs.reason = phase
+    delete docker.outputs.native_phase
+    delete outputs.reason
+    assert.throws(() => verifyNeeds(n))
+    docker.outputs.native_phase = phase
+    outputs.reason = phase
+    outputs.native_build_test = 'false'
+    n['native-build-test'].result = 'skipped'
+    assert.throws(() => verifyNeeds(n))
+  })
+}

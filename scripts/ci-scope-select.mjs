@@ -74,7 +74,22 @@ const REVIEWED_LOCAL_FRONTEND = new Set([
   "imgengine-saas/frontend/tests/browser/static-payload.ts"
 ])
 
+// Only edits to these existing files qualify for a focused native PR.
+const C_TEST_PATHS = new Set([
+  'imgengine/src/tests/test_layout_properties.c',
+  'imgengine/src/tests/test_layout_crop_geometry.c',
+  'imgengine/src/tests/test_resize_kernel_equivalence.c',
+])
+export const NATIVE_PHASE_JOBS = Object.freeze({
+  'c-only': ['native-build-test', 'native-sanitizers', 'native-fuzz', 'docker-linux-verification'],
+  'c-then-rust': ['native-build-test', 'rust-api-container', 'docker-linux-verification'],
+})
+const C_TEST_JOBS = select(...NATIVE_PHASE_JOBS['c-only'])
+const RUST_GEOMETRY_JOBS = select(...NATIVE_PHASE_JOBS['c-then-rust'])
+
 function impact(path) {
+  if (C_TEST_PATHS.has(path)) return C_TEST_JOBS
+  if (path === 'backend/imgengine-supervisor/src/geometry.rs') return RUST_GEOMETRY_JOBS
   if (PLANNING_DOCS.has(path)) return new Set()
   if (FREE_ONLY.has(path) || REVIEWED_LOCAL_FRONTEND.has(path)) return FRONTEND
   if (['README.md', 'next.md', 'next-history.md', 'docs/README.md'].includes(path) || /^docs\/notes\/[^/]+\.md$/.test(path)) return new Set()
@@ -83,8 +98,6 @@ function impact(path) {
   if (path.startsWith('docs/')) return null
   if (path.startsWith('imgengine/')) return null
   if (path.startsWith('backend/imgengine/')) return null
-  if (path.startsWith('backend/imgengine-api/')) return select('rust-api-container')
-  if (path.startsWith('backend/imgengine-supervisor/')) return select('rust-api-container', 'native-build-test')
   if (path.startsWith('backend/')) return null
   if (path.startsWith('imgengine-saas/backend/') || path.startsWith('imgengine-saas/infra/')) return null
   if (path.startsWith('imgengine-saas/frontend/')) {
@@ -108,6 +121,7 @@ export function classifyDiff(raw) {
   const selected = new Set()
   let hasFree = false
   let onlyFree = true
+  const runtimeGroups = new Set()
   for (let i = 0; i < entries.length; i += 2) {
     const [status, path] = [entries[i], entries[i + 1]]
     // Renames, deletions, submodules and unresolved conflicts all fail closed.
@@ -115,9 +129,18 @@ export function classifyDiff(raw) {
     if (!path || path.length > 1024 || /[\\\x00-\x1f\x7f]/.test(path) || path.startsWith('/') || path.split('/').some(p => !p || p === '.' || p === '..')) return full('unsafe-git-path')
     const required = impact(path)
     if (required === null) return full('shared-policy-unknown-or-high-risk')
+    if (required.size) {
+      const group = required === C_TEST_JOBS ? 'c-only' : required === RUST_GEOMETRY_JOBS ? 'c-then-rust' : 'other'
+      if (group !== 'other' && status !== 'M') return full('new-native-path')
+      runtimeGroups.add(group)
+      if (runtimeGroups.size > 1) return full('mixed-native-boundaries')
+    }
     if (status === 'M' && FREE_ONLY.has(path)) hasFree = true
     else if (required.size !== 0) onlyFree = false
     for (const name of required) selected.add(name)
+  }
+  for (const phase of ['c-only', 'c-then-rust']) {
+    if (runtimeGroups.has(phase)) return result(selected, phase)
   }
   return result(selected, selected.size ? 'impacted-boundaries' : 'docs-only', hasFree && onlyFree)
 }

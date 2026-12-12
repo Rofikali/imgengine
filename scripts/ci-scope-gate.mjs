@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url'
-import { JOBS, OUTPUT_KEYS } from './ci-scope-select.mjs'
+import { JOBS, NATIVE_PHASE_JOBS, OUTPUT_KEYS } from './ci-scope-select.mjs'
 
 export function verifyNeeds(needs) {
   if (!needs || typeof needs !== 'object' || Array.isArray(needs)) throw Error('invalid needs payload')
@@ -26,6 +26,16 @@ export function verifyNeeds(needs) {
   }
   if (outputs.mode === 'full' && selected !== JOBS.length) throw Error('full mode omitted tests')
   if (outputs.mode === 'selective' && selected === JOBS.length) throw Error('selective mode selected all jobs')
+  const completedPhase = needs['docker-linux-verification'].outputs?.native_phase || ''
+  for (const [phase, jobs] of Object.entries(NATIVE_PHASE_JOBS)) {
+    const matches = selected === jobs.length && jobs.every(id => outputs[OUTPUT_KEYS[id]] === 'true')
+    if (matches || outputs.reason === phase || completedPhase === phase) {
+      if (!matches || outputs.reason !== phase || completedPhase !== phase) {
+        throw Error('native phase selection and completed Docker step disagree')
+      }
+    }
+  }
+  if (completedPhase && !Object.hasOwn(NATIVE_PHASE_JOBS, completedPhase)) throw Error('unknown completed native phase')
   // Older trusted-base selectors do not emit this flag. Missing means normal mode.
   if (![undefined, '', 'false', 'true'].includes(outputs.free_only)) throw Error('invalid Free-only flag')
   if (outputs.free_only === 'true') {

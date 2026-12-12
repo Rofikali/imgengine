@@ -21,6 +21,7 @@ jobs:
     outputs:
       version: ${{ steps.select.outputs.version }}
       mode: ${{ steps.select.outputs.mode }}
+      reason: ${{ steps.select.outputs.reason }}
       free_only: ${{ steps.select.outputs.free_only }}
       infra_p8_parser: ${{ steps.select.outputs.infra_p8_parser }}
       native_build_test: ${{ steps.select.outputs.native_build_test }}
@@ -578,10 +579,21 @@ jobs:
     needs: ci-scope
     if: ${{ needs.ci-scope.outputs.docker_linux_verification == 'true' }}
     name: Ubuntu 24.04 Docker verification
+    outputs:
+      native_phase: ${{ steps.phase.outputs.completed }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Verify focused native phase
+        id: phase
+        if: ${{ needs.ci-scope.outputs.reason == 'c-only' || needs.ci-scope.outputs.reason == 'c-then-rust' }}
+        env:
+          PHASE: ${{ needs.ci-scope.outputs.reason }}
+        run: |
+          set -euo pipefail
+          bash infra/scripts/check-native-handoff.sh "$PHASE"
+          echo "completed=$PHASE" >> "$GITHUB_OUTPUT"
       - name: Build the repository verification image
         run: docker build --file imgengine/Dockerfile.verify --tag imgengine-verify:ci imgengine
       - name: Run native, Rust, sanitizer, sandbox, and fuzz gates inside Docker
