@@ -7,6 +7,7 @@
 
 #include "api/api_internal.h"
 #include "api/v1/img_api.h"
+#include "memory/reservation_internal.h"
 #include "memory/slab.h"
 #include "pipeline/layout_render_private.h"
 #include "pipeline/layout_crop_geometry.h"
@@ -254,6 +255,11 @@ static int test_scalar_rgb_oracle(img_engine_t *engine) {
     size_t tall_jpeg_size = 0;
     const img_layout_render_rect_t one[] = {{.x = 1, .y = 1, .width = 5, .height = 5}};
     const img_layout_render_rect_t exact[] = {{.x = 0, .y = 0, .width = 6, .height = 3}};
+    const img_layout_render_rect_t identity[] = {{.x = 1, .y = 1, .width = 4, .height = 3}};
+    const img_layout_render_rect_t mixed[] = {
+        {.x = 0, .y = 0, .width = 4, .height = 2},
+        {.x = 4, .y = 0, .width = 3, .height = 3},
+    };
     const img_layout_render_rect_t png_one[] = {{.x = 1, .y = 1, .width = 3, .height = 2}};
     const img_layout_render_rect_t multiple[] = {
         {.x = 0, .y = 0, .width = 5, .height = 5},
@@ -268,6 +274,10 @@ static int test_scalar_rgb_oracle(img_engine_t *engine) {
                                              tall_jpeg_size, 7, 7, one, 1, background) &&
                        reference_render_case(engine, "exact-aspect", wide_jpeg, wide_jpeg_size, 6,
                                              3, exact, 1, background) &&
+                       reference_render_case(engine, "identity-fit", wide_jpeg, wide_jpeg_size, 6,
+                                             5, identity, 1, background) &&
+                       reference_render_case(engine, "mixed-scales", wide_jpeg, wide_jpeg_size, 8,
+                                             5, mixed, 2, background) &&
                        reference_render_case(engine, "multiple-placements", wide_jpeg,
                                              wide_jpeg_size, 8, 5, multiple, 2, background) &&
                        reference_render_case(engine, "png-decode-render", k_png_fixture,
@@ -277,17 +287,17 @@ static int test_scalar_rgb_oracle(img_engine_t *engine) {
     return passed;
 }
 
-static int test_centered_fill_crop(img_engine_t *engine) {
+static int test_centered_fill_crop(img_engine_t *engine, uint32_t side) {
     static const uint8_t pixels[] = {
         10,  20,  30,  40,  50,  60,  70,  80,  90,  100, 110, 120,
         130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240,
     };
     const uint8_t background[] = {17, 31, 47};
-    const img_layout_render_rect_t placement = {.x = 1, .y = 1, .width = 5, .height = 5};
+    const img_layout_render_rect_t placement = {.x = 1, .y = 1, .width = side, .height = side};
     uint8_t *jpeg = NULL;
     size_t jpeg_size = 0;
     uint8_t *reference = calloc(7u * 7u, 3u);
-    uint8_t *scaled_reference = calloc(5u * 5u, 3u);
+    uint8_t *scaled_reference = calloc((size_t)side * side, 3u);
     img_prepared_decoder_t decoder = {0};
     img_buffer_t source = {0};
     img_buffer_t cropped = {0};
@@ -340,7 +350,10 @@ static int test_centered_fill_crop(img_engine_t *engine) {
         .canvas_observer_context = &observation,
     };
     passed = img_layout_render_v1(engine, jpeg, jpeg_size, &request, &result) == IMG_SUCCESS &&
-             observation.observed && observation.passed && result.executed_count == 1;
+             observation.observed && observation.passed && result.executed_count == 1 &&
+             result.peak_slab_bytes ==
+                 img_slab_block_size(source.owner_pool) +
+                     (side == 2 ? 1u : 2u) * img_slab_block_size(engine->global_pool);
 
 done:
     img_layout_render_v1_result_release(&result);
@@ -440,6 +453,79 @@ static int test_png(img_engine_t *engine) {
     return 1;
 }
 
+static int test_layout_memory(img_engine_t *engine) {
+    // The preceding cases have already warmed this caller's decoder pool.
+    const size_t baseline = img_backing_reserved_bytes();
+    const size_t block = img_slab_block_size(engine->global_pool);
+    img_layout_render_rect_t rects[2] = {{0, 0, 1, 1}, {1, 0, 1, 1}};
+    img_layout_render_v1_request_t request = {
+        .version = IMG_LAYOUT_RENDER_V1_PRIVATE_VERSION,
+        .canvas_width = 3,
+        .canvas_height = 2,
+        .placements = rects,
+        .placement_count = 1,
+        .expected_count = 1,
+    };
+    img_layout_render_v1_result_t result = {0};
+    uint8_t *held[16] = {0};
+    size_t count = 0;
+    int passed = 0;
+    size_t filler = 0;
+    if (img_layout_render_v1(engine, k_png_fixture, sizeof(k_png_fixture), &request, &result) !=
+            IMG_SUCCESS ||
+        !result.state_bytes || result.peak_slab_bytes != 2 * block ||
+        img_backing_reserved_bytes() != baseline)
+        goto done;
+    const size_t single = result.state_bytes;
+    img_layout_render_v1_result_release(&result);
+
+    // Make the job state one byte too large for the remaining counter space.
+    const size_t held_bytes = SIZE_MAX - baseline - single + 1;
+    if (!img_backing_reserve(held_bytes))
+        goto done;
+    filler = held_bytes;
+    if (img_layout_render_v1(engine, k_png_fixture, sizeof(k_png_fixture), &request, &result) !=
+            IMG_ERR_NOMEM ||
+        result.state_bytes || result.jpeg_data || img_backing_reserved_bytes() != baseline + filler)
+        goto done;
+    if (!img_backing_release(filler))
+        goto done;
+    filler = 0;
+
+    // Leave the worker a canvas block only. The source is in the caller pool.
+    for (; count < 15; count++) {
+        held[count] = img_slab_alloc(engine->global_pool);
+        if (!held[count])
+            goto done;
+    }
+    request.placement_count = request.expected_count = 2;
+    if (img_layout_render_v1(engine, k_png_fixture, sizeof(k_png_fixture), &request, &result) !=
+            IMG_SUCCESS ||
+        result.executed_count != 2 || result.peak_slab_bytes != 2 * block ||
+        result.state_bytes != single + sizeof(rects[0]) || img_backing_reserved_bytes() != baseline)
+        goto done;
+    img_layout_render_v1_result_release(&result);
+
+    // A genuine resize still needs a third block. Check partial cleanup and retry.
+    rects[1].width = rects[1].height = 2;
+    if (img_layout_render_v1(engine, k_png_fixture, sizeof(k_png_fixture), &request, &result) !=
+            IMG_ERR_NOMEM ||
+        result.jpeg_data || result.executed_count != 1 || result.peak_slab_bytes != 2 * block ||
+        img_backing_reserved_bytes() != baseline)
+        goto done;
+    img_slab_free(engine->global_pool, held[--count]);
+    passed = img_layout_render_v1(engine, k_png_fixture, sizeof(k_png_fixture), &request,
+                                  &result) == IMG_SUCCESS &&
+             result.executed_count == 2 && result.peak_slab_bytes == 3 * block;
+done:
+    img_layout_render_v1_result_release(&result);
+    while (count)
+        img_slab_free(engine->global_pool, held[--count]);
+    if (filler)
+        img_backing_release(filler);
+    return passed && img_backing_reserved_bytes() == baseline;
+}
+
 static int test_rejections(img_engine_t *engine) {
     uint8_t *jpeg = NULL;
     size_t jpeg_size = 0;
@@ -528,11 +614,12 @@ int main(void) {
         return 1;
     }
     const int passed = test_reference_geometry() && test_scalar_rgb_oracle(engine) &&
-                       test_centered_fill_crop(engine) && test_jpeg_and_completion(engine) &&
+                       test_centered_fill_crop(engine, 5) && test_centered_fill_crop(engine, 2) &&
+                       test_jpeg_and_completion(engine) && test_layout_memory(engine) &&
                        test_png(engine) && test_rejections(engine) &&
                        test_partial_execution_has_no_output(engine);
     img_api_shutdown(engine);
-    if (!passed) {
+    if (!passed || img_backing_reserved_bytes() != 0) {
         fprintf(stderr, "private layout render test failed\n");
         return 1;
     }

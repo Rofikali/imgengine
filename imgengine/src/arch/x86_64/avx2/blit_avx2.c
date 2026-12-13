@@ -69,8 +69,9 @@ void img_blit_avx2(img_buffer_t *dst, const img_buffer_t *src, uint32_t dst_x, u
         const uint8_t *src_row = src->data + (size_t)y * src_stride;
         uint8_t *dst_row = dst->data + (size_t)(dst_y + y) * dst_stride + (size_t)dst_x * ch;
 
-        /* prefetch next source row */
-        __builtin_prefetch(src_row + src_stride, 0, 1);
+        // A borrowed crop can end partway through the final source row.
+        if (y + 1u < rows)
+            __builtin_prefetch(src_row + src_stride, 0, 1);
 
         img_copy_row_kernel(dst_row, src_row, row_bytes);
     }

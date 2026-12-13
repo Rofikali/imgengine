@@ -6,6 +6,7 @@
 #include "api/v1/img_api.h"
 #include "io/io_vtable.h"
 #include "io/encoder/encoder_entry.h"
+#include "memory/reservation_internal.h"
 #include "memory/slab.h"
 #include "pipeline/canvas_internal.h"
 #include "pipeline/layout_resize_internal.h"
@@ -23,8 +24,8 @@ struct img_layout_render_v1_state {
     img_engine_t *engine;
     img_buffer_t source;
     img_layout_render_v1_request_t request;
-    img_layout_render_rect_t *placements;
     img_layout_render_v1_result_t result;
+    img_layout_render_rect_t placements[];
 };
 
 static int img_layout_render_add_u32(uint32_t left, uint32_t right, uint32_t *out) {
@@ -115,21 +116,27 @@ static img_result_t img_layout_render_decode_nonowning(img_engine_t *engine, con
     return result;
 }
 
-static img_result_t img_layout_render_copy_request(img_layout_render_v1_state_t *state,
-                                                   const img_layout_render_v1_request_t *request) {
-    size_t placement_bytes = 0;
-    if (!img_layout_render_mul_size(request->placement_count, sizeof(*state->placements),
-                                    &placement_bytes))
-        return IMG_ERR_NOMEM;
+static img_layout_render_v1_state_t *
+img_layout_render_state_create(const img_layout_render_v1_request_t *request) {
+    size_t placement_bytes;
+    if (!img_layout_render_mul_size(request->placement_count, sizeof(img_layout_render_rect_t),
+                                    &placement_bytes) ||
+        placement_bytes > SIZE_MAX - sizeof(img_layout_render_v1_state_t))
+        return NULL;
 
-    state->placements = calloc(1, placement_bytes);
-    if (!state->placements)
-        return IMG_ERR_NOMEM;
-
+    const size_t bytes = sizeof(img_layout_render_v1_state_t) + placement_bytes;
+    if (!img_backing_reserve(bytes))
+        return NULL;
+    img_layout_render_v1_state_t *state = calloc(1, bytes);
+    if (!state) {
+        img_backing_release(bytes);
+        return NULL;
+    }
+    state->result.state_bytes = bytes;
     memcpy(state->placements, request->placements, placement_bytes);
     state->request = *request;
     state->request.placements = state->placements;
-    return IMG_SUCCESS;
+    return state;
 }
 
 static img_result_t img_layout_render_fit_geometry(const img_buffer_t *source,
@@ -194,8 +201,9 @@ static void img_layout_render_state_destroy(img_layout_render_v1_state_t *state)
         return;
     img_runtime_release_raw_buffer(state->engine, &state->source);
     img_encoded_free(state->result.jpeg_data);
-    free(state->placements);
+    const size_t bytes = state->result.state_bytes;
     free(state);
+    img_backing_release(bytes);
 }
 
 img_result_t img_layout_render_v1_execute(img_layout_render_v1_state_t *state, img_ctx_t *ctx) {
@@ -208,6 +216,10 @@ img_result_t img_layout_render_v1_execute(img_layout_render_v1_state_t *state, i
     if (result != IMG_SUCCESS)
         return result;
 
+    // The source and canvas stay live together. A crop aliases the source.
+    // Distinct live blocks are bounded by the already reserved pool backing.
+    const size_t fixed = state->result.peak_slab_bytes + img_slab_block_size(canvas.buf.owner_pool);
+    state->result.peak_slab_bytes = fixed;
     img_layout_render_fill_canvas(&canvas, &state->request);
     for (uint32_t index = 0; index < state->request.placement_count; index++) {
         const img_layout_render_rect_t *rect = &state->placements[index];
@@ -246,6 +258,13 @@ img_result_t img_layout_render_v1_execute(img_layout_render_v1_state_t *state, i
                 goto cleanup;
         }
 
+        if (resize_source->width == fitted_width && resize_source->height == fitted_height) {
+            // Identity sampling preserves the original RGB and row stride.
+            img_blit_avx2(&canvas.buf, resize_source, destination_x, destination_y);
+            state->result.executed_count++;
+            continue;
+        }
+
         result = img_layout_resize_bilinear(ctx, resize_source, &scaled, fitted_width,
                                             fitted_height, ctx->local_pool);
         if (result != IMG_SUCCESS) {
@@ -254,6 +273,9 @@ img_result_t img_layout_render_v1_execute(img_layout_render_v1_state_t *state, i
             goto cleanup;
         }
 
+        // Resize buffers are sequential. A scratch-arena result borrows no slab block.
+        if (scaled.owner_pool && state->result.peak_slab_bytes == fixed)
+            state->result.peak_slab_bytes = fixed + img_slab_block_size(scaled.owner_pool);
         img_blit_avx2(&canvas.buf, &scaled, destination_x, destination_y);
         img_runtime_release_raw_buffer(state->engine, &scaled);
         state->result.executed_count++;
@@ -313,7 +335,7 @@ img_result_t img_layout_render_v1(img_engine_t *engine, const uint8_t *encoded_s
         return result->status;
     }
 
-    img_layout_render_v1_state_t *state = calloc(1, sizeof(*state));
+    img_layout_render_v1_state_t *state = img_layout_render_state_create(request);
     if (!state) {
         result->status = IMG_ERR_NOMEM;
         return result->status;
@@ -322,12 +344,11 @@ img_result_t img_layout_render_v1(img_engine_t *engine, const uint8_t *encoded_s
     state->result.expected_count = request->expected_count;
     state->result.planned_count = request->placement_count;
 
-    status = img_layout_render_copy_request(state, request);
-    if (status == IMG_SUCCESS)
-        status = img_layout_render_decode_nonowning(engine, encoded_source, encoded_source_size,
-                                                    &state->source);
+    status = img_layout_render_decode_nonowning(engine, encoded_source, encoded_source_size,
+                                                &state->source);
     if (status != IMG_SUCCESS)
         goto done;
+    state->result.peak_slab_bytes = img_slab_block_size(state->source.owner_pool);
 
     img_task_t task = {
         .kind = IMG_TASK_KIND_LAYOUT_RENDER,
@@ -352,6 +373,8 @@ done:
         result->expected_count = state->result.expected_count;
         result->planned_count = state->result.planned_count;
         result->executed_count = state->result.executed_count;
+        result->state_bytes = state->result.state_bytes;
+        result->peak_slab_bytes = state->result.peak_slab_bytes;
     }
     img_layout_render_state_destroy(state);
     return status;
