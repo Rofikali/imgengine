@@ -1,5 +1,7 @@
 # imgengine
 
+The native JPEG encoder now reserves its output workspace before compression and asks the allocator to shrink each finished JPEG. The [camera benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#ordinary-encoder-capacity-measurement) measured 45.7% less retained allocator capacity for four ordinary JPEGs, with higher temporary address-space use.
+
 When a photo or crop already matches its fitted dimensions, the native layout renderer copies RGB rows directly. This avoids a temporary 32 MiB slab block with the current worker pool. See [layout memory measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-layout-job-storage).
 
 Native engine startup now accounts for each worker’s [configured stack and guard](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-worker-stacks). A failed worker startup releases the shared pool and registry immediately. The byte counter tracks requested storage, so resident memory can differ.

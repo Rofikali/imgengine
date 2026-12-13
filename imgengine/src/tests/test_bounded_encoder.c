@@ -14,7 +14,7 @@
 
 /*
  * This is deliberately a link-time test-only failure injection.  It reaches
- * the bounded encoder's destination malloc without creating a production
+ * the shared encoder's destination malloc without creating a production
  * configuration switch or changing the public ABI.
  */
 static atomic_bool g_fail_next_malloc = false;
@@ -33,6 +33,71 @@ void *__wrap_malloc(size_t size) {
 }
 
 static int output_is_empty(const uint8_t *data, size_t size) { return data == NULL && size == 0; }
+
+static int test_ordinary_encoder(img_ctx_t *ctx) {
+    // Two odd-width RGB rows with one padding byte each.
+    uint8_t pixels[20] = {17,  31,  47,  53,  61,  73,  89,  97,  101, 0,
+                          103, 107, 109, 113, 127, 131, 137, 139, 149, 0};
+    img_buffer_t frame = {.data = pixels, .width = 3, .height = 2, .channels = 3, .stride = 10};
+    const int samples[] = {TJSAMP_444, TJSAMP_422, TJSAMP_420, TJSAMP_GRAY};
+    const int qualities[] = {85, 92, 75, 100};
+    tjhandle codec = tjInitCompress();
+    if (!codec)
+        return 1;
+    int failed = 1;
+    uint8_t *out = NULL, *direct = NULL;
+    size_t length = 0;
+    for (size_t i = 0; i < sizeof(samples) / sizeof(samples[0]); i++) {
+        const unsigned long bound = tjBufSize(3, 2, samples[i]);
+        const size_t filler = SIZE_MAX - bound + 1;
+        if (!img_backing_reserve(filler))
+            goto done;
+        int rc = img_encode_from_buffer_ex(ctx, &frame, &out, &length, qualities[i], samples[i]);
+        int rejected =
+            rc == -1 && output_is_empty(out, length) && img_backing_reserved_bytes() == filler;
+        if (!img_backing_release(filler) || !rejected) {
+            fprintf(stderr, "ordinary encoder ignored reservation overflow\n");
+            goto done;
+        }
+
+        destination_size = reservation_at_malloc = 0;
+        atomic_store(&g_fail_next_malloc, true);
+        if (img_encode_from_buffer_ex(ctx, &frame, &out, &length, qualities[i], samples[i]) != -1 ||
+            !output_is_empty(out, length) || destination_size != bound ||
+            reservation_at_malloc != bound || img_backing_reserved_bytes()) {
+            fprintf(stderr, "ordinary allocation did not reserve and roll back its bound\n");
+            goto done;
+        }
+
+        unsigned long direct_size = 0;
+        if (tjCompress2(codec, pixels, 3, 10, 2, TJPF_RGB, &direct, &direct_size, samples[i],
+                        qualities[i], TJFLAG_FASTDCT) != 0 ||
+            img_encode_from_buffer_ex(ctx, &frame, &out, &length, qualities[i], samples[i]) != 0 ||
+            !out || length != direct_size || memcmp(out, direct, length) ||
+            img_backing_reserved_bytes()) {
+            fprintf(stderr, "ordinary encoder changed JPEG bytes or retained a charge\n");
+            goto done;
+        }
+        tjFree(direct);
+        direct = NULL;
+        free(out);
+        out = NULL;
+    }
+
+    frame.stride = 8;
+    length = 1;
+    if (img_encode_from_buffer(ctx, &frame, &out, &length) != -1 || !output_is_empty(out, length))
+        goto done;
+    frame.stride = 0; // TurboJPEG's packed-row convention.
+    if (img_encode_from_buffer(ctx, &frame, &out, &length) || !out || !length)
+        goto done;
+    failed = 0;
+done:
+    tjFree(direct);
+    free(out);
+    tjDestroy(codec);
+    return failed;
+}
 
 int main(void) {
     uint8_t pixels[] = {17, 31, 47};
@@ -113,6 +178,8 @@ int main(void) {
     }
     free(reference);
     free(output);
+    if (test_ordinary_encoder(&context))
+        return 1;
     img_encoder_release_thread();
     img_encoder_release_thread();
     return 0;

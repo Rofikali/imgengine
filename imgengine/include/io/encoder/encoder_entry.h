@@ -11,10 +11,12 @@
 
 typedef struct img_ctx img_ctx_t;
 typedef struct img_buffer img_buffer_t;
-typedef struct img_buffer img_buffer_t;
 
 /**
- * Encode img_buffer into output bytes
+ * Encode RGB rows. A zero stride means tightly packed. On success the caller
+ * owns the JPEG and releases it with img_encoded_free. With both output
+ * arguments present, failure leaves a null pointer and a zero length.
+ * Ordinary entry points return 0 or -1 and impose no caller output budget.
  */
 int img_encode_from_buffer_ex(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
                               size_t *out_size, int quality, int subsamp);

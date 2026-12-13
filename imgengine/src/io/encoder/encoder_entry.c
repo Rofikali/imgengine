@@ -55,47 +55,20 @@ void img_encoder_release_thread(void) {
         tjDestroy(encoder);
 }
 
-int img_encode_from_buffer_ex(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
-                              size_t *out_size, int quality, int subsamp) {
-    if (!ctx || !buf || !out_data || !out_size)
-        return -1;
-
-    tjhandle tj = img_get_thread_encoder();
-    if (!tj)
-        return -1;
-
-    unsigned char *jpegBuf = NULL;
-    unsigned long jpegSize = 0;
-
-    if (tjCompress2(tj, buf->data, buf->width, buf->stride, buf->height, TJPF_RGB, &jpegBuf,
-                    &jpegSize, subsamp, quality, TJFLAG_FASTDCT) != 0) {
-        return -1;
-    }
-
-    // 🔥 TRANSFER OWNERSHIP TO CALLER
-    *out_data = jpegBuf;
-    *out_size = jpegSize;
-
-    return 0;
-}
-
-int img_encode_from_buffer(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
-                           size_t *out_size) {
-    return img_encode_from_buffer_ex(ctx, buf, out_data, out_size, 85, TJSAMP_444);
-}
-
-img_result_t img_encode_from_buffer_bounded(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
-                                            size_t *out_size, size_t max_output_bytes) {
+static img_result_t img_encode_destination(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
+                                           size_t *out_size, int quality, int subsamp,
+                                           size_t max_output_bytes) {
     if (!out_data || !out_size)
         return IMG_ERR_SECURITY;
     *out_data = NULL;
     *out_size = 0;
-    if (!ctx || !buf || !buf->data || !buf->width || !buf->height || buf->width > INT_MAX ||
-        buf->height > INT_MAX || buf->stride > INT_MAX || !max_output_bytes ||
-        max_output_bytes > INT_MAX)
+    if (!ctx || !buf || !buf->data || !buf->width || !buf->height || buf->channels != 3 ||
+        buf->width > INT_MAX / 3 || buf->height > INT_MAX || buf->stride > INT_MAX ||
+        (buf->stride && buf->stride < buf->width * 3u) || !max_output_bytes || quality < 1 ||
+        quality > 100 || subsamp < 0 || subsamp >= TJ_NUMSAMP)
         return IMG_ERR_SECURITY;
-    const unsigned long bound = tjBufSize((int)buf->width, (int)buf->height, TJSAMP_444);
-    if (!bound || bound > max_output_bytes || bound > INT_MAX)
+    const unsigned long bound = tjBufSize((int)buf->width, (int)buf->height, subsamp);
+    if (!bound || bound == ULONG_MAX || bound > max_output_bytes)
         return IMG_ERR_SECURITY;
     // Keep the full preflight charge while the encoder owns the destination.
     if (!img_backing_reserve((size_t)bound))
@@ -112,7 +85,7 @@ img_result_t img_encode_from_buffer_bounded(img_ctx_t *ctx, img_buffer_t *buf, u
     status = IMG_ERR_IO;
     unsigned long actual = bound;
     if (tjCompress2(tj, buf->data, buf->width, buf->stride, buf->height, TJPF_RGB, &jpeg, &actual,
-                    TJSAMP_444, 85, TJFLAG_FASTDCT | TJFLAG_NOREALLOC) != 0 ||
+                    subsamp, quality, TJFLAG_FASTDCT | TJFLAG_NOREALLOC) != 0 ||
         !actual || actual > bound)
         goto done;
 
@@ -132,4 +105,24 @@ done:
     // Caller-owned bytes outlive this operation and are released via free().
     img_backing_release((size_t)bound);
     return status;
+}
+
+int img_encode_from_buffer_ex(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
+                              size_t *out_size, int quality, int subsamp) {
+    return img_encode_destination(ctx, buf, out_data, out_size, quality, subsamp, SIZE_MAX) ==
+                   IMG_SUCCESS
+               ? 0
+               : -1;
+}
+
+int img_encode_from_buffer(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
+                           size_t *out_size) {
+    return img_encode_from_buffer_ex(ctx, buf, out_data, out_size, 85, TJSAMP_444);
+}
+
+img_result_t img_encode_from_buffer_bounded(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
+                                            size_t *out_size, size_t max_output_bytes) {
+    // Keep the bounded API's INT_MAX policy and clear outputs on invalid limits.
+    return img_encode_destination(ctx, buf, out_data, out_size, 85, TJSAMP_444,
+                                  max_output_bytes <= INT_MAX ? max_output_bytes : 0);
 }
