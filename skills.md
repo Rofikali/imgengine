@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For [queue ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-queue-storage), run `allocator_queue_ownership` and `scheduler_shutdown` together. Include standalone UBSan because an ASan allocator can incidentally satisfy the 64-byte alignment requirement. Verify the charge after failure at each worker index and after teardown.
+
 Run `safety_boundaries` and the decoder fuzzer for [stb ownership changes](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-temporary-rgb-ownership). Seed with small PNG and JPEG files. For a separate Clang fuzz build, set `CFLAGS="-fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer"` at initial configuration so the internal library also provides coverage feedback. In a local 5,000-run comparison with seed 188, libFuzzer reported six coverage points with the standard target and 820 with the additional flags.
 
 For caller-owned JPEG changes, exercise `allocator_queue_ownership`, `abi_public_consumer` and `abi_sheet_consumer`. Check the [expected retained payload](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#output-lifetime-checks-on-13-december-2026) after engine destruction and zero after release. Verify the installed C archive with the existing Rust consumer.

@@ -1,5 +1,7 @@
 # imgengine
 
+Native worker queues now keep their header and slots in a single 64-byte-aligned allocation. The [memory accounting guide](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-queue-storage) describes queue storage by worker count and the measurements behind this change.
+
 The [native stb decoder](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-temporary-rgb-ownership) now checks for a free destination before expanding PNG or fallback JPEG pixels. It tracks the temporary RGB copy separately from the pool. Codec scratch remains outside this count.
 
 Public JPEG, layout and sheet results remain caller-owned after engine shutdown. Use the matching release function even if the engine has already been destroyed. [Output accounting](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership) tracks the original encoded length through release.

@@ -1,5 +1,25 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 queue storage
+
+The [SPSC queue](../imgengine/src/runtime/queue_create.c) requires 64-byte alignment for its head and tail. The header and pointer slots share one aligned allocation. The first slot starts on its own cache line. Check the shift, multiplication, header size and rounding before reserving the padded byte count. Push writes a slot before publishing the tail. Pop reads a slot only after observing publication. Unused slots need no zero fill. The existing ring still leaves one slot empty.
+
+The [MPMC initializer](../imgengine/src/runtime/queue_mpmc_init.c) charges the cell array rounded up to 64 bytes after capacity rounding. Its caller supplies the descriptor. Both queue types reserve before allocation, roll back on failure and release the recorded bytes after freeing storage. Push and pop never change the count. Stop producers and consumers and resolve queued pointers before destruction. The queue owns its storage. Payload ownership still follows the task lifecycle.
+
+With 8-byte pointers and 16-byte cells, one worker ring costs 8,384 bytes at power 10. Each 1,024-cell MPMC array costs 16,384 bytes. The API engine has one shared and one scheduler array, so its queue storage totals `32,768 + 8,384 * workers` bytes. A scheduler with no attached queue owns only one MPMC array. The worker array, stacks and payloads require separate accounting.
+
+### Queue checks on 13 December 2026
+
+On x86-64 Ubuntu 24.04 Docker at `1a443633ac6fa5d17ca208dec5fdb5e2ba245e17`, a GCC probe kept 64 power-10 queues live. In the uninstrumented run, 32 addresses failed the 64-byte alignment check. Standalone UBSan stopped at the first misaligned member access in `queue_create.c`. Both updated runs found zero misaligned addresses, 536,576 bytes charged and zero after teardown.
+
+The `allocator_queue_ownership` test checks header and slot alignment, rounded bytes, exact fit, overflow, concurrent queue and arena lifetimes and repeated scheduler setup. Inject failures at the worker array, global cell array and each of two worker queues. After every failed setup the prior reservations must be intact. The allocator and shutdown tests passed three times each under ThreadSanitizer. A separate two-thread probe pushed 100,000 distinct pointers at each power from 1 through 10. It verified FIFO order, values and zero residual charge under both ASan/UBSan and ThreadSanitizer.
+
+### Queue allocation measurement
+
+Compare the same baseline with only its header allocation changed to `aligned_alloc(64, sizeof(img_queue_t))` so the reference honors the type alignment. Use GCC `-std=c17 -O2` and link wrappers to count calls to `aligned_alloc` and `calloc`. Per process run 8,192 batches of 16 power-10 queues. For each queue, create it and push one pointer. Then pop and verify the pointer and destroy each queue. Time the loop with `CLOCK_PROCESS_CPUTIME_ID`.
+
+Across nine paired processes with the C verifier running concurrently, allocation calls per 131,072 lifetimes fell from 262,144 to 131,072. Median CPU time per lifetime went from 390.10 ns to 140.11 ns. This measures sparse queue construction and teardown only. It gives no estimate of sustained scheduler throughput or latency under load.
+
 ## CORE-01 temporary RGB ownership
 
 The [stb bridge](../imgengine/src/io/decoder/stb_bridge.c) validates PNG framing, dimensions, input limits, checked RGB size and block capacity before borrowing a destination. A busy pool returns `IMG_ERR_NOMEM` before pixel expansion. This also takes precedence over a corrupt compressed stream that passes header validation. Early borrowing holds the block for the duration of the decode.
@@ -88,18 +108,18 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 ## CORE-01 combined backing reservations
 
-The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, temporary stb RGB, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, temporary stb RGB, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
 - Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
 - Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes metadata, allocation overhead, codec scratch, unused output capacity, unbounded encoder destinations, thread stacks and queue storage. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
+The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, codec scratch, unused output capacity, unbounded encoder destinations, thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
 
 ### Reservation checks on 13 December 2026
 
-Run the `allocator_queue_ownership` CTest. Its synthetic near-`SIZE_MAX` charge checks exact fit, overflow rejection and underflow without requesting an enormous buffer. A 257-byte pool with 65-byte blocks and a 65-byte arena charge 256 + 128 bytes. The test checks borrowing, reset, separate destruction, allocator failure and a failed caller slab bitmap allocation. Four threads also create and destroy 1,000 arenas each. A separate thread binds the same caller context twice. Its 129 MiB charge disappears at thread exit while the test engine pool stays alive.
+Run the `allocator_queue_ownership` CTest. Its synthetic near-`SIZE_MAX` charge checks exact fit, overflow rejection and underflow without requesting an enormous buffer. A 257-byte pool with 65-byte blocks and a 65-byte arena charge 256 + 128 bytes. The test checks borrowing, reset, separate destruction, allocator failure and a failed caller slab bitmap allocation. Four threads also create and destroy 1,000 arenas and 1,000 worker queues each. A separate thread binds the same caller context twice. Its 129 MiB charge disappears at thread exit while the test engine pool stays alive.
 
 Before public payload tracking, a temporary portable Release probe linked the v1 implementation with the internal library. An injected `pthread_setspecific` failure rolled the caller charge back to zero. Retrying added 129 MiB and explicit cleanup removed it. Two one-worker runs with the camera JPEG each gave the following values.
 
@@ -248,9 +268,9 @@ not alter queue topology, ABI v1, or normal capacity semantics.
 
 Before remediation, `img_queue_create()` returned a queue object even if its
 `calloc` backing storage failed; later push/pop could dereference null storage.
-It now rejects invalid shift width and frees the wrapper when backing allocation
-fails. The C2 test-binary allocator wrapper deterministically exercises this
-`calloc` failure and confirms that no partial queue object escapes.
+The original fix rejected invalid shift widths and freed the wrapper on failure.
+The current aligned allocation combines wrapper and slots. The C2 test injects
+failure at this single allocation and verifies complete reservation rollback.
 
 ## Evidence table
 

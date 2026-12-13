@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+Keep [queue storage](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-queue-storage) aligned and account for every allocation through teardown. Verify rollback when a later worker queue fails and preserve the existing admission, FIFO and shutdown rules.
+
 For stb decoder changes, preserve validated input bounds and [temporary RGB ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-temporary-rgb-ownership). Test an exhausted destination, decode failure, counter overflow and recovery before changing the order of allocations.
 
 For public JPEG outputs, verify the payload charge across publication failure, engine shutdown and release from another thread. Keep the raw C free contract and the installed ABI intact. See [output ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership).

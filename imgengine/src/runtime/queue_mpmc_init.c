@@ -1,4 +1,5 @@
 // ./src/runtime/queue_mpmc_init.c
+#include "memory/reservation_internal.h"
 #include "runtime/queue_mpmc.h"
 #include "core/align.h"
 
@@ -23,9 +24,13 @@ int img_mpmc_init(img_mpmc_queue_t *q, size_t size) {
         return -1;
     const size_t allocation_bytes = (cell_bytes + 63u) & ~(size_t)63u;
 
-    cell_t *cells = aligned_alloc(64, allocation_bytes);
-    if (!cells)
+    if (!img_backing_reserve(allocation_bytes))
         return -1;
+    cell_t *cells = aligned_alloc(64, allocation_bytes);
+    if (!cells) {
+        img_backing_release(allocation_bytes);
+        return -1;
+    }
 
     memset(cells, 0, cell_bytes);
 
@@ -37,6 +42,7 @@ int img_mpmc_init(img_mpmc_queue_t *q, size_t size) {
     q->size = capacity;
     q->mask = capacity - 1u;
     q->cells = cells;
+    q->allocation_bytes = allocation_bytes;
     atomic_init(&q->head, 0);
     atomic_init(&q->tail, 0);
     return 0;
