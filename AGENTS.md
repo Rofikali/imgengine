@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+For bounded JPEG changes, retain the full destination preflight and failure rollback. Check byte equivalence and distinguish encoder reservations, caller-held allocations and resident memory in the [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-bounded-jpeg-destination-capacity).
+
 For native thread caches, verify key creation before access and successful detachment before freeing a registered value. Cover initialization failure, explicit release and thread exit in separate test lifetimes.
 
 For slab and arena changes, preserve [backing reservation accounting](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-combined-backing-reservations) across partial setup, caller reuse and teardown. Check failure rollback before adding any budget enforcement.

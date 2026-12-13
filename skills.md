@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For bounded JPEG changes, run the `bounded_encoder` CTest with leak detection and repeat the [destination benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#reproduce-the-retained-capacity-measurement) in the native C service. Compare the same fixture and allocator across revisions. Keep timing and retained capacity separate.
+
 For thread cache changes, run `safety_boundaries`, `bounded_encoder` and `allocator_queue_ownership` as distinct CTest processes. The key exhaustion test consumes the one-time initialization attempt. For C API changes verify the [C archive and offline Rust consumer](infra/NATIVE_PHASES.md) against the same source revision.
 
 When checking backing reservations, run `allocator_queue_ownership` in portable Release and sanitizer builds. Check the exact-fit, caller setup failure, reuse and joined-thread totals in the [reservation tests](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#reservation-checks-on-13-december-2026). Run ThreadSanitizer separately from ASan.
