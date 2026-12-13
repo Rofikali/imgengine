@@ -12,8 +12,11 @@ img_engine_t *img_api_init(uint32_t workers) {
 
     img_io_register_defaults();
 
-    if (img_api_init_boot_workers(workers) != 0)
+    if (img_api_init_boot_workers(workers) != 0) {
+        // Boot has already unwound its queues and any started threads.
+        img_api_init_reset_engine();
         return NULL;
+    }
 
     if (img_api_init_enter_sandbox() != 0) {
         img_api_shutdown(&g_engine);

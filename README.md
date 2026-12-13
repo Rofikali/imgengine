@@ -1,5 +1,7 @@
 # imgengine
 
+Native engine startup now accounts for each worker’s [configured stack and guard](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-worker-stacks). A failed worker startup releases the shared pool and registry immediately. The byte counter tracks requested storage, so resident memory can differ.
+
 Native worker queues now keep their header and slots in a single 64-byte-aligned allocation. The [memory accounting guide](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-queue-storage) describes queue storage by worker count and the measurements behind this change.
 
 The [native stb decoder](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-temporary-rgb-ownership) now checks for a free destination before expanding PNG or fallback JPEG pixels. It tracks the temporary RGB copy separately from the pool. Codec scratch remains outside this count.

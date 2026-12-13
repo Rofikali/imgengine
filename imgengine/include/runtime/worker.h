@@ -10,6 +10,7 @@
 #ifndef IMGENGINE_RUNTIME_WORKER_H
 #define IMGENGINE_RUNTIME_WORKER_H
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdatomic.h>
 #include <pthread.h>
@@ -31,6 +32,7 @@ typedef struct img_worker {
 
     atomic_bool running;
     int thread_started;
+    size_t stack_reservation;
 
 } img_worker_t;
 

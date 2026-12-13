@@ -84,12 +84,10 @@ static int test_started_worker_drains_accepted_work(void) {
         return 1;
     img_worker_t *worker = &scheduler.workers[0];
     worker->ctx = &context;
-    atomic_store_explicit(&worker->running, true, memory_order_release);
-    if (pthread_create(&worker->thread, NULL, img_worker_loop, worker) != 0) {
+    if (img_worker_start(worker) != 0) {
         img_scheduler_destroy(&scheduler);
         return 1;
     }
-    worker->thread_started = 1;
 
     for (size_t index = 0; index < 64; index++) {
         tasks[index].status = INT_MIN;
