@@ -1,5 +1,15 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 thread-key ownership
+
+The [caller context](../imgengine/src/api/api_process_common.c) uses a process-wide pthread key to hold a different pool and arena for each calling thread. Only access that key after both the once operation and key creation succeed. If creation fails, the once callback remains complete. Later calls continue using the existing engine pool fallback without a private scratch arena. No failed key can be queried during teardown.
+
+If registration of a new context fails, destroy its pool and arena immediately. If clearing a previously registered context fails, the key still owns that context. Keep it intact for a later release or the thread-exit destructor. The [JPEG encoder](../imgengine/src/io/encoder/encoder_entry.c) follows the same rule when clearing a cached handle.
+
+The Linux `safety_boundaries` CTest runs its key exhaustion case last in its own process. It acquires available keys until `EAGAIN`, checks the 256-byte test engine pool remains the only backing charge, deletes its keys and checks fallback a second time. The failed initialization stays local to that test process. The separate `allocator_queue_ownership` test exercises successful binding and thread exit. The `bounded_encoder` test releases the cache twice.
+
+On 13 December the exhaustion case failed before the fix. A temporary linker probe observed one key lookup during cleanup after injected creation failure, then zero after the fix. A separate ASan/UBSan probe injected a failed clear into both caches. It checked reuse, successful retry and thread exit, with zero remaining backing charges and one encoder destruction per handle. No ABI or public status change.
+
 ## CORE-01 combined backing reservations
 
 The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks backing bytes reserved by slabs and arenas within one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.

@@ -1,5 +1,7 @@
 # imgengine
 
+The native C API keeps using the engine pool when a caller thread key cannot be created. The [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-thread-key-ownership) describes fallback and cleanup of registered caller and JPEG encoder state.
+
 The native allocator tracks the combined backing bytes reserved by slabs and arenas. The [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-combined-backing-reservations) explains which allocations this covers and why output buffers need separate accounting.
 
 The C JPEG decoder reuses a handle within a thread and frees it when that thread exits. The [persistent caller benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#persistent-c-callers-and-decoder-lifetime-on-13-december-2026) measures memory before and after output release and thread exit.
