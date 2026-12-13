@@ -4,8 +4,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-// Slab, arena and in-flight bounded JPEG destination reservations in this
-// library instance. The counter does not synchronize object lifetime.
+// Slabs, arenas, active bounded JPEG destinations and published JPEG payloads
+// within this library instance. The count does not synchronize object lifetime.
 size_t img_backing_reserved_bytes(void);
 
 // Reserve before requesting backing and return the same byte count after

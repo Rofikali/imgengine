@@ -3,6 +3,7 @@
 #include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -37,7 +38,8 @@ static int process_valid_image(imgengine_engine_t *engine) {
     return output.data != NULL || output.size != 0;
 }
 
-static int layout_valid_image(imgengine_engine_t *engine) {
+static imgengine_status_t render_layout(imgengine_engine_t *engine,
+                                        imgengine_layout_output_v2_t *output) {
     const imgengine_layout_rect_v2_t placement = {
         .x = 1,
         .y = 1,
@@ -58,8 +60,12 @@ static int layout_valid_image(imgengine_engine_t *engine) {
         .placement_count = 1,
         .expected_count = 1,
     };
+    return imgengine_layout_render_v2(engine, &request, output);
+}
+
+static int layout_valid_image(imgengine_engine_t *engine) {
     imgengine_layout_output_v2_t output = {0};
-    const imgengine_status_t status = imgengine_layout_render_v2(engine, &request, &output);
+    const imgengine_status_t status = render_layout(engine, &output);
     if (status != IMGENGINE_STATUS_OK || output.size < 2 || output.data[0] != 0xff ||
         output.data[1] != 0xd8 || output.canvas_width != 6 || output.canvas_height != 6 ||
         output.expected_count != 1 || output.planned_count != 1 || output.executed_count != 1) {
@@ -232,6 +238,45 @@ static int malformed_input_is_silent(imgengine_engine_t *engine) {
     return 0;
 }
 
+typedef struct {
+    imgengine_output_t jpeg;
+    imgengine_layout_output_v2_t layout;
+} held_outputs_t;
+
+static void *release_after_shutdown(void *opaque) {
+    held_outputs_t *held = opaque;
+    int failed = !held->jpeg.data || held->jpeg.size < 2 || held->jpeg.data[0] != 0xff ||
+                 held->jpeg.data[1] != 0xd8 || !held->layout.data || held->layout.size < 2 ||
+                 held->layout.data[0] != 0xff || held->layout.data[1] != 0xd8;
+    imgengine_layout_output_release(&held->layout);
+    imgengine_output_release(&held->jpeg);
+    imgengine_layout_output_release(&held->layout);
+    imgengine_output_release(&held->jpeg);
+    if (failed || held->jpeg.data || held->jpeg.size || !layout_output_is_empty(&held->layout))
+        return opaque;
+    return NULL;
+}
+
+// Consume the engine only after both results have been produced.
+static int test_output_after_shutdown(imgengine_engine_t *engine) {
+    held_outputs_t held = {0};
+    int failed = imgengine_process_encoded_image_to_jpeg(engine, k_png, sizeof(k_png),
+                                                         &held.jpeg) != IMGENGINE_STATUS_OK ||
+                 render_layout(engine, &held.layout) != IMGENGINE_STATUS_OK;
+    imgengine_engine_destroy(engine);
+
+    pthread_t worker;
+    if (failed || pthread_create(&worker, NULL, release_after_shutdown, &held) != 0) {
+        imgengine_output_release(&held.jpeg);
+        imgengine_layout_output_release(&held.layout);
+        return 1;
+    }
+    void *result = NULL;
+    if (pthread_join(worker, &result) != 0)
+        abort();
+    return result != NULL;
+}
+
 int main(void) {
     if (imgengine_abi_version() != IMGENGINE_ABI_VERSION) {
         fprintf(stderr, "unexpected ABI version\n");
@@ -287,21 +332,24 @@ int main(void) {
 
     process_thread_t threads[2] = {{.engine = engine}, {.engine = engine}};
     pthread_t handles[2];
-    for (size_t index = 0; index < 2; index++) {
-        if (pthread_create(&handles[index], NULL, run_process, &threads[index]) != 0) {
+    size_t started = 0;
+    for (; started < 2; started++) {
+        if (pthread_create(&handles[started], NULL, run_process, &threads[started]) != 0) {
             fprintf(stderr, "thread creation failed\n");
-            imgengine_engine_destroy(engine);
-            return 1;
+            break;
         }
     }
-    for (size_t index = 0; index < 2; index++)
-        pthread_join(handles[index], NULL);
-    if (threads[0].failed || threads[1].failed) {
+    for (size_t index = 0; index < started; index++) {
+        if (pthread_join(handles[index], NULL) != 0)
+            abort();
+    }
+    if (started != 2 || threads[0].failed || threads[1].failed) {
         imgengine_engine_destroy(engine);
         return 1;
     }
 
-    imgengine_engine_destroy(engine);
+    if (test_output_after_shutdown(engine))
+        return 1;
     puts("[abi] public consumer passed");
     return 0;
 }

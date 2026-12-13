@@ -5,6 +5,7 @@
 
 #include "imgengine/api/v1/imgengine.h"
 
+#include "api/api_internal.h"
 #include "api/imgengine_engine_private.h"
 
 static pthread_mutex_t g_engine_scope_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -144,6 +145,10 @@ imgengine_status_t imgengine_process_encoded_image_to_jpeg(imgengine_engine_t *e
         img_encoded_free(encoded);
         return IMGENGINE_STATUS_INTERNAL_ERROR;
     }
+    if (!img_public_output_track(encoded, encoded_size)) {
+        img_encoded_free(encoded);
+        return IMGENGINE_STATUS_OUT_OF_MEMORY;
+    }
     output->data = encoded;
     output->size = encoded_size;
     return IMGENGINE_STATUS_OK;
@@ -152,7 +157,7 @@ imgengine_status_t imgengine_process_encoded_image_to_jpeg(imgengine_engine_t *e
 void imgengine_output_release(imgengine_output_t *output) {
     if (!output)
         return;
-    img_encoded_free(output->data);
+    img_public_output_release(output->data);
     output->data = NULL;
     output->size = 0;
 }

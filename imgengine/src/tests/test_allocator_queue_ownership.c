@@ -210,6 +210,82 @@ static int expect_backing(const char *stage, size_t expected) {
     return 1;
 }
 
+static int test_public_output_reservations(void) {
+    uint8_t *data = malloc(31);
+    if (!data)
+        return 1;
+    if (img_public_output_track(NULL, 1) || img_public_output_track(data, 0))
+        goto fail;
+
+#if defined(IMGENGINE_ALLOCATOR_FAILURE_TEST)
+    fail_next(&fail_malloc);
+    if (img_public_output_track(data, 31) || expect_backing("record allocation failure", 0))
+        goto fail;
+#endif
+    if (!img_backing_reserve(SIZE_MAX - 30))
+        goto fail;
+    if (img_public_output_track(data, 31) || expect_backing("output overflow", SIZE_MAX - 30) ||
+        !img_backing_release(SIZE_MAX - 30))
+        goto fail;
+
+    if (!img_public_output_track(data, 31))
+        goto fail;
+    int failed = img_public_output_track(data, 31) || expect_backing("single registration", 31);
+    img_public_output_release(data);
+    img_public_output_release(NULL);
+    return failed || expect_backing("output release", 0);
+fail:
+    free(data);
+    return 1;
+}
+
+enum { OUTPUT_GROUPS = 4, OUTPUTS_PER_GROUP = 128 };
+typedef struct {
+    uint8_t *items[OUTPUTS_PER_GROUP];
+} output_group_t;
+
+static void *release_output_group(void *opaque) {
+    output_group_t *group = opaque;
+    for (size_t i = 0; i < OUTPUTS_PER_GROUP; i++) {
+        img_public_output_release(group->items[i]);
+        group->items[i] = NULL;
+    }
+    return NULL;
+}
+
+static int test_concurrent_output_release(void) {
+    // Hold enough live pointers to exercise bucket collisions. The producer
+    // transfers each group to another thread for out-of-order release.
+    output_group_t groups[OUTPUT_GROUPS] = {0};
+    stress_worker_t workers[OUTPUT_GROUPS] = {0};
+    size_t total = 0;
+    for (size_t i = 0; i < OUTPUTS_PER_GROUP; i++) {
+        for (size_t j = 0; j < OUTPUT_GROUPS; j++) {
+            size_t bytes = 1 + i + j;
+            uint8_t *data = malloc(bytes);
+            if (!data || !img_public_output_track(data, bytes)) {
+                free(data);
+                goto fail;
+            }
+            groups[j].items[i] = data;
+            total += bytes;
+        }
+    }
+    if (expect_backing("held outputs", total))
+        goto fail;
+    for (size_t i = 0; i < OUTPUT_GROUPS; i++) {
+        workers[i].work = release_output_group;
+        workers[i].context = &groups[i];
+    }
+    if (run_stress_workers(workers, OUTPUT_GROUPS))
+        goto fail;
+    return expect_backing("cross-thread output release", 0);
+fail:
+    for (size_t i = 0; i < OUTPUT_GROUPS; i++)
+        release_output_group(&groups[i]);
+    return 1;
+}
+
 static int test_backing_limits(void) {
     // Simulate a full counter without requesting a large allocation from the OS.
     if (img_backing_release(1) || !img_backing_reserve(SIZE_MAX - 64))
@@ -643,6 +719,7 @@ static int test_worker_teardown_preserves_caller_slab_ownership(void) {
 
 int main(void) {
     int failures =
+        test_public_output_reservations() || test_concurrent_output_release() ||
         test_backing_limits() || test_backing_lifetime() || test_concurrent_reservations() ||
         test_caller_reservations() || test_slab_complete_blocks() ||
         test_arena_address_alignment() || test_slab_reuse_and_permitted_concurrency() ||
