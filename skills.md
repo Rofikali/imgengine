@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+When checking backing reservations, run `allocator_queue_ownership` in portable Release and sanitizer builds. Check the exact-fit, caller setup failure, reuse and joined-thread totals in the [reservation tests](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#reservation-checks-on-13-december-2026). Run ThreadSanitizer separately from ASan.
+
 Run `safety_boundaries` with leak detection for decoder lifetime changes. In the native C service, build `scheduler_c_baseline_bench` with `IMGENGINE_BENCH=ON`. Use `--memory-profile --warmup 0` and an iteration count divisible by the caller count. Compare the [four memory snapshots](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#persistent-c-callers-and-decoder-lifetime-on-13-december-2026) only after a successful exit.
 
 For repeated native ownership checks, build test_allocator_queue_ownership and run `ctest -R ^allocator_queue_ownership$ --repeat until-fail:100 --timeout 30 --output-on-failure` from the C-only build directory. Verify the full C-only Linux suite separately.

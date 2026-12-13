@@ -1,3 +1,5 @@
+#include "api/api_internal.h"
+#include "memory/reservation_internal.h"
 #include "memory/arena.h"
 #include "memory/slab.h"
 #include "memory/slab_internal.h"
@@ -198,6 +200,117 @@ static void *mpmc_consumer(void *opaque) {
         atomic_fetch_add_explicit(context->completed, 1, memory_order_release);
     }
     return NULL;
+}
+
+static int expect_backing(const char *stage, size_t expected) {
+    size_t actual = img_backing_reserved_bytes();
+    if (actual == expected)
+        return 0;
+    fprintf(stderr, "%s: reserved %zu bytes, expected %zu\n", stage, actual, expected);
+    return 1;
+}
+
+static int test_backing_limits(void) {
+    // Simulate a full counter without requesting a large allocation from the OS.
+    if (img_backing_release(1) || !img_backing_reserve(SIZE_MAX - 64))
+        return 1;
+    img_arena_t *arena = img_arena_create(1);
+    img_slab_pool_t *pool = img_slab_create(64, 64);
+    img_arena_t *extra = img_arena_create(1);
+    int failed =
+        !arena || expect_backing("exact fit", SIZE_MAX) || pool || extra || img_backing_reserve(1);
+    img_arena_destroy(extra);
+    img_slab_destroy(pool);
+    img_arena_destroy(arena);
+    if (!img_backing_release(SIZE_MAX - 64))
+        return 1;
+    return failed || expect_backing("limit rollback", 0);
+}
+
+static int test_backing_lifetime(void) {
+    img_slab_pool_t *pool = img_slab_create(257, 65);
+    img_arena_t *arena = img_arena_create(65);
+    int failed = 1;
+    if (!pool || !arena || expect_backing("rounded storage", 256 + 128))
+        goto finish;
+
+    uint8_t *block = img_slab_alloc(pool);
+    if (!block)
+        goto finish;
+    failed = !img_arena_alloc(arena, 1) || expect_backing("borrow", 384);
+    img_slab_free(pool, block);
+    img_arena_reset(arena);
+    failed |= expect_backing("return and reset", 384);
+finish:
+    img_slab_destroy(pool);
+    failed |= expect_backing("remaining arena", arena ? 128 : 0);
+    img_arena_destroy(arena);
+    return failed || expect_backing("teardown", 0);
+}
+
+static void *reservation_worker(void *opaque) {
+    for (int i = 0; i < 1000; i++) {
+        img_arena_t *arena = img_arena_create(65);
+        if (!arena)
+            return opaque;
+        int failed = img_backing_reserved_bytes() < 128;
+        img_arena_destroy(arena);
+        if (failed)
+            return opaque;
+    }
+    return NULL;
+}
+
+static int test_concurrent_reservations(void) {
+    stress_worker_t workers[4] = {0};
+    for (size_t i = 0; i < 4; i++) {
+        workers[i].work = reservation_worker;
+        workers[i].context = &workers[i];
+    }
+    return run_stress_workers(workers, 4) || expect_backing("concurrent teardown", 0);
+}
+
+static void *caller_reservations(void *opaque) {
+    img_engine_t *engine = opaque;
+    img_ctx_t ctx = {0};
+    const size_t caller_bytes = (128u + 1u) * 1024u * 1024u;
+    img_api_make_ctx(engine, &ctx);
+    img_slab_pool_t *pool = ctx.local_pool;
+    img_arena_t *arena = ctx.scratch_arena;
+    if (!pool || !arena || expect_backing("caller setup", caller_bytes + 256))
+        return opaque;
+    img_api_make_ctx(engine, &ctx);
+    if (ctx.local_pool != pool || ctx.scratch_arena != arena ||
+        expect_backing("caller reuse", caller_bytes + 256))
+        return opaque;
+    // The pthread destructor owns both reservations after this return.
+    return NULL;
+}
+
+static int test_caller_reservations(void) {
+    img_engine_t engine = {.global_pool = img_slab_create(256, 64)};
+    if (!engine.global_pool)
+        return 1;
+    int failed = 0;
+#if defined(IMGENGINE_ALLOCATOR_FAILURE_TEST)
+    // Fail the caller slab bitmap after the context record was allocated.
+    img_ctx_t ctx = {0};
+    fail_calloc_on_call(1);
+    img_api_make_ctx(&engine, &ctx);
+    atomic_store_explicit(&fail_calloc_after, -1, memory_order_release);
+    failed = ctx.local_pool != engine.global_pool || ctx.scratch_arena != NULL ||
+             expect_backing("caller setup rollback", 256);
+    img_api_release_thread_ctx();
+#endif
+    pthread_t thread;
+    void *result = NULL;
+    if (pthread_create(&thread, NULL, caller_reservations, &engine) != 0)
+        failed = 1;
+    else if (pthread_join(thread, &result) != 0)
+        abort();
+    failed |= result != NULL || expect_backing("caller exit", 256);
+    img_slab_destroy(engine.global_pool);
+    return failed || expect_backing("engine pool teardown", 0);
 }
 
 static int test_slab_complete_blocks(void) {
@@ -529,11 +642,14 @@ static int test_worker_teardown_preserves_caller_slab_ownership(void) {
 }
 
 int main(void) {
-    int failures = test_slab_complete_blocks() || test_arena_address_alignment() ||
-                   test_slab_reuse_and_permitted_concurrency() || test_arena_reset_and_reuse() ||
-                   test_queue_boundaries_and_spsc_reuse() || test_mpmc_permitted_concurrency() ||
-                   test_allocation_failure_rollback() || test_repeated_lifecycle() ||
-                   test_worker_teardown_preserves_caller_slab_ownership();
+    int failures =
+        test_backing_limits() || test_backing_lifetime() || test_concurrent_reservations() ||
+        test_caller_reservations() || test_slab_complete_blocks() ||
+        test_arena_address_alignment() || test_slab_reuse_and_permitted_concurrency() ||
+        test_arena_reset_and_reuse() || test_queue_boundaries_and_spsc_reuse() ||
+        test_mpmc_permitted_concurrency() || test_allocation_failure_rollback() ||
+        expect_backing("allocation rollback", 0) || test_repeated_lifecycle() ||
+        test_worker_teardown_preserves_caller_slab_ownership() || expect_backing("suite end", 0);
     if (failures)
         return 1;
     puts("[allocator-queue] ownership, reuse, and permitted concurrency passed");

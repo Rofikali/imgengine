@@ -1,5 +1,31 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 combined backing reservations
+
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks backing bytes reserved by slabs and arenas within one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+
+- Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
+- Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
+- Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
+- Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
+
+The counter includes reservations in progress. It excludes metadata, allocation overhead, codec allocations outside these pools, output buffers, thread stacks and queue storage. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
+
+### Reservation checks on 13 December 2026
+
+Run the `allocator_queue_ownership` CTest. Its synthetic near-`SIZE_MAX` charge checks exact fit, overflow rejection and underflow without requesting an enormous buffer. A 257-byte pool with 65-byte blocks and a 65-byte arena charge 256 + 128 bytes. The test checks borrowing, reset, separate destruction, allocator failure and a failed caller slab bitmap allocation. Four threads also create and destroy 1,000 arenas each. A separate thread binds the same caller context twice. Its 129 MiB charge disappears at thread exit while the test engine pool stays alive.
+
+A temporary portable Release probe linked the v1 implementation with the internal library. An injected `pthread_setspecific` failure rolled the caller charge back to zero. Retrying added 129 MiB and explicit cleanup removed it. Two one-worker runs with the camera JPEG each gave the following values.
+
+| Stage | Combined slab and arena bytes |
+| --- | ---: |
+| Engine ready | 536,870,912 |
+| 566,531-byte JPEG held | 672,137,216 |
+| JPEG released | 672,137,216 |
+| Engine destroyed on the calling thread | 0 |
+
+The output allocation has separate ownership. The stable count across output release is expected. Key creation failure is distinct from registration failure and needs a separate C API regression.
+
 ## CORE-01 stress test startup and rollback
 
 Both test groups need all four workers before the workload can begin. The slab group runs four allocators. The MPMC group runs two producers and two consumers. The test simulates a thread creation error at each of the four positions per group. A real failure before the scheduled position fails the test after cleanup.

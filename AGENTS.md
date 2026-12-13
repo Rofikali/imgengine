@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+For slab and arena changes, preserve [backing reservation accounting](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-combined-backing-reservations) across partial setup, caller reuse and teardown. Check failure rollback before adding any budget enforcement.
+
 For native codec caches, check reuse, registration failure and thread exit. Join short-lived callers before leak detection and distinguish output release from caller teardown in memory measurements.
 
 For allocator and queue stress tests, check partial thread creation at every launch position. Join each created thread before releasing its context or shared storage.

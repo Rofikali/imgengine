@@ -1,6 +1,7 @@
 // ./src/memory/arena_create.c
 #include "memory/align.h"
 #include "memory/arena.h"
+#include "memory/reservation_internal.h"
 
 #include <stdlib.h>
 
@@ -17,6 +18,10 @@ img_arena_t *img_arena_create(size_t size) {
         return NULL;
 
     size = img_align64(size);
+    if (!img_backing_reserve(size)) {
+        free(arena);
+        return NULL;
+    }
 
 #if defined(_WIN32)
     arena->base = _aligned_malloc(size, 64);
@@ -24,6 +29,7 @@ img_arena_t *img_arena_create(size_t size) {
     arena->base = aligned_alloc(64, size);
 #endif
     if (!arena->base) {
+        img_backing_release(size);
         free(arena);
         return NULL;
     }
