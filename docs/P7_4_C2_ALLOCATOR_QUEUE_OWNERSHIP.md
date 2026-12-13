@@ -1,5 +1,30 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 ordinary JPEG destinations
+
+The [registered JPEG encoder](../imgengine/src/io/encoder/encoder_entry.c) uses one destination allocator for ordinary, quality-selectable and bounded requests. It checks RGB geometry, stride, quality and subsampling. Zero stride means packed rows. A nonzero stride must cover the RGB row. The caller still owns the input and must provide sufficient readable storage.
+
+Reserve the TurboJPEG worst-case destination for the selected sampling mode before allocating. Keep the reservation through compression with `TJFLAG_NOREALLOC`. On success shrink to the actual length if possible. A failed shrink preserves the valid original JPEG. Release the charge after freeing a failed allocation or handing off the completed result. With both output arguments present, errors leave a null pointer and zero length.
+
+Ordinary callers retain their 0 or -1 convention and have no caller-specified ceiling. Only the bounded entry point enforces the existing positive budget up to `INT_MAX`. Public registration still accounts for payload length separately. The encoder reservation excludes codec-internal scratch and allocator overhead. A full destination can now fail to allocate under address-space pressure even if a growing destination would have fit.
+
+### Ordinary encoder checks on 13 December 2026
+
+The new `bounded_encoder` overflow case failed on `a45aafa0f75740c46d713a0964cd2fa9d35c13f8`. It leaves one byte too little counter space without making a large allocation. The test injects allocation failure, checks recovery and compares odd-width padded RGB output against direct TurboJPEG for 4:4:4, 4:2:2, 4:2:0 and grayscale. It also checks short and zero strides. A separate ASan/UBSan probe compared 5,880 images with direct TurboJPEG using 14 widths and heights from 1 through 201, five quality values, all six available sampling modes and packed or padded rows. Every byte matched. The focused executable passed 100 optimized runs and 20 ASan/UBSan runs with leak detection.
+
+A temporary four-thread probe wrapped `tjCompress2` and `realloc`. Each round forced compression failure, zero length, excess length and failure to shrink a valid result. The counter held four full bounds at the compression barrier and returned to zero after each round. All 50 rounds passed separately under ASan/UBSan and ThreadSanitizer.
+
+### Ordinary encoder capacity measurement
+
+Use the [camera benchmark build](#reproduce-the-retained-capacity-measurement) below with the current benchmark source. Substitute only the previous encoder at the revision above for the baseline. Run `/work/bench --ordinary` in 30 pairs of fresh Ubuntu 24.04 Docker processes, alternating which binary runs first. Each process checks four timed outputs against the independent growing-buffer TurboJPEG result. All 240 timed JPEGs matched. The table gives medians per four live outputs.
+
+| Implementation | JPEG bytes | Usable bytes held | Wall ms | CPU ms |
+| --- | ---: | ---: | ---: | ---: |
+| Growing destination | 2,266,124 | 4,194,336 | 74.542 | 74.529 |
+| Reserved and compacted | 2,266,124 | 2,277,312 | 74.767 | 74.756 |
+
+Allocator capacity retained by the four outputs fell 45.7%. A separate seven-pair probe sampled `/proc/self/status` inside a link wrapper after the fourth timed compression and again after handoff. The new in-flight reservation was 16,812,032 bytes per encode. Median process virtual size at the first sample rose from 18,400 to 32,392 KiB. At handoff it fell from 18,400 to 16,528 KiB. Median RSS at handoff rose from 14,656 to 15,040 KiB. These measurements show no reduction in RSS or elapsed time. The extra transient address space matters when sizing parallel workers.
+
 ## CORE-01 layout job storage
 
 The [private renderer](../imgengine/src/pipeline/layout_render_private.c) validates geometry and counts before reserving one allocation for the task state and its copied rectangles. Check both multiplication and addition. The submitter owns the allocation while the worker borrows it. Roll back the reservation if allocation fails. On all later paths, including failed decode, submission and execution, release the charge after freeing the state. The private result records two independent measurements for the completed job.
@@ -121,7 +146,7 @@ The [bounded encoder](../imgengine/src/io/encoder/encoder_entry.c) still applies
 
 After validating the actual nonzero length, the encoder requests a smaller allocation with `realloc` if there is slack. Failure to shrink leaves the original allocation and successful JPEG intact. Errors before transfer free any destination and leave the caller's output empty. The full charge ends when the encoder frees the destination or transfers ownership. Callers retain the same release contract.
 
-This encoder charge ends at transfer to private code. The public wrapper separately registers the final payload. Unbounded encoder destinations, transient allocator overhead, codec internals and the Rust copy remain outside this encoder charge. Per-job attribution and an aggregate admission limit remain open.
+This encoder charge ends at transfer to private code. The public wrapper separately registers the final payload. Transient allocator overhead, codec internals and the Rust copy remain outside this encoder charge. Per-job attribution and an aggregate admission limit remain open.
 
 ### Reproduce the retained capacity measurement
 
@@ -134,7 +159,7 @@ cc -std=c17 -O2 -Wall -Wextra -Werror -Iinclude \
 /work/bench
 ```
 
-For the baseline, substitute only the encoder source from `af63e661d99c99b82be9dd5c99111e17e2153cfa`. Each fresh process decodes the 2048 × 1365 image and warms the encoder with the ordinary JPEG path. The timed region covers four sequential bounded encodes with a 16,812,032-byte limit each. All four results stay live for comparison against the reference. The program checks every byte and sums `malloc_usable_size` on those four buffers outside the timed region. No reference buffer contributes to the sum.
+For the baseline, substitute only the encoder source from `af63e661d99c99b82be9dd5c99111e17e2153cfa`. The original benchmark at PR #187 used the ordinary path as its reference. The current version uses a direct TurboJPEG reference. Each fresh process decodes the 2048 × 1365 image and warms the encoder with the ordinary JPEG path. The timed region covers four sequential bounded encodes with a 16,812,032-byte limit each. All four results stay live for comparison against the reference. The program checks every byte and sums `malloc_usable_size` on those four buffers outside the timed region. No reference buffer contributes to the sum.
 
 On 13 December 2026 the comparison used the Ubuntu 24.04.5 C service on x86-64 with GCC 13.3.0, glibc 2.39, two CPUs and a 4 GiB container limit. A five-pair pilot gave median wall times of 72.785 ms before and 75.731 ms after. To check the variation, a separate run used 30 pairs of fresh processes, alternating which binary ran first.
 
@@ -159,14 +184,14 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 ## CORE-01 combined backing reservations
 
-The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, private layout state, temporary stb RGB, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, private layout state, temporary stb RGB, in-flight JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
 - Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
 - Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, codec scratch, unused output capacity, unbounded encoder destinations, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
+The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, codec scratch, unused output capacity, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
 
 ### Reservation checks on 13 December 2026
 
@@ -208,7 +233,7 @@ Current resource ownership by path:
 | Engine | The API engine reserves one 512 MiB slab of sixteen 32 MiB blocks plus bookkeeping. Worker contexts and cached canvases borrow blocks from that same pool. Count its reservation once and track outstanding blocks separately. See [engine setup](../imgengine/src/api/api_init_engine.c) and [worker binding](../imgengine/src/api/api_init_workers.c). |
 | API caller thread | On first use, the API context may reserve a 128 MiB slab and 1 MiB arena per calling thread. These can outlive one request. Track initialized TLS contexts separately from engine worker count. See [thread context creation and cleanup](../imgengine/src/api/api_process_common.c). |
 | Render job and cache | On a cache miss, the render path can create a 1 MiB layout arena. Populating the final cache may also allocate a retained 1 MiB arena and another global slab block for the canvas. See [render preparation](../imgengine/src/runtime/job_prepare_render_stage.c). |
-| Codec and output | During stb decode the temporary RGB buffer and its destination slab block coexist. The JPEG path allocates the TurboJPEG bound subject to the request output ceiling. Account for encoder state and the lifetime of returned output through caller release. See [decode copy](../imgengine/src/io/decoder/stb_bridge.c) and [bounded encode](../imgengine/src/io/encoder/encoder_entry.c). |
+| Codec and output | During stb decode the temporary RGB buffer and its destination slab block coexist. The JPEG path allocates the TurboJPEG bound and checks the request ceiling on bounded calls. Account for encoder state and the lifetime of returned output through caller release. See [decode copy](../imgengine/src/io/decoder/stb_bridge.c) and [bounded encode](../imgengine/src/io/encoder/encoder_entry.c). |
 | Thread stacks and runtime overhead | Record configured stack and guard reservations per worker through join. Measure actual mappings, private codec scratch and process/cgroup peaks under the same workload before setting an aggregate limit. |
 
 This inventory describes reservations and ownership. Enforced per-job and engine budgets still require path-specific concurrency measurements, a limit decision and release of charges on failure, reset and teardown.

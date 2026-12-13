@@ -43,7 +43,10 @@ static double elapsed_ms(struct timespec start, struct timespec end) {
     return (end.tv_sec - start.tv_sec) * 1000.0 + (end.tv_nsec - start.tv_nsec) / 1000000.0;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    const int ordinary = argc == 2 && strcmp(argv[1], "--ordinary") == 0;
+    if (argc != 1 && !ordinary)
+        return 2;
     img_ctx_t ctx = {0};
     img_buffer_t frame = {.width = WIDTH, .height = HEIGHT, .channels = 3, .stride = WIDTH * 3};
     uint8_t *reference = NULL;
@@ -57,16 +60,29 @@ int main(void) {
     frame.data = malloc((size_t)frame.stride * HEIGHT);
     if (!frame.data || load_camera(frame.data) || !bound || bound > INT_MAX)
         goto done;
-    // Warm the thread's encoder and get an independent output via the ordinary path.
-    if (img_encode_from_buffer(&ctx, &frame, &reference, &reference_size) != 0 || !reference ||
-        !reference_size || reference_size > bound)
+    // Use the codec's own growing destination as the independent byte oracle.
+    tjhandle codec = tjInitCompress();
+    if (!codec)
         goto done;
+    unsigned long direct_size = 0;
+    int rc = tjCompress2(codec, frame.data, WIDTH, WIDTH * 3, HEIGHT, TJPF_RGB, &reference,
+                         &direct_size, TJSAMP_444, 85, TJFLAG_FASTDCT);
+    tjDestroy(codec);
+    if (rc != 0 || !reference || !direct_size || direct_size > bound)
+        goto done;
+    reference_size = direct_size;
+    if (img_encode_from_buffer(&ctx, &frame, &outputs[0], &lengths[0]) ||
+        lengths[0] != reference_size || memcmp(outputs[0], reference, reference_size))
+        goto done;
+    free(outputs[0]);
+    outputs[0] = NULL;
     if (clock_gettime(CLOCK_MONOTONIC, &start) ||
         clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &cpu_start))
         goto done;
     for (int i = 0; i < OUTPUTS; i++) {
-        if (img_encode_from_buffer_bounded(&ctx, &frame, &outputs[i], &lengths[i], bound) !=
-            IMG_SUCCESS)
+        if (ordinary ? img_encode_from_buffer(&ctx, &frame, &outputs[i], &lengths[i]) != 0
+                     : img_encode_from_buffer_bounded(&ctx, &frame, &outputs[i], &lengths[i],
+                                                      bound) != IMG_SUCCESS)
             goto done;
     }
     if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &cpu_end) || clock_gettime(CLOCK_MONOTONIC, &end))
@@ -89,7 +105,7 @@ int main(void) {
 done:
     for (int i = 0; i < OUTPUTS; i++)
         free(outputs[i]);
-    free(reference);
+    tjFree(reference);
     free(frame.data);
     img_encoder_release_thread();
     if (result)

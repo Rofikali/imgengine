@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+Preserve the separate ordinary and bounded JPEG return contracts while sharing [destination ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-ordinary-jpeg-destinations). Verify byte identity against the codec directly and measure transient as well as retained storage.
+
 For [layout memory](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-layout-job-storage), track job state separately from borrowed slab capacity. Keep the source alive through worker completion, validate crop bounds before direct row copies and check pixel parity with padded source strides.
 
 Use the shared [worker start and join path](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-worker-stacks) for native scheduler workers. Keep the configured stack and guard charged until join. When boot fails, verify previously started threads are joined before freeing queues, the shared pool and the registry.
