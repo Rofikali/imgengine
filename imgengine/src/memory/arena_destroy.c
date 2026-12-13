@@ -1,5 +1,6 @@
 // ./src/memory/arena_destroy.c
 #include "memory/arena.h"
+#include "memory/reservation_internal.h"
 
 #include <stdlib.h>
 
@@ -16,5 +17,6 @@ void img_arena_destroy(img_arena_t *arena) {
 #else
     free(arena->base);
 #endif
+    img_backing_release(arena->size);
     free(arena);
 }

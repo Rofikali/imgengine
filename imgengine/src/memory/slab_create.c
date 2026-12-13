@@ -3,6 +3,7 @@
 #include "memory/slab.h"
 #include "memory/slab_internal.h"
 #include "memory/numa.h"
+#include "memory/reservation_internal.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -23,26 +24,20 @@ img_slab_pool_t *img_slab_create(size_t total_size, size_t block_size) {
     if (!pool)
         return NULL;
 
+    if (!img_backing_reserve(total_size))
+        goto fail_pool;
+
     int node = img_numa_get_node();
 
     pool->memory = img_numa_alloc_onnode(total_size, node);
-    if (!pool->memory) {
-        free(pool);
-        return NULL;
-    }
+    if (!pool->memory)
+        goto fail_reservation;
 
     pool->allocated = calloc(block_count, sizeof(*pool->allocated));
-    if (!pool->allocated) {
-        img_numa_free(pool->memory, total_size);
-        free(pool);
-        return NULL;
-    }
-    if (pthread_mutex_init(&pool->lock, NULL) != 0) {
-        free(pool->allocated);
-        img_numa_free(pool->memory, total_size);
-        free(pool);
-        return NULL;
-    }
+    if (!pool->allocated)
+        goto fail_memory;
+    if (pthread_mutex_init(&pool->lock, NULL) != 0)
+        goto fail_bitmap;
 
     pool->numa_node = node;
     pool->total_size = total_size;
@@ -59,4 +54,14 @@ img_slab_pool_t *img_slab_create(size_t total_size, size_t block_size) {
     }
 
     return pool;
+
+fail_bitmap:
+    free(pool->allocated);
+fail_memory:
+    img_numa_free(pool->memory, total_size);
+fail_reservation:
+    img_backing_release(total_size);
+fail_pool:
+    free(pool);
+    return NULL;
 }
