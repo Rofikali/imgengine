@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "api/api_internal.h"
 #include "api/imgengine_engine_private.h"
 #include "imgengine/api/v2/layout.h"
 #include "pipeline/layout_render_private.h"
@@ -29,8 +30,7 @@ static imgengine_status_t imgengine_layout_map_result(img_result_t result) {
 void imgengine_layout_output_release(imgengine_layout_output_v2_t *output) {
     if (!output)
         return;
-    img_layout_render_v1_result_t result = {.jpeg_data = output->data, .jpeg_size = output->size};
-    img_layout_render_v1_result_release(&result);
+    img_public_output_release(output->data);
     memset(output, 0, sizeof(*output));
 }
 
@@ -100,6 +100,10 @@ imgengine_layout_render_v2_impl(imgengine_engine_t *engine,
         return IMGENGINE_STATUS_INTERNAL_ERROR;
     }
 
+    if (!img_public_output_track(result.jpeg_data, result.jpeg_size)) {
+        img_layout_render_v1_result_release(&result);
+        return IMGENGINE_STATUS_OUT_OF_MEMORY;
+    }
     output->data = result.jpeg_data;
     output->size = result.jpeg_size;
     output->canvas_width = request->canvas_width;

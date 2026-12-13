@@ -1,12 +1,38 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 public JPEG ownership
+
+The [private output records](../imgengine/src/api/api_encoded.c) track the original JPEG payload length from successful public handoff until release. V1 JPEG, V2 layout and both sheet entry points use the same accounting. The public descriptor stays unchanged. Internal raw buffers still use their existing free path.
+
+The producer validates the JPEG and result metadata first. Before publishing the pointer, it reserves the payload length and allocates a record. Overflow or allocation failure preserves earlier charges. The producer frees the unpublished result, returns `IMGENGINE_STATUS_OUT_OF_MEMORY` and leaves an empty output. The encoder's earlier destination reservation ends when it transfers to private code. Private intermediate ownership before public registration remains outside the payload count.
+
+A mutex protects a table of 257 pointer buckets. Each bucket is a linked list, so collisions and large outstanding sets increase lookup cost. The bucket count does not limit the number of outputs. Allocation and freeing happen outside the lock. Records belong to the loaded library instance and survive engine shutdown. The release function removes the matching record before freeing its JPEG and subtracts the recorded length, independent of the mutable public size. A zeroed output has nothing to release.
+
+Callers must preserve the returned pointer, release the result exactly once through the matching API in the same library and synchronize any handoff between threads. A copied stale pointer cannot be distinguished from a new result at the same address. A forgotten release retains both the JPEG and the record. Tests check outstanding bytes explicitly because reachable records can keep allocations visible to the leak detector as live objects.
+
+### Output lifetime checks on 13 December 2026
+
+The `allocator_queue_ownership` CTest covers failed record allocation, overflow, duplicate registration and 512 outputs released by four threads. The public consumer holds JPEG and layout outputs across engine destruction, reads them on another thread and checks that repeated release of reset descriptors is harmless. Partial thread startup joins every successful caller before engine destruction.
+
+A separate probe linked the ABI implementations to the internal library. The camera JPEG, 128 × 128 bounded layout and 128 × 128 centered sheet returned 566,531, 6,729 and 7,560 bytes respectively. After shutdown the parent revision reported zero while these outputs remained live. The new total was 580,820 bytes, then zero after out-of-order release on a second thread. The probe changed descriptor lengths before release. With ASan/UBSan and leak detection, forced registration failure for JPEG, ordinary layout, bounded layout and bounded sheet left all earlier charges intact.
+
+A temporary single-threaded Ubuntu x86-64 microbenchmark used GCC with `-O2`, three repetitions of 262,144 operations and a monotonic clock. Each operation allocated 256 bytes, wrote the first byte and released the allocation in FIFO order. The tracked case also registered each output and used its paired release. Median elapsed nanoseconds per operation were as follows.
+
+| Simultaneous buffers | Plain allocation and release | With tracking |
+| ---: | ---: | ---: |
+| 1 | 20.7 | 58.8 |
+| 4 | 19.7 | 59.4 |
+| 512 | 42.7 | 103.2 |
+
+This measures bookkeeping on one thread. It excludes encoding and contention. The payload count excludes allocator slack, the tracking records themselves, codec scratch, thread stacks and any Rust copy. It cannot establish a process budget.
+
 ## CORE-01 bounded JPEG destination capacity
 
 The [bounded encoder](../imgengine/src/io/encoder/encoder_entry.c) still applies the [P9.3 preflight](P9_3_BOUNDED_OUTPUT_API_DESIGN.md) before allocation. The full TurboJPEG destination bound must fit the caller's budget. It is also charged to the shared backing counter before malloc. Counter overflow returns `IMG_ERR_NOMEM` without changing the existing total. The codec must use the supplied buffer with `TJFLAG_NOREALLOC`.
 
 After validating the actual nonzero length, the encoder requests a smaller allocation with `realloc` if there is slack. Failure to shrink leaves the original allocation and successful JPEG intact. Errors before transfer free any destination and leave the caller's output empty. The full charge ends when the encoder frees the destination or transfers ownership. Callers retain the same release contract.
 
-The counter covers encoder-owned storage only during this call. It excludes retained results after transfer, unbounded JPEG destinations, transient allocator overhead, codec internals and the Rust copy. Per-job attribution and an aggregate admission limit remain open.
+This encoder charge ends at transfer to private code. The public wrapper separately registers the final payload. Unbounded encoder destinations, transient allocator overhead, codec internals and the Rust copy remain outside this encoder charge. Per-job attribution and an aggregate admission limit remain open.
 
 ### Reproduce the retained capacity measurement
 
@@ -44,20 +70,20 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 ## CORE-01 combined backing reservations
 
-The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena and in-flight bounded JPEG reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
 - Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
 - Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes metadata, allocation overhead, codec scratch, caller-held output buffers, unbounded destinations, thread stacks and queue storage. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
+The counter includes reservations in progress. It excludes metadata, allocation overhead, codec scratch, unused output capacity, unbounded encoder destinations, thread stacks and queue storage. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
 
 ### Reservation checks on 13 December 2026
 
 Run the `allocator_queue_ownership` CTest. Its synthetic near-`SIZE_MAX` charge checks exact fit, overflow rejection and underflow without requesting an enormous buffer. A 257-byte pool with 65-byte blocks and a 65-byte arena charge 256 + 128 bytes. The test checks borrowing, reset, separate destruction, allocator failure and a failed caller slab bitmap allocation. Four threads also create and destroy 1,000 arenas each. A separate thread binds the same caller context twice. Its 129 MiB charge disappears at thread exit while the test engine pool stays alive.
 
-A temporary portable Release probe linked the v1 implementation with the internal library. An injected `pthread_setspecific` failure rolled the caller charge back to zero. Retrying added 129 MiB and explicit cleanup removed it. Two one-worker runs with the camera JPEG each gave the following values.
+Before public payload tracking, a temporary portable Release probe linked the v1 implementation with the internal library. An injected `pthread_setspecific` failure rolled the caller charge back to zero. Retrying added 129 MiB and explicit cleanup removed it. Two one-worker runs with the camera JPEG each gave the following values.
 
 | Stage | Combined slab and arena bytes |
 | --- | ---: |
