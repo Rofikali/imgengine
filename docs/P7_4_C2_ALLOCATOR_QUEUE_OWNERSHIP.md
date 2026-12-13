@@ -1,5 +1,38 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 layout job storage
+
+The [private renderer](../imgengine/src/pipeline/layout_render_private.c) validates geometry and counts before reserving one allocation for the task state and its copied rectangles. Check both multiplication and addition. The submitter owns the allocation while the worker borrows it. Roll back the reservation if allocation fails. On all later paths, including failed decode, submission and execution, release the charge after freeing the state. The private result records two independent measurements for the completed job.
+
+| Field | Interpretation |
+| --- | --- |
+| `state_bytes` | Requested size of the allocated state and copied placements. Zero if allocation failed. This charge ends before the renderer returns. |
+| `peak_slab_bytes` | Greatest simultaneous capacity borrowed from slabs for the decoded source, canvas and any one resize buffer. Count the owning pool's block size for each. Crops refer to source pixels. Sequential resizes reuse capacity. Arena storage contributes no additional slab block. |
+
+Only the state allocation adds a new backing reservation. Adding the slab measurement again to the global count would count the same memory twice. These fields stay private. They exclude the public wrapper's rectangle conversion, codec scratch, encoded payload, caller input and other jobs. They do not establish a total job limit or physical memory usage.
+
+When both fitted dimensions match the source or validated crop, copy the RGB rows directly into the canvas using the original stride. The row copier prefetches only when another row remains. Otherwise retain bilinear sampling. With 32 MiB blocks, a successful render using only exact-size copies borrows 64 MiB at peak. A worker using a slab-backed resize borrows 96 MiB at peak.
+
+### Layout memory checks on 13 December 2026
+
+Run `layout_render_private`. The scalar canvas comparison covers letterboxing, exact-size copies, mixed sizes and a two-row crop with a larger source stride. The memory test forces a reservation failure one byte below the required size. Holding 15 of 16 engine blocks leaves room for a canvas only. Two exact-size placements succeed. A real resize after the first placement fails with no output, then succeeds after one more block is returned.
+
+The layout test passed five ThreadSanitizer runs. A separate ThreadSanitizer probe synchronized four caller threads over 20 rounds with one worker. All 80 renders returned the expected counts and peak slab capacities. One through four placements used 184, 200, 216 and 232 state bytes on this build. Caller teardown restored the engine baseline and shutdown returned the counter to zero. This exercise does not cover multiple workers. CORE-02 still needs to resolve [peer reads](../imgengine/src/runtime/scheduler.c) of single-consumer queues.
+
+### Four-placement measurement
+
+Compare `709b96308532d557b210a3eccdf91716eff5ef26` and the revised renderer in cached x86-64 Ubuntu 24.04 Docker. Build the portable Release internal library without LTO and link a GCC `-O2` probe wrapping `calloc` and `img_slab_alloc`. Use one worker. Fill a 512 by 384 RGB buffer with byte `i` equal to `(i / 191 + i % 37) % 256` using integer division. Compress with TurboJPEG at quality 90 and 4:4:4. Place four copies in a two-by-two grid on a 1024 by 768 canvas with a 16,000,000-byte output ceiling.
+
+After warm-up, an injected first allocation failure returned out of memory and preserved the baseline in each build. With 15 engine blocks held, the previous renderer completed zero placements and returned out of memory. The revised renderer completed four. Return all held blocks before timing. Measure five batches of eight renders per build with `CLOCK_MONOTONIC`, releasing the last JPEG outside the timed region.
+
+| Per eight renders | Baseline | Revised |
+| --- | ---: | ---: |
+| Wrapped calloc calls | 16 | 8 |
+| Slab allocation calls | 48 | 16 |
+| Median elapsed milliseconds | 478.740 | 239.355 |
+
+Both final JPEGs contained 487,943 bytes with SHA-256 `ff0ba99e675197bd5f75a4d6e5cbd5b9abacbe145d42b62b26063fa03d3cbf9c`. Timings are local observations for these identical-size placements. They do not predict performance when scaling is necessary.
+
 ## CORE-01 worker stacks
 
 The [worker start routine](../imgengine/src/runtime/worker_init.c) takes a prepared, exclusively owned worker slot. On glibc it reads a snapshot of the process defaults, including custom stack and guard sizes. Other libc builds use initialized pthread attributes. Workers must be joinable for scheduler teardown. The routine checks the stack and guard sum for overflow and reserves the requested bytes before passing the same attributes to `pthread_create`.
@@ -126,14 +159,14 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 ## CORE-01 combined backing reservations
 
-The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, temporary stb RGB, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, private layout state, temporary stb RGB, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
 - Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
 - Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, codec scratch, unused output capacity, unbounded encoder destinations, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
+The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, codec scratch, unused output capacity, unbounded encoder destinations, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
 
 ### Reservation checks on 13 December 2026
 

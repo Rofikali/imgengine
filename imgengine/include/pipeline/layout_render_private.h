@@ -59,6 +59,9 @@ typedef struct {
     uint32_t executed_count;
     uint8_t *jpeg_data;
     size_t jpeg_size;
+    // Private per-job diagnostics. Borrowed slab capacity is already reserved.
+    size_t state_bytes;
+    size_t peak_slab_bytes;
 } img_layout_render_v1_result_t;
 
 typedef struct img_layout_render_v1_state img_layout_render_v1_state_t;
