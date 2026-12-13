@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <inttypes.h>
 #include <pthread.h>
+#include <semaphore.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -109,15 +110,133 @@ static void *run_task_thread(void *argument) {
     return NULL;
 }
 
-static int parse_positive(const char *text, size_t *value) {
+// Each caller retains its final output until the coordinator samples the process.
+// Keep its thread alive across output release to separate TLS from output lifetime.
+typedef struct {
+    const benchmark_task_t *task;
+    size_t requests;
+    imgengine_output_t output;
+    imgengine_status_t status;
+    sem_t *ready;
+    sem_t *finish;
+} memory_caller_t;
+
+static void wait_signal(sem_t *signal) {
+    while (sem_wait(signal) != 0) {
+        if (errno != EINTR)
+            abort();
+    }
+}
+
+static void *profile_caller(void *opaque) {
+    memory_caller_t *caller = opaque;
+    const benchmark_task_t *task = caller->task;
+    for (size_t i = 0; i < caller->requests; i++) {
+        caller->status = imgengine_process_encoded_image_to_jpeg(task->engine, task->input,
+                                                                 task->input_size, &caller->output);
+        if (caller->status != IMGENGINE_STATUS_OK)
+            break;
+        if (i + 1 < caller->requests)
+            imgengine_output_release(&caller->output);
+    }
+    if (sem_post(caller->ready) != 0)
+        abort();
+    wait_signal(caller->finish);
+    return NULL;
+}
+
+static int sample_memory(const char *stage, size_t output_bytes) {
+    FILE *status = fopen("/proc/self/status", "r");
+    if (!status)
+        return 1;
+    char line[256];
+    size_t virtual_kib = 0, rss_kib = 0;
+    while (fgets(line, sizeof(line), status)) {
+        if (sscanf(line, "VmSize: %zu kB", &virtual_kib) == 1)
+            continue;
+        if (sscanf(line, "VmRSS: %zu kB", &rss_kib) == 1)
+            break;
+    }
+    fclose(status);
+    if (!virtual_kib || !rss_kib)
+        return 1;
+    printf("{\"stage\":\"%s\",\"virtual_kib\":%zu,\"rss_kib\":%zu,\"output_bytes\":%zu}\n", stage,
+           virtual_kib, rss_kib, output_bytes);
+    return 0;
+}
+
+static int profile_memory(const benchmark_task_t *task, size_t concurrency, size_t iterations) {
+    if (iterations % concurrency != 0) {
+        fprintf(stderr, "memory profiling needs equal iterations per caller\n");
+        return 1;
+    }
+    memory_caller_t *callers = calloc(concurrency, sizeof(*callers));
+    pthread_t *threads = calloc(concurrency, sizeof(*threads));
+    sem_t ready, finish;
+    int failed = 1;
+    if (!callers || !threads || sem_init(&ready, 0, 0) != 0)
+        goto cleanup;
+    if (sem_init(&finish, 0, 0) != 0) {
+        sem_destroy(&ready);
+        goto cleanup;
+    }
+
+    failed = sample_memory("engine_ready", 0);
+    size_t started = 0;
+    while (!failed && started < concurrency) {
+        callers[started] = (memory_caller_t){
+            .task = task, .requests = iterations / concurrency, .ready = &ready, .finish = &finish};
+        if (pthread_create(&threads[started], NULL, profile_caller, &callers[started]) != 0) {
+            failed = 1;
+            break;
+        }
+        started++;
+    }
+
+    for (size_t i = 0; i < started; i++)
+        wait_signal(&ready);
+    size_t bytes = 0;
+    for (size_t i = 0; i < started; i++) {
+        if (callers[i].status != IMGENGINE_STATUS_OK || !callers[i].output.size ||
+            callers[i].output.size > SIZE_MAX - bytes) {
+            failed = 1;
+            break;
+        }
+        bytes += callers[i].output.size;
+    }
+    if (!failed)
+        failed = sample_memory("outputs_held", bytes);
+    for (size_t i = 0; i < started; i++)
+        imgengine_output_release(&callers[i].output);
+    if (!failed)
+        failed = sample_memory("outputs_released", 0);
+    for (size_t i = 0; i < started; i++) {
+        if (sem_post(&finish) != 0)
+            abort();
+    }
+    for (size_t i = 0; i < started; i++) {
+        if (pthread_join(threads[i], NULL) != 0)
+            abort();
+    }
+    if (!failed)
+        failed = sample_memory("callers_joined", 0);
+    sem_destroy(&finish);
+    sem_destroy(&ready);
+cleanup:
+    free(threads);
+    free(callers);
+    return failed;
+}
+
+static int parse_count(const char *text, size_t *value, size_t minimum) {
     char *end = NULL;
     unsigned long parsed = 0;
 
-    if (!text || !value)
+    if (!text || !value || text[0] < '0' || text[0] > '9')
         return -1;
     errno = 0;
     parsed = strtoul(text, &end, 10);
-    if (errno != 0 || !end || *end != '\0' || parsed == 0)
+    if (errno != 0 || !end || *end != '\0' || parsed < minimum || parsed > SIZE_MAX)
         return -1;
     *value = (size_t)parsed;
     return 0;
@@ -129,6 +248,7 @@ int main(int argc, char **argv) {
     size_t iterations = 0;
     size_t warmup = 0;
     size_t concurrency = 1;
+    int memory_profile = 0;
     uint8_t *input = NULL;
     size_t input_size = 0;
     imgengine_engine_t *engine = NULL;
@@ -147,25 +267,25 @@ int main(int argc, char **argv) {
     int exit_code = 1;
 
     for (int index = 1; index < argc; ++index) {
-        if (strcmp(argv[index], "--input") == 0 && index + 1 < argc)
+        if (strcmp(argv[index], "--memory-profile") == 0)
+            memory_profile = 1;
+        else if (strcmp(argv[index], "--input") == 0 && index + 1 < argc)
             input_path = argv[++index];
         else if (strcmp(argv[index], "--fixture") == 0 && index + 1 < argc)
             fixture = argv[++index];
         else if (strcmp(argv[index], "--iterations") == 0 && index + 1 < argc &&
-                 parse_positive(argv[++index], &iterations) == 0)
+                 parse_count(argv[++index], &iterations, 1) == 0)
             continue;
-        else if (strcmp(argv[index], "--warmup") == 0 && index + 1 < argc) {
-            char *end = NULL;
-            warmup = (size_t)strtoul(argv[++index], &end, 10);
-            if (!end || *end != '\0')
-                goto cleanup;
-        } else if (strcmp(argv[index], "--concurrency") == 0 && index + 1 < argc &&
-                   parse_positive(argv[++index], &concurrency) == 0)
+        else if (strcmp(argv[index], "--warmup") == 0 && index + 1 < argc &&
+                 parse_count(argv[++index], &warmup, 0) == 0)
+            continue;
+        else if (strcmp(argv[index], "--concurrency") == 0 && index + 1 < argc &&
+                 parse_count(argv[++index], &concurrency, 1) == 0)
             continue;
         else {
             fprintf(stderr,
                     "usage: %s --input PATH --fixture NAME --iterations N --warmup N "
-                    "[--concurrency N]\n",
+                    "[--concurrency N] [--memory-profile]\n",
                     argv[0]);
             goto cleanup;
         }
@@ -184,6 +304,14 @@ int main(int argc, char **argv) {
         goto cleanup;
     }
     benchmark_task_t warmup_task = {.input = input, .input_size = input_size, .engine = engine};
+    if (memory_profile) {
+        if (warmup != 0) {
+            fprintf(stderr, "memory profiling requires --warmup 0\n");
+            goto cleanup;
+        }
+        exit_code = profile_memory(&warmup_task, concurrency, iterations);
+        goto cleanup;
+    }
     for (size_t index = 0; index < warmup; ++index)
         run_task(&warmup_task);
 

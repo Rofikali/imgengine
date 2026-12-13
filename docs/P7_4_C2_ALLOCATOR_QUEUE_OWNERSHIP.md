@@ -58,7 +58,42 @@ A second set of nine fresh containers ran the same workload and binary with a 4 
 | 2 | 120,100 / 120,212 / 120,088 | 118,788 / 118,560 / 118,900 | 36/36 |
 | 4 | 120,092 / 120,116 / 120,096 | 121,024 / 118,800 / 118,572 | 36/36 |
 
-Process RSS counts resident mappings. The cgroup high-water counter measures memory charged to this container and can account for shared pages differently. Both include warm-up activity. Individual job charges, other codecs, retained outputs and persistent caller pools still need evidence before an aggregate limit can be chosen.
+Process RSS counts resident mappings. The cgroup high-water counter measures memory charged to this container and can account for shared pages differently. Both include warm-up activity. This first measurement used short-lived caller batches.
+
+### Persistent C callers and decoder lifetime on 13 December 2026
+
+The JPEG decoder caches one TurboJPEG handle per calling thread. A pthread key destructor releases it on thread exit. If key setup fails, decoding returns `IMG_ERR_NOMEM`. If registration fails, the decoder destroys the new handle immediately. The cache belongs to the caller thread and can outlive an engine.
+
+The `safety_boundaries` regression rejects an invalid header twice on a short-lived thread and joins it before LeakSanitizer runs. With the previous decoder, this leaked 3,951 bytes in three allocations. Two real JPEG caller threads in the timing benchmark leaked 8,588 bytes in eight allocations. Both reproductions passed after the change with ASan, UBSan and leak detection enabled.
+
+Use the portable Release build described above in the native C service. From the C source directory, run the following three times.
+
+```sh
+set -e
+input=tests/fixtures/cc0_camera_landscape.jpg
+convert "$input" -strip -depth 8 /work/camera.png
+for file in "$input" /work/camera.png; do
+    for callers in 1 2 4; do
+        "$build/scheduler_c_baseline_bench" --memory-profile \
+          --input "$file" --warmup 0 --iterations 8 --concurrency "$callers"
+    done
+done
+```
+
+Each process creates one engine with one worker. The engine serializes calls. Each caller thread handles an equal share of the requests and releases intermediate results. The coordinator measures the process before starting callers, while each holds its final JPEG, after releasing those outputs with callers still alive, and after joining all callers. Only use complete four-record JSONL sequences from successful processes. The timing mode is unchanged.
+
+The table shows medians of three fresh processes per row. The four stage columns report RSS in KiB. VmSize and RSS are snapshots from `/proc/self/status`. The last column sums the actual lengths of retained JPEGs, which can be smaller than their allocated capacities.
+
+| Input | Callers | Ready | Held | Released | Joined | Held VmSize (KiB) | JPEG bytes held |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| JPEG | 1 | 33628 | 50040 | 50040 | 35956 | 743628 | 566531 |
+| JPEG | 2 | 33632 | 86312 | 86312 | 35996 | 948436 | 1133062 |
+| JPEG | 4 | 33628 | 158852 | 158852 | 36008 | 1358052 | 2266124 |
+| PNG | 1 | 36428 | 52828 | 52828 | 38840 | 746352 | 562637 |
+| PNG | 2 | 36412 | 68740 | 68740 | 40512 | 951160 | 1125274 |
+| PNG | 4 | 36252 | 100400 | 100400 | 43944 | 1360776 | 2250548 |
+
+All 144 Release requests and a separate 48-request sanitizer run succeeded. Output release alone did not reduce sampled RSS in these Release runs. The drop after joining includes caller contexts and runtime effects. These measurements cannot isolate individual codec allocations, establish a peak, or set a safe concurrency limit. Aggregate accounting must include live caller contexts, stack reservations and outstanding outputs.
 
 ## Status
 

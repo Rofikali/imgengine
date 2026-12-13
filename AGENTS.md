@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+For native codec caches, check reuse, registration failure and thread exit. Join short-lived callers before leak detection and distinguish output release from caller teardown in memory measurements.
+
 For allocator and queue stress tests, check partial thread creation at every launch position. Join each created thread before releasing its context or shared storage.
 
 For a slab change, verify that the backing size, allocation bitmap and release range all cover the same number of complete blocks. See the [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md).

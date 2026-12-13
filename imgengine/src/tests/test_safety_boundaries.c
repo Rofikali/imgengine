@@ -1,16 +1,45 @@
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 
 #include "core/buffer.h"
 #include "core/context_internal.h"
 #include "core/result.h"
+#include "io/decoder/decoder_entry.h"
 #include "memory/arena.h"
 #include "memory/slab.h"
 #include "runtime/queue_mpmc.h"
 #include "runtime/scheduler.h"
 #include "security/input_validator.h"
 
-img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, img_buffer_t *out);
+// Exercise both first use and reuse on a thread whose TLS is destroyed before
+// LeakSanitizer checks the process. Header rejection must not borrow a slab.
+static void *decode_on_short_lived_thread(void *failure) {
+    const uint8_t invalid[] = {0x00, 0x00, 0x00, 0x00};
+    img_ctx_t ctx = {0};
+    img_buffer_t output = {0};
+    for (int attempt = 0; attempt < 2; attempt++) {
+        int rc = img_decode_to_buffer(&ctx, invalid, sizeof(invalid), &output);
+        if (rc != IMG_ERR_FORMAT || output.data != NULL) {
+            fprintf(stderr, "invalid JPEG header attempt %d returned %d\n", attempt, rc);
+            return failure;
+        }
+    }
+    return NULL;
+}
+
+static int test_decoder_thread_exit(void) {
+    pthread_t thread;
+    void *result = NULL;
+    int failure = 1;
+    if (pthread_create(&thread, NULL, decode_on_short_lived_thread, &failure) != 0)
+        return 1;
+    if (pthread_join(thread, &result) != 0 || result != NULL) {
+        fprintf(stderr, "JPEG decoder thread failed to reject an invalid header\n");
+        return 1;
+    }
+    return 0;
+}
 
 static int expect_result(const char *name, img_result_t actual, img_result_t expected) {
     if (actual == expected)
@@ -185,9 +214,10 @@ static int test_scheduler_overflow_queue(void) {
 }
 
 int main(void) {
-    int failures = test_input_validation() + test_stb_decode_preflight() +
-                   test_stb_rejects_truncated_png_chunk() + test_slab_lifecycle() +
-                   test_arena_boundaries() + test_scheduler_overflow_queue();
+    int failures = test_decoder_thread_exit() + test_input_validation() +
+                   test_stb_decode_preflight() + test_stb_rejects_truncated_png_chunk() +
+                   test_slab_lifecycle() + test_arena_boundaries() +
+                   test_scheduler_overflow_queue();
     if (failures != 0)
         return 1;
     printf("[safety] input and slab boundary tests passed\n");
