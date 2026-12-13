@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+Use the shared [worker start and join path](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-worker-stacks) for native scheduler workers. Keep the configured stack and guard charged until join. When boot fails, verify previously started threads are joined before freeing queues, the shared pool and the registry.
+
 Keep [queue storage](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-queue-storage) aligned and account for every allocation through teardown. Verify rollback when a later worker queue fails and preserve the existing admission, FIFO and shutdown rules.
 
 For stb decoder changes, preserve validated input bounds and [temporary RGB ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-temporary-rgb-ownership). Test an exhausted destination, decode failure, counter overflow and recovery before changing the order of allocations.

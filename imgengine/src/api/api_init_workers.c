@@ -82,27 +82,17 @@ int img_api_init_boot_workers(uint32_t workers) {
      *   w->scheduler  = &g_scheduler   (non-NULL, steal works)
      *   w->ctx        = &g_worker_ctxs[i]  (non-NULL, execute works)
      *   w->queue      = per-worker SPSC  (created in scheduler_init)
-     *   w->running    = 1
+     *   w->running    = set by img_worker_start before creation
      */
     for (uint32_t i = 0; i < workers; i++) {
-        img_worker_t *w = &g_scheduler.workers[i];
-        atomic_store_explicit(&w->running, true, memory_order_release);
-
         img_pin_thread_to_core(i);
-
-        if (pthread_create(&w->thread, NULL, img_worker_loop, w) != 0) {
-            atomic_store_explicit(&w->running, false, memory_order_release);
-            /* stop already-started threads */
-            for (uint32_t j = 0; j < i; j++) {
-                atomic_store_explicit(&g_scheduler.workers[j].running, false, memory_order_release);
-                pthread_join(g_scheduler.workers[j].thread, NULL);
-                g_scheduler.workers[j].thread_started = 0;
-            }
+        if (img_worker_start(&g_scheduler.workers[i]) != 0) {
+            // No tasks have been submitted. Close admission and join the
+            // started prefix through the normal scheduler teardown path.
             img_scheduler_destroy(&g_scheduler);
             img_mpmc_destroy(&g_task_queue);
             return -1;
         }
-        w->thread_started = 1;
     }
 
     g_engine.scheduler = &g_scheduler;

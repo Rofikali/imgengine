@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For [worker stack checks](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-worker-stacks), run `allocator_queue_ownership` and `scheduler_shutdown` with ThreadSanitizer. Inject thread creation failure at each worker position, compare successful starts with joins and confirm a clean retry. Check configured stack and guard sizes separately from RSS. Changes in C API initialization also require the verified archive and existing Rust consumer.
+
 For [queue ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-queue-storage), run `allocator_queue_ownership` and `scheduler_shutdown` together. Include standalone UBSan because an ASan allocator can incidentally satisfy the 64-byte alignment requirement. Verify the charge after failure at each worker index and after teardown.
 
 Run `safety_boundaries` and the decoder fuzzer for [stb ownership changes](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-temporary-rgb-ownership). Seed with small PNG and JPEG files. For a separate Clang fuzz build, set `CFLAGS="-fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer"` at initial configuration so the internal library also provides coverage feedback. In a local 5,000-run comparison with seed 188, libFuzzer reported six coverage points with the standard target and 820 with the additional flags.

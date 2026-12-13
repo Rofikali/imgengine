@@ -1,3 +1,4 @@
+#include "api/v1/img_api.h"
 #include "api/api_internal.h"
 #include "memory/reservation_internal.h"
 #include "memory/arena.h"
@@ -696,6 +697,65 @@ static int test_repeated_lifecycle(void) {
     return 0;
 }
 
+static int test_worker_stack_reservations(void) {
+    img_scheduler_t scheduler = {0};
+    img_ctx_t contexts[2] = {0};
+    if (img_scheduler_init(&scheduler, 2) != 0)
+        return 1;
+    const size_t queues = img_backing_reserved_bytes();
+    img_worker_t *first = &scheduler.workers[0];
+    img_worker_t *second = &scheduler.workers[1];
+    first->ctx = &contexts[0];
+    second->ctx = &contexts[1];
+    int failed = 1;
+    size_t filler = 0;
+    if (img_worker_start(first) != 0)
+        goto done;
+    const size_t charge = first->stack_reservation;
+    if (!charge || expect_backing("first worker", queues + charge) ||
+        img_worker_start(first) == 0 || charge > (SIZE_MAX - queues) / 2)
+        goto done;
+
+    // Both workers inherit the same defaults. Leave the second one byte short.
+    const size_t held = SIZE_MAX - queues - 2 * charge + 1;
+    if (!img_backing_reserve(held))
+        goto done;
+    filler = held;
+    if (img_worker_start(second) == 0 || second->thread_started || second->stack_reservation ||
+        atomic_load(&second->running) || expect_backing("stack overflow", SIZE_MAX - charge + 1))
+        goto done;
+    if (!img_backing_release(1))
+        goto done;
+    filler--;
+    if (img_worker_start(second) != 0 || expect_backing("worker exact fit", SIZE_MAX))
+        goto done;
+    img_scheduler_close(&scheduler);
+    img_worker_join(first);
+    img_worker_join(first);
+    failed = first->thread_started || first->stack_reservation ||
+             expect_backing("one worker joined", SIZE_MAX - charge);
+done:
+    img_scheduler_destroy(&scheduler);
+    if (filler && !img_backing_release(filler))
+        return 1;
+    return failed || expect_backing("worker teardown", 0);
+}
+
+static int test_engine_boot_rollback(void) {
+    // Leave just enough for the global pool. The first queue cannot reserve.
+    const size_t filler = SIZE_MAX - 512u * 1024u * 1024u;
+    if (!img_backing_reserve(filler))
+        return 1;
+    img_engine_t *engine = img_api_init(1);
+    int failed = engine || g_engine.global_pool || g_engine.user_data || g_task_queue.cells ||
+                 g_engine.worker_count || expect_backing("failed engine boot", filler);
+    if (engine)
+        img_api_shutdown(engine);
+    if (!img_backing_release(filler))
+        return 1;
+    return failed || expect_backing("boot rollback", 0);
+}
+
 static int test_worker_teardown_preserves_caller_slab_ownership(void) {
     img_scheduler_t scheduler = {0};
     img_ctx_t context = {0};
@@ -714,14 +774,12 @@ static int test_worker_teardown_preserves_caller_slab_ownership(void) {
         return 1;
     }
     worker->ctx = &context;
-    atomic_store_explicit(&worker->running, true, memory_order_release);
-    if (pthread_create(&worker->thread, NULL, img_worker_loop, worker) != 0) {
+    if (img_worker_start(worker) != 0) {
         img_slab_free(pool, block);
         img_scheduler_destroy(&scheduler);
         img_slab_destroy(pool);
         return 1;
     }
-    worker->thread_started = 1;
 
     task.kind = IMG_TASK_KIND_PIPELINE;
     task.payload.pipeline.buffer = (img_buffer_t *)block;
@@ -755,6 +813,7 @@ int main(void) {
                    test_mpmc_permitted_concurrency() || test_allocation_failure_rollback() ||
                    expect_backing("allocation rollback", 0) || test_repeated_lifecycle() ||
                    test_worker_teardown_preserves_caller_slab_ownership() ||
+                   test_worker_stack_reservations() || test_engine_boot_rollback() ||
                    expect_backing("suite end", 0);
     if (failures)
         return 1;

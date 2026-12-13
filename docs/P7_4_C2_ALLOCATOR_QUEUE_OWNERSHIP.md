@@ -1,5 +1,23 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 worker stacks
+
+The [worker start routine](../imgengine/src/runtime/worker_init.c) takes a prepared, exclusively owned worker slot. On glibc it reads a snapshot of the process defaults, including custom stack and guard sizes. Other libc builds use initialized pthread attributes. Workers must be joinable for scheduler teardown. The routine checks the stack and guard sum for overflow and reserves the requested bytes before passing the same attributes to `pthread_create`.
+
+A failed attribute lookup or reservation starts no thread. A failed create releases the reservation. A started worker keeps its charge through exit until the owner [joins it](../imgengine/src/runtime/worker_control.c). Repeated joins through the helper leave the count unchanged. Closing the scheduler prevents new submissions and lets workers finish accepted tasks. During failed [API startup](../imgengine/src/api/api_init_workers.c), normal scheduler teardown joins the started workers and frees their queues. The API then releases the external queue and resets the engine, including its template registry and shared pool. Earlier caller-owned reservations survive.
+
+Count the configured stack plus guard once per started worker. The charge excludes page rounding, thread-local storage, cached mappings after join, non-worker threads and the worker descriptor array. It cannot predict resident pages. Teardown requires a single external owner that can join each worker. An unexpected pthread join error leaves the charge in place. The existing void teardown API cannot report or recover from a broken ownership contract.
+
+### Worker checks on 13 December 2026
+
+Run `allocator_queue_ownership` and `scheduler_shutdown` together. Exercise a second start on a live slot, a second worker one byte short, exact fit on retry, double join, scheduler teardown, queued task drain and failed engine boot with only enough space for the 512 MiB slab. The synthetic counter filler makes no corresponding allocation. Both tests passed three repetitions under ThreadSanitizer.
+
+For a separate x86-64 Ubuntu Docker probe, build the portable Release internal library. Set the test process pthread defaults to a 4 MiB stack and 8 KiB guard. Wrap `pthread_create` and `pthread_join` at link time and inject `EAGAIN` at each of three worker positions. Count successful starts and joins, inspect the pool and registry after failure, then retry without injection. Query the live workers with `pthread_getattr_np`.
+
+At `8facdfb4c22ab8fa7dd7e45c0c08a53e89ac20d9` each failed startup retained a 536,870,912-byte slab and the registry until the next initialization. The revised path retained zero tracked bytes and cleared both pointers after each failure. Started and joined counts matched at 0, 1 and 2. A successful retry started and joined three workers. Their observed attributes matched the defaults. Tracked bytes immediately before the three creation calls were 541,131,328, 545,333,824 and 549,536,320. The previous count stayed at 536,928,832 throughout. Both versions returned to zero after successful shutdown.
+
+A separate temporary attribute probe injected default lookup failure, stack query failure, zero stack, guard query failure and guard overflow. It then supplied detached defaults and checked that a joinable worker started and released its charge. All 25 rounds passed separately with ASan/UBSan and ThreadSanitizer.
+
 ## CORE-01 queue storage
 
 The [SPSC queue](../imgengine/src/runtime/queue_create.c) requires 64-byte alignment for its head and tail. The header and pointer slots share one aligned allocation. The first slot starts on its own cache line. Check the shift, multiplication, header size and rounding before reserving the padded byte count. Push writes a slot before publishing the tail. Pop reads a slot only after observing publication. Unused slots need no zero fill. The existing ring still leaves one slot empty.
@@ -108,14 +126,14 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 ## CORE-01 combined backing reservations
 
-The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, temporary stb RGB, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, temporary stb RGB, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
 - Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
 - Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, codec scratch, unused output capacity, unbounded encoder destinations, thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
+The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, codec scratch, unused output capacity, unbounded encoder destinations, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
 
 ### Reservation checks on 13 December 2026
 
@@ -158,7 +176,7 @@ Current resource ownership by path:
 | API caller thread | On first use, the API context may reserve a 128 MiB slab and 1 MiB arena per calling thread. These can outlive one request. Track initialized TLS contexts separately from engine worker count. See [thread context creation and cleanup](../imgengine/src/api/api_process_common.c). |
 | Render job and cache | On a cache miss, the render path can create a 1 MiB layout arena. Populating the final cache may also allocate a retained 1 MiB arena and another global slab block for the canvas. See [render preparation](../imgengine/src/runtime/job_prepare_render_stage.c). |
 | Codec and output | During stb decode the temporary RGB buffer and its destination slab block coexist. The JPEG path allocates the TurboJPEG bound subject to the request output ceiling. Account for encoder state and the lifetime of returned output through caller release. See [decode copy](../imgengine/src/io/decoder/stb_bridge.c) and [bounded encode](../imgengine/src/io/encoder/encoder_entry.c). |
-| Thread stacks and runtime overhead | Workers start with default pthread attributes. Stack reservation and resident pages depend on the host. Record actual stack attributes, queue storage, codec scratch and process/cgroup peak under the same workload before setting an aggregate limit. |
+| Thread stacks and runtime overhead | Record configured stack and guard reservations per worker through join. Measure actual mappings, private codec scratch and process/cgroup peaks under the same workload before setting an aggregate limit. |
 
 This inventory describes reservations and ownership. Enforced per-job and engine budgets still require path-specific concurrency measurements, a limit decision and release of charges on failure, reset and teardown.
 
