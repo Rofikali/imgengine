@@ -1,5 +1,37 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 bounded JPEG destination capacity
+
+The [bounded encoder](../imgengine/src/io/encoder/encoder_entry.c) still applies the [P9.3 preflight](P9_3_BOUNDED_OUTPUT_API_DESIGN.md) before allocation. The full TurboJPEG destination bound must fit the caller's budget. It is also charged to the shared backing counter before malloc. Counter overflow returns `IMG_ERR_NOMEM` without changing the existing total. The codec must use the supplied buffer with `TJFLAG_NOREALLOC`.
+
+After validating the actual nonzero length, the encoder requests a smaller allocation with `realloc` if there is slack. Failure to shrink leaves the original allocation and successful JPEG intact. Errors before transfer free any destination and leave the caller's output empty. The full charge ends when the encoder frees the destination or transfers ownership. Callers retain the same release contract.
+
+The counter covers encoder-owned storage only during this call. It excludes retained results after transfer, unbounded JPEG destinations, transient allocator overhead, codec internals and the Rust copy. Per-job attribution and an aggregate admission limit remain open.
+
+### Reproduce the retained capacity measurement
+
+From the C source root in the Ubuntu C service, verify the CC0 camera JPEG SHA-256 is `95b1d6cdc0421f8582e0761f5509fa0f81aaf44b4905e87b651ea2dc6d574d5e`. Compile the [Linux benchmark](../imgengine/tests/benchmark/jpeg_destination_bench.c) with the allocator and encoder.
+
+```sh
+cc -std=c17 -O2 -Wall -Wextra -Werror -Iinclude \
+  tests/benchmark/jpeg_destination_bench.c src/io/encoder/encoder_entry.c \
+  src/memory/slab_lifecycle.c -lturbojpeg -pthread -o /work/bench
+/work/bench
+```
+
+For the baseline, substitute only the encoder source from `af63e661d99c99b82be9dd5c99111e17e2153cfa`. Each fresh process decodes the 2048 × 1365 image and warms the encoder with the ordinary JPEG path. The timed region covers four sequential bounded encodes with a 16,812,032-byte limit each. All four results stay live for comparison against the reference. The program checks every byte and sums `malloc_usable_size` on those four buffers outside the timed region. No reference buffer contributes to the sum.
+
+On 13 December 2026 the comparison used the Ubuntu 24.04.5 C service on x86-64 with GCC 13.3.0, glibc 2.39, two CPUs and a 4 GiB container limit. A five-pair pilot gave median wall times of 72.785 ms before and 75.731 ms after. To check the variation, a separate run used 30 pairs of fresh processes, alternating which binary ran first.
+
+| Encoder | JPEG bytes | Usable bytes held | Median wall ms | Median CPU ms | Encodes/s at median wall time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Parent | 2,266,124 | 67,256,256 | 74.584 | 74.568 | 53.63 |
+| With shrink | 2,266,124 | 2,277,312 | 73.504 | 73.488 | 54.42 |
+
+All 240 outputs in the 30 pairs matched their ordinary-path references byte for byte. Usable storage fell by 64,978,944 bytes (96.6%) for four retained results on this fixture. Allocator capacity differs from resident memory and peak usage. Timing varied between trials, so these results support a capacity reduction only.
+
+The `bounded_encoder` CTest checks counter overflow, the full reservation at malloc, rollback, recovery and byte equivalence. Additional temporary linker probes forced initialization, compression and shrink failures and held four encoders at the compression boundary. The concurrency probe passed 20 rounds each with ASan/UBSan and ThreadSanitizer.
+
 ## CORE-01 thread-key ownership
 
 The [caller context](../imgengine/src/api/api_process_common.c) uses a process-wide pthread key to hold a different pool and arena for each calling thread. Only access that key after both the once operation and key creation succeed. If creation fails, the once callback remains complete. Later calls continue using the existing engine pool fallback without a private scratch arena. No failed key can be queried during teardown.
@@ -12,14 +44,14 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 ## CORE-01 combined backing reservations
 
-The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks backing bytes reserved by slabs and arenas within one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena and in-flight bounded JPEG reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
 - Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
 - Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes metadata, allocation overhead, codec allocations outside these pools, output buffers, thread stacks and queue storage. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
+The counter includes reservations in progress. It excludes metadata, allocation overhead, codec scratch, caller-held output buffers, unbounded destinations, thread stacks and queue storage. A cached canvas borrowed from an existing slab is already covered by that slab. Neither RSS nor per-job usage can be inferred from the count. No new product limit or public symbol is introduced.
 
 ### Reservation checks on 13 December 2026
 
@@ -34,7 +66,7 @@ A temporary portable Release probe linked the v1 implementation with the interna
 | JPEG released | 672,137,216 |
 | Engine destroyed on the calling thread | 0 |
 
-The output allocation has separate ownership. The stable count across output release is expected. Key creation failure is distinct from registration failure and needs a separate C API regression.
+The output allocation has separate ownership. The stable count across output release is expected. The separate key creation regression is described above.
 
 ## CORE-01 stress test startup and rollback
 

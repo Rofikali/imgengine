@@ -7,6 +7,7 @@
 #include <limits.h>
 
 #include "core/buffer.h"
+#include "memory/reservation_internal.h"
 
 static pthread_key_t g_tj_encoder_key;
 static pthread_once_t g_tj_encoder_key_once = PTHREAD_ONCE_INIT;
@@ -96,27 +97,39 @@ img_result_t img_encode_from_buffer_bounded(img_ctx_t *ctx, img_buffer_t *buf, u
     const unsigned long bound = tjBufSize((int)buf->width, (int)buf->height, TJSAMP_444);
     if (!bound || bound > max_output_bytes || bound > INT_MAX)
         return IMG_ERR_SECURITY;
-    /* NOREALLOC permits a caller-owned malloc destination. This deliberately
-     * matches img_encoded_free(), which owns all layout result releases. */
+    // Keep the full preflight charge while the encoder owns the destination.
+    if (!img_backing_reserve((size_t)bound))
+        return IMG_ERR_NOMEM;
+
+    img_result_t status = IMG_ERR_NOMEM;
     unsigned char *jpeg = malloc((size_t)bound);
     if (!jpeg)
-        return IMG_ERR_NOMEM;
+        goto done;
     tjhandle tj = img_get_thread_encoder();
-    if (!tj) {
-        free(jpeg);
-        return IMG_ERR_NOMEM;
-    }
+    if (!tj)
+        goto done;
+
+    status = IMG_ERR_IO;
     unsigned long actual = bound;
     if (tjCompress2(tj, buf->data, buf->width, buf->stride, buf->height, TJPF_RGB, &jpeg, &actual,
-                    TJSAMP_444, 85, TJFLAG_FASTDCT | TJFLAG_NOREALLOC) != 0) {
-        free(jpeg);
-        return IMG_ERR_IO;
-    }
-    if (!actual || actual > bound || actual > max_output_bytes) {
-        free(jpeg);
-        return IMG_ERR_IO;
+                    TJSAMP_444, 85, TJFLAG_FASTDCT | TJFLAG_NOREALLOC) != 0 ||
+        !actual || actual > bound)
+        goto done;
+
+    // Compression is complete. A failed shrink leaves the original JPEG valid.
+    if (actual < bound) {
+        unsigned char *compact = realloc(jpeg, (size_t)actual);
+        if (compact)
+            jpeg = compact;
     }
     *out_data = jpeg;
-    *out_size = actual;
-    return IMG_SUCCESS;
+    *out_size = (size_t)actual;
+    status = IMG_SUCCESS;
+
+done:
+    if (status != IMG_SUCCESS)
+        free(jpeg);
+    // Caller-owned bytes outlive this operation and are released via free().
+    img_backing_release((size_t)bound);
+    return status;
 }

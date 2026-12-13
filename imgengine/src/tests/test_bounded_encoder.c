@@ -3,12 +3,14 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <turbojpeg.h>
 
 #include "core/buffer.h"
 #include "core/context_internal.h"
 #include "io/encoder/encoder_entry.h"
+#include "memory/reservation_internal.h"
 
 /*
  * This is deliberately a link-time test-only failure injection.  It reaches
@@ -16,12 +18,17 @@
  * configuration switch or changing the public ABI.
  */
 static atomic_bool g_fail_next_malloc = false;
+static size_t destination_size;
+static size_t reservation_at_malloc;
 
 void *__real_malloc(size_t size);
 
 void *__wrap_malloc(size_t size) {
-    if (atomic_exchange_explicit(&g_fail_next_malloc, false, memory_order_acq_rel))
+    if (atomic_exchange_explicit(&g_fail_next_malloc, false, memory_order_acq_rel)) {
+        destination_size = size;
+        reservation_at_malloc = img_backing_reserved_bytes();
         return NULL;
+    }
     return __real_malloc(size);
 }
 
@@ -60,12 +67,28 @@ int main(void) {
         return 1;
     }
 
+    // Leave one byte less than the worst-case destination. No real large allocation.
+    const size_t occupied = SIZE_MAX - (size_t)bound + 1;
+    if (!img_backing_reserve(occupied))
+        return 1;
+    img_result_t status =
+        img_encode_from_buffer_bounded(&context, &buffer, &output, &output_size, (size_t)bound);
+    if (status != IMG_ERR_NOMEM || !output_is_empty(output, output_size) ||
+        img_backing_reserved_bytes() != occupied) {
+        fprintf(stderr, "destination reservation overflow was not rejected atomically\n");
+        free(output);
+        return 1;
+    }
+    if (!img_backing_release(occupied))
+        return 1;
+
     atomic_store_explicit(&g_fail_next_malloc, true, memory_order_release);
     output = (uint8_t *)(uintptr_t)1;
     output_size = 1;
     if (img_encode_from_buffer_bounded(&context, &buffer, &output, &output_size, (size_t)bound) !=
             IMG_ERR_NOMEM ||
-        !output_is_empty(output, output_size)) {
+        !output_is_empty(output, output_size) || destination_size != bound ||
+        reservation_at_malloc != bound || img_backing_reserved_bytes() != 0) {
         fprintf(stderr, "bounded-output allocation failure was not failure-atomic\n");
         return 1;
     }
@@ -78,6 +101,17 @@ int main(void) {
         free(output);
         return 1;
     }
+    uint8_t *reference = NULL;
+    size_t reference_size = 0;
+    if (img_backing_reserved_bytes() != 0 ||
+        img_encode_from_buffer(&context, &buffer, &reference, &reference_size) != 0 || !reference ||
+        reference_size != output_size || memcmp(reference, output, output_size)) {
+        fprintf(stderr, "bounded JPEG handoff changed the bytes or retained a charge\n");
+        free(reference);
+        free(output);
+        return 1;
+    }
+    free(reference);
     free(output);
     img_encoder_release_thread();
     img_encoder_release_thread();
