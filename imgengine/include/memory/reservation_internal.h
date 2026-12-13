@@ -4,8 +4,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-// Slabs, arenas, temporary stb RGB results, active bounded JPEG destinations
-// and public JPEG payloads. This count does not synchronize object lifetime.
+// Slabs, arenas, queue backing, temporary stb RGB results, bounded JPEG
+// destinations and public JPEG payloads. This count does not synchronize object lifetime.
 size_t img_backing_reserved_bytes(void);
 
 // Reserve before requesting backing and return the same byte count after

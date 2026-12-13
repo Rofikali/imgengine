@@ -3,6 +3,7 @@
 #include "memory/arena.h"
 #include "memory/slab.h"
 #include "memory/slab_internal.h"
+#include "runtime/queue_internal.h"
 #include "runtime/queue_mpmc.h"
 #include "runtime/queue_spsc.h"
 #include "runtime/scheduler.h"
@@ -47,7 +48,7 @@ typedef struct {
 static atomic_int fail_malloc = 0;
 static atomic_int fail_calloc = 0;
 static atomic_int fail_calloc_after = -1;
-static atomic_int fail_aligned_alloc = 0;
+static atomic_int fail_aligned_after = -1;
 
 void *__real_malloc(size_t size);
 void *__real_calloc(size_t count, size_t size);
@@ -59,20 +60,24 @@ void *__wrap_malloc(size_t size) {
     return __real_malloc(size);
 }
 
+static int should_fail(atomic_int *counter) {
+    int remaining = atomic_load_explicit(counter, memory_order_acquire);
+    return remaining >= 0 &&
+           atomic_compare_exchange_strong_explicit(counter, &remaining, remaining - 1,
+                                                   memory_order_acq_rel, memory_order_acquire) &&
+           remaining == 0;
+}
+
 void *__wrap_calloc(size_t count, size_t size) {
     if (atomic_exchange_explicit(&fail_calloc, 0, memory_order_acq_rel))
         return NULL;
-    int remaining = atomic_load_explicit(&fail_calloc_after, memory_order_acquire);
-    if (remaining >= 0 &&
-        atomic_compare_exchange_strong_explicit(&fail_calloc_after, &remaining, remaining - 1,
-                                                memory_order_acq_rel, memory_order_acquire) &&
-        remaining == 0)
+    if (should_fail(&fail_calloc_after))
         return NULL;
     return __real_calloc(count, size);
 }
 
 void *__wrap_aligned_alloc(size_t alignment, size_t size) {
-    if (atomic_exchange_explicit(&fail_aligned_alloc, 0, memory_order_acq_rel))
+    if (should_fail(&fail_aligned_after))
         return NULL;
     return __real_aligned_alloc(alignment, size);
 }
@@ -329,7 +334,9 @@ static void *reservation_worker(void *opaque) {
         img_arena_t *arena = img_arena_create(65);
         if (!arena)
             return opaque;
-        int failed = img_backing_reserved_bytes() < 128;
+        img_queue_t *queue = img_queue_create(2);
+        int failed = !queue || img_backing_reserved_bytes() < 128 + sizeof(img_queue_t) + 64;
+        img_queue_destroy(queue);
         img_arena_destroy(arena);
         if (failed)
             return opaque;
@@ -515,6 +522,38 @@ static int test_arena_reset_and_reuse(void) {
     return result;
 }
 
+static int test_queue_reservations(void) {
+    img_mpmc_queue_t shared = {0};
+    const size_t local_bytes = sizeof(img_queue_t) + 64; // Four pointers round up to one line.
+    const size_t shared_bytes = 64;                      // Two cells share one allocation line.
+    const size_t filler = SIZE_MAX - local_bytes - shared_bytes + 1;
+    if (!img_backing_reserve(filler))
+        return 1;
+
+    img_queue_t *local = img_queue_create(2);
+    int failed = !local || (uintptr_t)local % 64 || (uintptr_t)local->buffer % 64 ||
+                 expect_backing("SPSC rounded storage", filler + local_bytes);
+    if (!failed)
+        failed = img_mpmc_init(&shared, 2) == 0 || shared.cells ||
+                 expect_backing("MPMC overflow", filler + local_bytes);
+    if (!img_backing_release(1))
+        failed = 1;
+    if (!failed)
+        failed = img_mpmc_init(&shared, 2) != 0 || expect_backing("both exact fit", SIZE_MAX);
+
+    img_queue_destroy(local);
+    if (!failed) {
+        img_queue_t *extra = img_queue_create(10);
+        failed = extra != NULL || expect_backing("SPSC overflow", SIZE_MAX - local_bytes);
+        img_queue_destroy(extra);
+    }
+    img_mpmc_destroy(&shared);
+    img_mpmc_destroy(&shared);
+    if (!img_backing_release(filler - 1))
+        failed = 1;
+    return failed || expect_backing("queue teardown", 0);
+}
+
 static int test_queue_boundaries_and_spsc_reuse(void) {
     img_mpmc_queue_t mpmc = {0};
     if (img_mpmc_init(&mpmc, SIZE_MAX) == 0) {
@@ -593,51 +632,38 @@ static int test_allocation_failure_rollback(void) {
     fail_next(&fail_malloc);
     if (img_arena_create(64) != NULL)
         return 1;
-    fail_next(&fail_aligned_alloc);
+    atomic_store(&fail_aligned_after, 0);
     if (img_arena_create(64) != NULL)
         return 1;
 
-    fail_next(&fail_malloc);
-    if (img_queue_create(2) != NULL)
-        return 1;
-    fail_next(&fail_calloc);
-    if (img_queue_create(2) != NULL)
+    atomic_store(&fail_aligned_after, 0);
+    if (img_queue_create(2) != NULL || expect_backing("SPSC allocation failure", 0))
         return 1;
 
-    fail_next(&fail_aligned_alloc);
-    if (img_mpmc_init(&mpmc, 4) == 0) {
+    atomic_store(&fail_aligned_after, 0);
+    if (img_mpmc_init(&mpmc, 4) == 0 || expect_backing("MPMC allocation failure", 0)) {
         img_mpmc_destroy(&mpmc);
         return 1;
     }
     img_mpmc_destroy(&mpmc);
 
     img_scheduler_t scheduler = {0};
-    fail_next(&fail_malloc);
-    if (img_scheduler_init(&scheduler, 1) == 0) {
-        img_scheduler_destroy(&scheduler);
-        return 1;
-    }
-    fail_next(&fail_aligned_alloc);
-    if (img_scheduler_init(&scheduler, 1) == 0) {
-        img_scheduler_destroy(&scheduler);
-        return 1;
-    }
-    fail_next(&fail_malloc);
-    if (img_scheduler_init(&scheduler, 1) == 0) {
-        img_scheduler_destroy(&scheduler);
-        return 1;
-    }
     fail_next(&fail_calloc);
-    if (img_scheduler_init(&scheduler, 1) == 0) {
+    if (img_scheduler_init(&scheduler, 2) == 0) {
         img_scheduler_destroy(&scheduler);
         return 1;
     }
-    fail_calloc_on_call(1);
-    if (img_scheduler_init(&scheduler, 1) == 0) {
-        img_scheduler_destroy(&scheduler);
-        return 1;
+    // Fail global storage, then each worker queue, including partial startup.
+    for (int index = 0; index < 3; index++) {
+        atomic_store(&fail_aligned_after, index);
+        if (img_scheduler_init(&scheduler, 2) == 0) {
+            img_scheduler_destroy(&scheduler);
+            return 1;
+        }
+        if (atomic_load(&fail_aligned_after) != -1 || scheduler.workers ||
+            scheduler.lifecycle_initialized || expect_backing("scheduler rollback", 0))
+            return 1;
     }
-    atomic_store_explicit(&fail_calloc_after, -1, memory_order_release);
     return 0;
 #endif
 }
@@ -654,7 +680,9 @@ static int test_repeated_lifecycle(void) {
             return 1;
         }
         uint8_t *block = img_slab_alloc(pool);
-        if (!block || !img_arena_alloc(arena, 32)) {
+        const size_t queues = 1024 * sizeof(cell_t) + sizeof(img_queue_t) + 1024 * sizeof(void *);
+        if (!block || !img_arena_alloc(arena, 32) ||
+            expect_backing("scheduler live", 384 + queues)) {
             img_scheduler_destroy(&scheduler);
             img_arena_destroy(arena);
             img_slab_destroy(pool);
@@ -718,15 +746,16 @@ static int test_worker_teardown_preserves_caller_slab_ownership(void) {
 }
 
 int main(void) {
-    int failures =
-        test_public_output_reservations() || test_concurrent_output_release() ||
-        test_backing_limits() || test_backing_lifetime() || test_concurrent_reservations() ||
-        test_caller_reservations() || test_slab_complete_blocks() ||
-        test_arena_address_alignment() || test_slab_reuse_and_permitted_concurrency() ||
-        test_arena_reset_and_reuse() || test_queue_boundaries_and_spsc_reuse() ||
-        test_mpmc_permitted_concurrency() || test_allocation_failure_rollback() ||
-        expect_backing("allocation rollback", 0) || test_repeated_lifecycle() ||
-        test_worker_teardown_preserves_caller_slab_ownership() || expect_backing("suite end", 0);
+    int failures = test_public_output_reservations() || test_concurrent_output_release() ||
+                   test_backing_limits() || test_backing_lifetime() ||
+                   test_concurrent_reservations() || test_caller_reservations() ||
+                   test_slab_complete_blocks() || test_arena_address_alignment() ||
+                   test_slab_reuse_and_permitted_concurrency() || test_arena_reset_and_reuse() ||
+                   test_queue_reservations() || test_queue_boundaries_and_spsc_reuse() ||
+                   test_mpmc_permitted_concurrency() || test_allocation_failure_rollback() ||
+                   expect_backing("allocation rollback", 0) || test_repeated_lifecycle() ||
+                   test_worker_teardown_preserves_caller_slab_ownership() ||
+                   expect_backing("suite end", 0);
     if (failures)
         return 1;
     puts("[allocator-queue] ownership, reuse, and permitted concurrency passed");

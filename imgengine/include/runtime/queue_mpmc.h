@@ -26,6 +26,7 @@ typedef struct __attribute__((aligned(64))) {
     size_t mask;
 
     cell_t *cells;
+    size_t allocation_bytes;
 
     alignas(64) _Atomic size_t head;
     alignas(64) _Atomic size_t tail;
