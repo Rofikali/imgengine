@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+Run `safety_boundaries` with leak detection for decoder lifetime changes. In the native C service, build `scheduler_c_baseline_bench` with `IMGENGINE_BENCH=ON`. Use `--memory-profile --warmup 0` and an iteration count divisible by the caller count. Compare the [four memory snapshots](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#persistent-c-callers-and-decoder-lifetime-on-13-december-2026) only after a successful exit.
+
 For repeated native ownership checks, build test_allocator_queue_ownership and run `ctest -R ^allocator_queue_ownership$ --repeat until-fail:100 --timeout 30 --output-on-failure` from the C-only build directory. Verify the full C-only Linux suite separately.
 
 For slab capacity checks, run the allocator_queue_ownership and safety_boundaries CTests. Include a pool whose rounded size leaves a partial block. Check exhaustion and exact reuse after invalid or duplicate returns.

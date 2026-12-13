@@ -2,6 +2,7 @@
 
 #include "io/decoder/decoder_entry.h"
 
+#include <pthread.h>
 #include <turbojpeg.h>
 #include <stdint.h>
 #include <stddef.h>
@@ -14,13 +15,32 @@
 
 #include "arch/arch_interface.h"
 
-static _Thread_local tjhandle g_tj_decoder = NULL;
+static pthread_key_t decoder_key;
+static pthread_once_t decoder_key_once = PTHREAD_ONCE_INIT;
+static int decoder_key_status;
+
+static void destroy_thread_decoder(void *decoder) { tjDestroy(decoder); }
+
+static void create_decoder_key(void) {
+    decoder_key_status = pthread_key_create(&decoder_key, destroy_thread_decoder);
+}
 
 static tjhandle img_get_thread_decoder(void) {
-    if (!g_tj_decoder)
-        g_tj_decoder = tjInitDecompress();
+    if (pthread_once(&decoder_key_once, create_decoder_key) != 0 || decoder_key_status != 0)
+        return NULL;
 
-    return g_tj_decoder;
+    tjhandle decoder = pthread_getspecific(decoder_key);
+    if (decoder)
+        return decoder;
+
+    decoder = tjInitDecompress();
+    if (!decoder)
+        return NULL;
+    if (pthread_setspecific(decoder_key, decoder) != 0) {
+        tjDestroy(decoder);
+        return NULL;
+    }
+    return decoder;
 }
 
 // ============================================================

@@ -1,5 +1,7 @@
 # imgengine
 
+The C JPEG decoder reuses a handle within a thread and frees it when that thread exits. The [persistent caller benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#persistent-c-callers-and-decoder-lifetime-on-13-december-2026) measures memory before and after output release and thread exit.
+
 The [allocator ownership tests](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) simulate partial startup of slab and queue worker groups before exercising concurrent use.
 
 Native slab pools reserve whole blocks after rounding sizes to 64 bytes. The [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md) describes the capacity and recycling checks.
