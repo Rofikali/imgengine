@@ -3,6 +3,7 @@
 #include "core/context_internal.h"
 #include "core/result.h"
 #include "core/buffer.h"
+#include "memory/reservation_internal.h"
 #include "memory/slab.h"
 #include "src/third_party/stb/stb_image.h"
 #include "security/input_validator.h"
@@ -94,33 +95,35 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
     if (required > block)
         return IMG_ERR_NOMEM;
 
-    int decoded_width = 0, decoded_height = 0, decoded_channels = 0;
-    uint8_t *decoded = stbi_load_from_memory(data, (int)size, &decoded_width, &decoded_height,
-                                             &decoded_channels, 3);
-
-    if (!decoded)
-        return IMG_ERR_FORMAT;
-    if (decoded_width != info_width || decoded_height != info_height) {
-        stbi_image_free(decoded);
-        return IMG_ERR_FORMAT;
-    }
-
+    // The pool backing is already charged. Borrow the destination before
+    // invoking the full decoder, and account separately for its RGB result.
     uint8_t *mem = img_slab_alloc(ctx->local_pool);
-    if (!mem) {
-        stbi_image_free(decoded);
+    if (!mem)
+        return IMG_ERR_NOMEM;
+    if (!img_backing_reserve(required)) {
+        img_slab_free(ctx->local_pool, mem);
         return IMG_ERR_NOMEM;
     }
 
-    memcpy(mem, decoded, required);
+    int decoded_width = 0, decoded_height = 0, decoded_channels = 0;
+    uint8_t *decoded = stbi_load_from_memory(data, (int)size, &decoded_width, &decoded_height,
+                                             &decoded_channels, 3);
+    const int valid = decoded && decoded_width == info_width && decoded_height == info_height;
+    if (valid)
+        memcpy(mem, decoded, required);
+    stbi_image_free(decoded);
+    img_backing_release(required);
 
-    // 🔥 CORRECT: construct buffer (not allocator misuse)
+    if (!valid) {
+        img_slab_free(ctx->local_pool, mem);
+        return IMG_ERR_FORMAT;
+    }
+
     out->data = mem;
     out->owner_pool = ctx->local_pool;
     out->width = (uint32_t)decoded_width;
     out->height = (uint32_t)decoded_height;
     out->channels = 3;
     out->stride = (uint32_t)row_bytes;
-
-    stbi_image_free(decoded);
     return IMG_SUCCESS;
 }

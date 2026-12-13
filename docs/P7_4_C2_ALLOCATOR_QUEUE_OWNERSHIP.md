@@ -1,5 +1,23 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 temporary RGB ownership
+
+The [stb bridge](../imgengine/src/io/decoder/stb_bridge.c) validates PNG framing, dimensions, input limits, checked RGB size and block capacity before borrowing a destination. A busy pool returns `IMG_ERR_NOMEM` before pixel expansion. This also takes precedence over a corrupt compressed stream that passes header validation. Early borrowing holds the block for the duration of the decode.
+
+The slab already accounts for the destination. Reserve an additional `width * height * 3` bytes for the temporary RGB result before calling stb. Return the block on reservation overflow. Copy only after checking both returned dimensions. Free the temporary result and drop its charge on both success and failure. A failed decode or dimension mismatch returns the block and reports `IMG_ERR_FORMAT`. Only success transfers a block to the caller. The reservation excludes internal codec scratch, allocation overhead and any channel conversion buffers. Per-job attribution and a total memory limit remain open.
+
+### Decode checks on 13 December 2026
+
+The `safety_boundaries` regression failed on `8cdc807f90351bf48f0a78a23943d02a31343d9f` at the exhausted-pool check. It uses a one-pixel PNG with a damaged compressed stream, restores the stream, leaves two then three bytes of counter headroom and checks exact RGB values and block reuse. The decoder fuzz target checks charge balance, success versus pointer state and single-block reuse after every dispatch.
+
+A local stub for the pixel decoder synchronized four callers with separate one-block pools. It injected a null result, wrong width, wrong height and a successful result in every round. All 50 rounds passed separately with ASan/UBSan and ThreadSanitizer. Tracked bytes were 268 during decode, 256 after each round and zero after destruction.
+
+### Reproduce the exhausted-pool measurement
+
+On x86-64 Ubuntu 24.04 Docker with two CPUs and 4 GiB, run `convert tests/fixtures/cc0_camera_landscape.jpg -strip -depth 8 /work/camera.png` from the C source directory. The 2048 by 1365 PNG had SHA-256 `68dd6eaef7125e1879b9ece367993849cf962e5c01ffda35d80b68b34bb970e4`. Compile with GCC `-O2`, changing only the bridge from the baseline above. Wrap `stbi_load_from_memory` at link time to count calls. Hold the sole 8,386,560-byte block and time four consecutive `img_decode_stb` failures using `CLOCK_MONOTONIC`. Release the block, decode once and hash the RGB bytes outside the timed region.
+
+Across five paired processes, median time per four rejections went from 435.0703 ms to 0.0925 ms. Full decode calls across the 20 rejections fell from 20 to zero. A verifier ran concurrently, so timings are illustrative and apply only to exhausted pools. All ten recovery outputs had SHA-256 `2c5c692f7edd5dc2ca972ebca58ab65d250c40ca8dc59638343de4b56ea20aee`. At full decoder entry the new count was 16,773,120 bytes, returning to 8,386,560 after the call.
+
 ## CORE-01 public JPEG ownership
 
 The [private output records](../imgengine/src/api/api_encoded.c) track the original JPEG payload length from successful public handoff until release. V1 JPEG, V2 layout and both sheet entry points use the same accounting. The public descriptor stays unchanged. Internal raw buffers still use their existing free path.
@@ -70,7 +88,7 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 ## CORE-01 combined backing reservations
 
-The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, temporary stb RGB, in-flight bounded JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
 - Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
 - Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
