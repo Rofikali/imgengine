@@ -74,19 +74,77 @@ static int test_input_validation(void) {
     return failures;
 }
 
+static int test_stb_decode_reservations(uint8_t *png, size_t size) {
+    img_slab_pool_t *pool = img_slab_create(64, 64);
+    if (!pool)
+        return 1;
+    img_ctx_t ctx = {.local_pool = pool};
+    img_buffer_t output = {0};
+    int failed = 1;
+
+    // The header still passes preflight, but the compressed stream is invalid.
+    // An exhausted pool must stop before attempting to decompress it.
+    uint8_t *block = img_slab_alloc(pool);
+    if (!block)
+        goto done;
+    const uint8_t saved = png[41];
+    png[41] = 0;
+    img_result_t status = img_decode_stb(&ctx, png, size, &output);
+    img_slab_free(pool, block);
+    if (status != IMG_ERR_NOMEM || output.data || img_backing_reserved_bytes() != 64) {
+        fprintf(stderr, "exhausted destination did not stop before pixel decode\n");
+        goto done;
+    }
+    status = img_decode_stb(&ctx, png, size, &output);
+    png[41] = saved;
+    if (status != IMG_ERR_FORMAT || output.data || img_backing_reserved_bytes() != 64) {
+        fprintf(stderr, "invalid stream did not release the destination and RGB charge\n");
+        goto done;
+    }
+
+    // The 1x1 RGB copy needs exactly three bytes in addition to the slab.
+    const size_t filler = SIZE_MAX - 64 - 2;
+    if (!img_backing_reserve(filler))
+        goto done;
+    status = img_decode_stb(&ctx, png, size, &output);
+    if (status != IMG_ERR_NOMEM || output.data || img_backing_reserved_bytes() != SIZE_MAX - 2) {
+        fprintf(stderr, "RGB reservation overflow was not rejected atomically\n");
+        img_backing_release(filler);
+        goto done;
+    }
+    if (!img_backing_release(1))
+        goto done;
+    status = img_decode_stb(&ctx, png, size, &output);
+    if (!img_backing_release(filler - 1))
+        goto done;
+    if (status != IMG_SUCCESS || output.data != block || output.owner_pool != pool ||
+        output.width != 1 || output.height != 1 || output.channels != 3 || output.stride != 3 ||
+        output.data[0] != 255 || output.data[1] != 0 || output.data[2] != 0 ||
+        img_backing_reserved_bytes() != 64) {
+        fprintf(stderr, "exact-fit RGB decode or destination recovery failed\n");
+        goto done;
+    }
+    failed = 0;
+done:
+    if (output.data)
+        img_slab_free(pool, output.data);
+    img_slab_destroy(pool);
+    return failed || img_backing_reserved_bytes() != 0;
+}
+
 static int test_stb_decode_preflight(void) {
     /* The fixture is a valid 1x1 PNG. Change only its IHDR dimensions: stb's
      * info pass reads these dimensions before attempting to decode the pixels.
      * A 100x100 RGB result cannot fit the deliberately tiny 256-byte slab. */
-    uint8_t oversized_png[] = {
+    uint8_t png[] = {
         0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48,
         0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00,
         0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x08,
         0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0xf0, 0x1f, 0x00, 0x05, 0x00, 0x01, 0xff, 0x89, 0x99,
         0x3d, 0x1d, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
     };
-    oversized_png[19] = 100;
-    oversized_png[23] = 100;
+    png[19] = 100;
+    png[23] = 100;
 
     img_slab_pool_t *pool = img_slab_create(1024, 256);
     if (!pool) {
@@ -95,14 +153,16 @@ static int test_stb_decode_preflight(void) {
     }
     img_ctx_t ctx = {.local_pool = pool};
     img_buffer_t output = {0};
-    const img_result_t actual = img_decode_stb(&ctx, oversized_png, sizeof(oversized_png), &output);
+    const img_result_t actual = img_decode_stb(&ctx, png, sizeof(png), &output);
     img_slab_destroy(pool);
 
     if (actual != IMG_ERR_NOMEM || output.data != NULL) {
         fprintf(stderr, "STB decoder did not reject oversized output before decode\n");
         return 1;
     }
-    return 0;
+    png[19] = 1;
+    png[23] = 1;
+    return test_stb_decode_reservations(png, sizeof(png));
 }
 
 static int test_stb_rejects_truncated_png_chunk(void) {
