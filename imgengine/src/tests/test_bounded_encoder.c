@@ -80,5 +80,6 @@ int main(void) {
     }
     free(output);
     img_encoder_release_thread();
+    img_encoder_release_thread();
     return 0;
 }

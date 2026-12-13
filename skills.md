@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For thread cache changes, run `safety_boundaries`, `bounded_encoder` and `allocator_queue_ownership` as distinct CTest processes. The key exhaustion test consumes the one-time initialization attempt. For C API changes verify the [C archive and offline Rust consumer](infra/NATIVE_PHASES.md) against the same source revision.
+
 When checking backing reservations, run `allocator_queue_ownership` in portable Release and sanitizer builds. Check the exact-fit, caller setup failure, reuse and joined-thread totals in the [reservation tests](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#reservation-checks-on-13-december-2026). Run ThreadSanitizer separately from ASan.
 
 Run `safety_boundaries` with leak detection for decoder lifetime changes. In the native C service, build `scheduler_c_baseline_bench` with `IMGENGINE_BENCH=ON`. Use `--memory-profile --warmup 0` and an iteration count divisible by the caller count. Compare the [four memory snapshots](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#persistent-c-callers-and-decoder-lifetime-on-13-december-2026) only after a successful exit.

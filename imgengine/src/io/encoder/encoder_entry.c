@@ -49,8 +49,9 @@ void img_encoder_release_thread(void) {
     if (!encoder)
         return;
 
-    (void)pthread_setspecific(g_tj_encoder_key, NULL);
-    tjDestroy(encoder);
+    // Leave the cached handle valid if the key cannot be cleared.
+    if (pthread_setspecific(g_tj_encoder_key, NULL) == 0)
+        tjDestroy(encoder);
 }
 
 int img_encode_from_buffer_ex(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,

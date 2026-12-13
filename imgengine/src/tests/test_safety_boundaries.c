@@ -1,12 +1,18 @@
+#include <errno.h>
 #include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+#include "api/api_internal.h"
 
 #include "core/buffer.h"
 #include "core/context_internal.h"
 #include "core/result.h"
 #include "io/decoder/decoder_entry.h"
 #include "memory/arena.h"
+#include "memory/reservation_internal.h"
 #include "memory/slab.h"
 #include "runtime/queue_mpmc.h"
 #include "runtime/scheduler.h"
@@ -213,11 +219,61 @@ static int test_scheduler_overflow_queue(void) {
     return failures;
 }
 
+// Run last, before this process has used the API context key. pthread_once
+// remembers the failed initialization even after we return all test keys.
+static int test_caller_key_exhaustion(void) {
+    const long limit = sysconf(_SC_THREAD_KEYS_MAX);
+    if (limit <= 0 || (size_t)limit >= SIZE_MAX / sizeof(pthread_key_t))
+        return 1;
+
+    const size_t capacity = (size_t)limit + 1;
+    pthread_key_t *keys = calloc(capacity, sizeof(*keys));
+    if (!keys)
+        return 1;
+
+    img_engine_t engine = {.global_pool = img_slab_create(256, 64)};
+    if (!engine.global_pool) {
+        free(keys);
+        return 1;
+    }
+
+    size_t used = 0;
+    int rc = 0;
+    while (used < capacity && (rc = pthread_key_create(&keys[used], NULL)) == 0)
+        used++;
+
+    int failed = rc != EAGAIN;
+    if (!failed) {
+        img_ctx_t ctx = {0};
+        img_api_make_ctx(&engine, &ctx);
+        failed = ctx.local_pool != engine.global_pool || ctx.scratch_arena != NULL ||
+                 img_backing_reserved_bytes() != 256;
+        img_api_release_thread_ctx();
+    }
+
+    while (used)
+        failed |= pthread_key_delete(keys[--used]) != 0;
+    free(keys);
+    // The failed once callback must not be treated as a valid key on reuse.
+    img_ctx_t retry = {0};
+    img_api_make_ctx(&engine, &retry);
+    failed |= retry.local_pool != engine.global_pool || retry.scratch_arena != NULL ||
+              img_backing_reserved_bytes() != 256;
+    img_api_release_thread_ctx();
+    img_slab_destroy(engine.global_pool);
+    if (failed || img_backing_reserved_bytes() != 0) {
+        fprintf(stderr, "caller fallback failed after thread key exhaustion (rc=%d)\n", rc);
+        return 1;
+    }
+    return 0;
+}
+
 int main(void) {
     int failures = test_decoder_thread_exit() + test_input_validation() +
                    test_stb_decode_preflight() + test_stb_rejects_truncated_png_chunk() +
                    test_slab_lifecycle() + test_arena_boundaries() +
                    test_scheduler_overflow_queue();
+    failures += test_caller_key_exhaustion();
     if (failures != 0)
         return 1;
     printf("[safety] input and slab boundary tests passed\n");
