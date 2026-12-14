@@ -25,6 +25,11 @@ trap cleanup EXIT
 "${c[@]}" run --no-deps --name "$name" -e IMGENGINE_SOURCE_SHA="$revision" c-only
 docker cp "$name:/work/native-sdk.tar.gz" "$evidence/native-sdk.tar.gz"
 native_hash=$(sha256sum "$evidence/native-sdk.tar.gz" | cut -d ' ' -f 1)
+if [[ "${IMGENGINE_TEST_SDK_API:-}" == 1 ]]; then
+    RUNNER_TEMP="$evidence" IMGENGINE_NATIVE_SOURCE_SHA="$revision" IMGENGINE_NATIVE_SHA256="$native_hash" \
+        bash infra/scripts/check-rust-sdk.sh
+    exit 0
+fi
 docker compose -f infra/docker-compose.native-rust.yml build rust-only
 docker compose -f infra/docker-compose.native-rust.yml run --rm --no-deps \
     -e IMGENGINE_NATIVE_SOURCE_SHA="$revision" -e IMGENGINE_NATIVE_SHA256="$native_hash" \

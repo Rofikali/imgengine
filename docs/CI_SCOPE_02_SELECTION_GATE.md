@@ -7,13 +7,17 @@ The trusted selector evaluates the complete PR diff or a verified first-parent p
 | Changed files | Runtime jobs |
 | --- | --- |
 | C implementation or internal headers in recognized native directories, C CLI, C tests, benchmarks or fuzz harnesses | Native build, sanitizer, fuzz and C-only Docker. The Docker verifier runs C17, C11 compatibility, installed ABI, image regressions, sanitizers, sandbox and bounded fuzzing. |
-| Rust source in the four supported crates, C API or ABI files, or a combination of these with internal C changes | All four C jobs plus Rust API container verification. Docker exercises the checksum- and revision-verified C archive with the offline Rust consumer and runs combined verification. The API job exercises the Rust HTTP service. |
-| Native mixed with frontend or another runtime, security-sensitive files, build or CI policy, manifests, locks, unknown inputs, deletions, renames or merge queue | Full matrix. |
-| Only recognized planning or status documents | Three control jobs. |
+| Rust source in the four supported crates | Rust API job only. Verify the [protected main SDK](../infra/NATIVE_PHASES.md#rust-only-ci-artifact), run offline Cargo tests and JPEG smoke, build the release binary, validate Compose security and smoke-test HTTP. Skip the C builder and Nuxt steps. |
+| Public C API, ABI or C plus Rust | Four C jobs plus the Rust API container. Verify the C archive handoff and combined Linux verifier. |
+| Native Compose or handoff | C Compose selects C. Shared producer/consumer or combined setup selects native integration. The auxiliary workflow validates phase configurations and exercises changes to the SDK image assembly. |
+| P8 simulation PowerShell harness or parser | P8 parser. |
+| SaaS integration smoke or HTTP proxy smoke | SaaS integration for the former. Both frontend jobs and Rust API for the latter. |
+| Reviewed documents, synchronized handoff and roadmap, policy test files, manual native coverage workflow | Three controls. The policy job validates coverage workflow structure, permissions and shell syntax on modification. |
+| Native plus unrelated runtime, security-sensitive inputs, shared CI or build policy, manifests, locks, unknown inputs, deletions, renames or merge queue | Full matrix. |
 
 The exact existing private files `imgengine/src/third_party/stb/stb_image.h` and `imgengine/src/third_party/stb/stb_image_impl.c` qualify for the C lane only as modifications. Both are compiled by the C decoder. The native jobs retain codec regressions, sanitizer and fuzz coverage. Adding or replacing files through a rename, or touching other third-party paths, retains the full matrix. A Rust or public ABI change alongside a qualifying edit selects C and Rust. PR #194 is the regression fixture. The rule applies after the policy lands on the trusted base.
 
-Added and modified native source files qualify under the same directory rules. The gate requires every selected job to succeed and a matching successful Docker phase. Frontend builds, browser tests, SaaS and P8 parser jobs run only when their boundary or a full-matrix rule selects them. Ruleset 27825915 requires both policy validation and the aggregate gate.
+PRs and verified single first-parent pushes apply the same impact rules. The gate requires the exact selected successes and a matching phase output from the Docker job for C or combined work, or from the Rust API job for Rust alone. A missing, misplaced or contradictory result fails. A policy change cannot narrow its own trusted-base evaluation. #194 touched a previously unrecognized private header. #195 touched the shared selector, CI workflow, Makefile and CMake policy, so the full matrix was expected even after recognizing the header.
 
 **30 November 2026 — #137 merged / GOV-FREE-SCOPE-01 development candidate:** PR #137 merged at `6ffe0347d7223a2f42db7a56dc1c470813d4c4f5`; [exact head CI](https://github.com/Rofikali/imgengine/actions/runs/46423558425) five succeeded, seven unrelated jobs skipped. Main run [46425616838](https://github.com/Rofikali/imgengine/actions/runs/46425616838) still running at inspection; seven unrelated jobs skipped. Palette baseline only; deferred token code remains in history. Reconcile #136 and #137 ledger; F6-01A 4/5, GOV-FREE-SCOPE-01 3/5 until a PR is actually opened. This branch candidate updates exact reviewed existing Free shell/config/landing paths and non-executable metadata paths, with selector fixtures. No product code moves, new dependencies, workflows, gate changes, deployment or cost. Candidate Node tests and CI NOT RUN. Do not open policy PR until owner explicitly accepts one-time full trusted-base verification; ordinary Free work remains static-only.
 
@@ -41,8 +45,8 @@ A browser-only Nuxt change does not normally require another native C fuzz/sanit
 | --- | --- |
 | Root `README.md`, `next.md`, `next-history.md`, `docs/README.md`, ordinary `docs/notes/*.md` only | Always-on policy/diff checker + final verification gate; no application runtime tests |
 | Nuxt source/UI/routes/local tools and tests under `imgengine-saas/frontend/{pages,components,composables,utils,tests,types,assets,public}` | **Nuxt frontend verification** + **Nuxt browser quality** (real four-project Playwright) |
-| Browser-facing `frontend/server/**`, `types/api.ts`, `utils/render-form.ts`, `composables/useImgengineApi.ts`, or `docs/api.md` | Above frontend/browser + **Rust API container** for cross-boundary checks |
-| Scoped frontend specification `docs/FRONTEND_*.md` and `docs/IMGENGINE_FRONTEND_*.md` | Nuxt + browser |
+| Browser-facing `frontend/server/**`, `types/api.ts`, `utils/render-form.ts`, `composables/useImgengineApi.ts` | Both frontend jobs and Rust API container |
+| Reviewed frontend and API Markdown specifications | Documentation and policy controls |
 | Recognized native sources | Apply the native verification matrix above. |
 | Unclassified source, shared policy, release inputs or unsupported status | Full matrix. |
 
@@ -50,13 +54,11 @@ A browser-only Nuxt change does not normally require another native C fuzz/sanit
 
 ## Verification evidence and limits
 
-The implementation includes **54 standalone Node unit tests** for path ownership, mixed changes, malicious/truncated input, forks, changed refs, push/merge-queue fallback, schema validity, missing/failed/cancelled/skipped selected jobs and unexpected skipped-job results. These tests passed in an isolated Linux sandbox before publication; that is **not** GitHub Actions or Docker product verification. The PR must additionally pass its actual **full nine-job bootstrap CI** plus `ci-policy` and `ci-gate` at its final head SHA. After merge, validate a separate **docs-only or Nuxt-only PR** demonstrating expected skips and successful gate, and confirm a full main push still executes nine jobs. Record actual run IDs and cost/time measurements; **do not invent savings**.
+Check the exact event SHA, trusted base, selected job list, phase output and aggregate result. Replay and local tests cannot establish GitHub artifact retrieval. Verify the first matching main producer and actual scoped runs after integration. Record duration only for observed runs.
 
-## Repository governance and owner's required action
+## Repository governance
 
-**Verified GitHub state when authored:** the `main` branch API reports `protected: false` and no required checks, and the branch-protection endpoint returned 403. No rulesets were returned; this is not evidence of an active merge gate. The workflow adds a named `CI verification gate` check, **but it cannot prevent a user from merging a failing PR without branch rules**.
-
-After the new PR creates a real `CI verification gate` check, the owner should configure **Settings → Branches / Rules → main → Require status checks to pass**, requiring **`CI verification gate`** from GitHub Actions, plus appropriate review/approval rules and the latest-head requirement. Keep existing required checks as desired; the aggregate gate is the authoritative proof for conditional jobs. If protected branch settings are inaccessible, **do not treat a green skipped-job badge or GitHub's mergeable flag as permission to merge**. Do not change branch rules, secrets, deployments, billing, or approvals from an agent without explicit approval.
+Read-only GitHub rules on 14 December 2026 showed protected main under ruleset 27825915. Pull requests, conversation resolution, strict status checks for `CI verification gate` and `CI policy and diff validation`, deletion prevention and non-fast-forward protection apply. The configured approval count is zero. The human merge decision in the native handoff remains required.
 
 ## Rollback and safety
 

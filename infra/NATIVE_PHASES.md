@@ -1,5 +1,11 @@
 # Native phase infrastructure — local Docker only
 
+## Rust-only CI artifact
+
+On a main push that selects C, CI installs the tested portable Release build, adds the source revision and uploads the compressed SDK with 30-day retention. The v1 key hashes tracked C file names, modes and Git object IDs except the two native README files and native AGENTS. Change the key version if the portable producer contract changes. Only a successful main push of this repository's CI workflow on the trusted base's first-parent history qualifies. The consumer checks the GitHub ZIP digest and size before reading the tarball. The offline Rust service verifies its SHA-256, embedded source revision, ABI macro, SONAME and dynamic dependencies before Cargo. The API smoke image uses the production runtime stage and the same installed library. A missing or stale SDK blocks Rust. Re-run a matching protected main C producer to restore it. Never source an SDK from a PR or use it as a release artifact.
+
+Local rehearsal on 14 December 2026 used cached Ubuntu 24.04.5 C and Rust Compose images with read-only sources from `72885840963205f4c71491967bc4da1aca065b28` and the candidate Rust consumer script. The C producer passed 16 CTests, four regression targets and real images. Archive SHA-256 `10ab9eb0b1428042cadc62fb116fe262f0e2fdd686099ca4d0cb94947f99de86` passed 48 offline Rust tests, JPEG smoke and the optimized API build. Wrong digest and source each exited 1 before Cargo. The first valid attempt exposed a CRLF header comparison, now tolerant of trailing whitespace. GitHub archive retrieval still needs a real post-merge execution.
+
 ## Native verification budgets
 
 Use a cached local image when its inputs match. Reuse dependency layers and fetch only missing inputs when rebuilding. For local C changes, mount the current reviewed C tree read-only on the cached C toolchain and use a fresh writable build root. A stale image cannot establish source evidence. For artifact handoff follow the clean revision and archive procedure below.

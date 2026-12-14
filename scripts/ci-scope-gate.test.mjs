@@ -75,7 +75,7 @@ for (const [phase, jobs] of Object.entries(NATIVE_PHASE_JOBS)) {
     const n = fixture(jobs, 'selective')
     const outputs = n['ci-scope'].outputs
     outputs.reason = phase
-    const docker = n['docker-linux-verification']
+    const docker = n[phase === 'rust-only' ? 'rust-api-container' : 'docker-linux-verification']
     assert.throws(() => verifyNeeds(n), /native phase/)
     docker.outputs.native_phase = 'unexpected'
     assert.throws(() => verifyNeeds(n))
@@ -89,8 +89,8 @@ for (const [phase, jobs] of Object.entries(NATIVE_PHASE_JOBS)) {
     assert.throws(() => verifyNeeds(n))
     docker.outputs.native_phase = phase
     outputs.reason = phase
-    outputs.native_build_test = 'false'
-    n['native-build-test'].result = 'skipped'
+    outputs[OUTPUT_KEYS[jobs[0]]] = 'false'
+    n[jobs[0]].result = 'skipped'
     assert.throws(() => verifyNeeds(n))
   })
 }
@@ -98,4 +98,11 @@ for (const [phase, jobs] of Object.entries(NATIVE_PHASE_JOBS)) {
 test('a partial native matrix cannot lose both selection and completion evidence', () => {
   const n = fixture(['native-build-test', 'docker-linux-verification'], 'selective')
   assert.throws(() => verifyNeeds(n), /native phase/)
+})
+
+test('Rust consumer evidence cannot come from a skipped Docker job', () => {
+  const n = fixture(['rust-api-container'], 'selective')
+  n['ci-scope'].outputs.reason = 'rust-only'
+  n['docker-linux-verification'].outputs.native_phase = 'rust-only'
+  assert.throws(() => verifyNeeds(n))
 })
