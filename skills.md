@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For the [bounded layout regression](docs/RUST_FFI.md#verification), check the SDK provenance and use the Rust Compose consumer. Require the error at one byte below the observed destination threshold and successful recovery on the same engine. Distinguish independent process repetitions from distinct tests.
+
 For CI isolation, run `node --test scripts/ci-*.test.mjs scripts/docs-sync-check.test.mjs` inside the verified Ubuntu Node container. Replay NUL-delimited Git changes from both parents of the relevant merge. For Rust, inspect the [main SDK provenance and ABI](infra/NATIVE_PHASES.md#rust-only-ci-artifact), the completed consumer output and HTTP smoke result. Record skipped jobs separately.
 
 At session start locate the active Git worktree, then follow the [native handoff](docs/ASTRA_NATIVE_FIRST_HANDOFF.md#resume-the-native-program-after-14-december-2026). Replay both PR and main scope with #194, check the C23 test and C17 library compile modes separately and record [fuzz iterations and coverage](infra/NATIVE_PHASES.md#native-verification-budgets) separately from CTest results.

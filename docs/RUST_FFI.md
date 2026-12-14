@@ -39,6 +39,8 @@ double-free, or retain a native output pointer.
 
 ## Verification
 
+The Rust smoke test renders a 16×8 canvas with two placements. Zero and values beyond the C signed-int ceiling must yield `InvalidArgument`. One byte must yield `ResourceLimit`. A binary search up to 64 KiB finds the smallest accepted worst-case JPEG destination budget for this fixture. The compressed length is smaller. A call one byte below that budget must fail and a retry at the budget must reproduce the original owned JPEG and all plan counts. The comparison uses the same engine and library build throughout. No cross-version byte guarantee or process memory limit is implied.
+
 The existing Ubuntu 24.04 verifier runs the Rust consumer against the built
 shared library and now executes its Rust tests as well. Those tests cover a
 valid PNG-to-JPEG conversion and typed malformed-input handling. The full
@@ -50,7 +52,7 @@ Run the focused Rust FFI tests after producing a normal native build:
 ```bash
 export LD_LIBRARY_PATH="$PWD/build-linux-verify/normal"
 export RUSTFLAGS="-L native=$PWD/build-linux-verify/normal"
-cargo test --manifest-path rust/imgengine-ffi-smoke/Cargo.toml
+cargo test --locked --offline --manifest-path ../backend/imgengine-ffi-smoke/Cargo.toml
 ```
 
 No scheduler, arena, slab, ownership migration, HTTP server, or Axum code is

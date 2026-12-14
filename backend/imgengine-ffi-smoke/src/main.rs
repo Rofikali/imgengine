@@ -65,6 +65,61 @@ fn main() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::{encode_input, Engine, EngineOptions, Error, PNG};
+    use imgengine::{LayoutRect, LayoutRequest};
+
+    // Keep this on the existing test's engine. ABI v1 allows one per process,
+    // and Cargo may run independent tests concurrently.
+    fn check_layout_budget_recovery(engine: &mut Engine) {
+        let request = LayoutRequest {
+            canvas_width: 16,
+            canvas_height: 8,
+            background: [255; 3],
+            placements: vec![
+                LayoutRect {
+                    x: 0,
+                    y: 0,
+                    width: 8,
+                    height: 8,
+                },
+                LayoutRect {
+                    x: 8,
+                    y: 0,
+                    width: 8,
+                    height: 8,
+                },
+            ],
+            expected_count: 2,
+        };
+        let mut render = |limit| engine.render_layout_jpeg_bounded(PNG, &request, limit);
+        assert_eq!(render(0), Err(Error::InvalidArgument));
+        assert_eq!(render(i32::MAX as usize + 1), Err(Error::InvalidArgument));
+
+        // The limit covers the worst-case destination, not the compressed length.
+        // Find the boundary without hard-coding a particular TurboJPEG build.
+        let (mut low, mut high) = (1, 64 * 1024);
+        assert_eq!(render(low), Err(Error::ResourceLimit));
+        let reference = render(high).expect("small two-placement layout");
+        assert_eq!((reference.canvas_width, reference.canvas_height), (16, 8));
+        assert_eq!(reference.expected_count, 2);
+        assert_eq!(reference.planned_count, 2);
+        assert_eq!(reference.executed_count, 2);
+        assert!(reference.jpeg.starts_with(&[0xff, 0xd8]));
+        assert!(reference.jpeg.ends_with(&[0xff, 0xd9]));
+        while high - low > 1 {
+            let mid = low + (high - low) / 2;
+            match render(mid) {
+                Ok(output) => {
+                    assert_eq!(output, reference);
+                    high = mid;
+                }
+                Err(Error::ResourceLimit) => low = mid,
+                Err(error) => panic!("unexpected error at {mid} bytes: {error:?}"),
+            }
+        }
+        assert!(reference.jpeg.len() < high);
+        assert_eq!(render(high - 1), Err(Error::ResourceLimit));
+        assert_eq!(render(high), Ok(reference));
+    }
 
     #[test]
     fn safe_wrapper_handles_valid_and_malformed_input() {
@@ -72,5 +127,6 @@ mod tests {
         assert_eq!(&output[..2], &[0xff, 0xd8]);
         let mut engine = Engine::new(EngineOptions::default()).expect("engine should initialize");
         assert_eq!(engine.encode_jpeg(&[0, 0xff, 1]), Err(Error::InvalidImage));
+        check_layout_budget_recovery(&mut engine);
     }
 }

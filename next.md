@@ -1,5 +1,9 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+**CI-SDK-ABI | IMPLEMENTED locally, GitHub verification pending (14 December 2026).** Check `codex/ci-sdk-abi-regression`. Require the verified [main SDK](infra/NATIVE_PHASES.md#rust-only-ci-artifact), offline Rust tests, HTTP smoke, three controls and eight runtime skips on the PR and after owner merge. Then resume CORE-01 at PNG growth and conversion overlap. Keep tracking actual scope results for other boundaries.
+
+**CI-NATIVE-SCOPE | MERGED.** [#196](https://github.com/Rofikali/imgengine/pull/196) head `c2434dafd31cb68a9977df168ae8ac7d1dcde22e` merged as `3ff2524fb2959970f91cda2d63878d3867e30ef8` with the same tree. [PR](https://github.com/Rofikali/imgengine/actions/runs/49221049607) and [main](https://github.com/Rofikali/imgengine/actions/runs/49223269912) passed 12/12. [Native handoff](https://github.com/Rofikali/imgengine/actions/runs/49221049750/job/151422534154) passed 48 Rust tests and built the API image. The full run verifies the policy change. It does not prove selective execution.
+
 **CI-NATIVE-SCOPE | IMPLEMENTED locally, GitHub acceptance pending (14 December 2026).** Review `codex/ci-isolation-195` first. Verify both required checks and the SDK handoff, obtain the human merge decision, then check the protected main producer and real scoped executions. [Selection contract](docs/CI_SCOPE_02_SELECTION_GATE.md). CORE-01 remains next after CI acceptance.
 
 **#195 MERGED and VERIFIED.** [#195](https://github.com/Rofikali/imgengine/pull/195) head `6a99acf1e34eb6cf5cc5c5c7e6fc5753310862d2` merged as `72885840963205f4c71491967bc4da1aca065b28` with the same tree. [PR CI](https://github.com/Rofikali/imgengine/actions/runs/49213243008) and [main CI](https://github.com/Rofikali/imgengine/actions/runs/49215238068) passed 12/12. [PR native phase](https://github.com/Rofikali/imgengine/actions/runs/49213242870) passed. The earlier branch instructions below are historical.
