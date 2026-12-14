@@ -112,7 +112,53 @@ Across nine paired processes with the C verifier running concurrently, allocatio
 
 The [stb bridge](../imgengine/src/io/decoder/stb_bridge.c) validates PNG framing, dimensions, input limits, checked RGB size and block capacity before borrowing a destination. A busy pool returns `IMG_ERR_NOMEM` before pixel expansion. This also takes precedence over a corrupt compressed stream that passes header validation. Early borrowing holds the block for the duration of the decode.
 
-The slab already accounts for the destination. Reserve an additional `width * height * 3` bytes for the temporary RGB result before calling stb. Return the block on reservation overflow. Copy only after checking both returned dimensions. Free the temporary result and drop its charge on both success and failure. A failed decode or dimension mismatch returns the block and reports `IMG_ERR_FORMAT`. Only success transfers a block to the caller. PNG also reserves the workspace below. Other decoder paths still reserve the RGB result alone. Per-job attribution and a total memory limit remain open.
+The slab already accounts for the destination. Reserve an additional `width * height * 3` bytes for the temporary RGB result before calling stb. Return the block on reservation overflow. Copy only after checking both returned dimensions. Free the temporary result and drop its charge on both success and failure. A failed decode or dimension mismatch returns the block and reports `IMG_ERR_FORMAT`. Only success transfers a block to the caller. PNG also reserves the workspace below. The JPEG fallback also accounts for live decoder and conversion allocations as described below. Per-job attribution and a total memory limit remain open.
+
+### JPEG fallback workspace
+
+[JPEG dispatch](../imgengine/src/io/decoder/decoder_entry.c) sends CMYK and YCCK to the bundled stb reader. The existing RGB reservation missed the decoder state, sample planes, progressive coefficients, conversion rows and final padding byte. The [bridge](../imgengine/src/io/decoder/stb_bridge.c) now separates two synchronous operations on the same thread.
+
+1. Start a workspace with no prepaid bytes. Charge each header allocation and release all scratch before validating dimensions and borrowing a destination. For a PNG with validated signature and chunks, call the bundled PNG information parser directly so a speculative JPEG probe cannot consume the PNG budget. Recheck this private entry point when refreshing stb.
+2. Reserve the existing RGB plan, plus PNG preflight where applicable. During the full load, increase the reservation only when live allocation demand exceeds the amount already held. Keep it through the final copy and free. A four-component progressive JPEG can hold one decoder, four sample planes, four coefficient planes, four conversion rows and one RGB result. The thread-local table has fourteen fixed slots. PNG keeps its four-slot limit. Reject nesting, excess slots and failed reservations. Return `IMG_ERR_NOMEM` after cleanup on allocation failure. No codec pointer leaves this scope.
+
+The slab already pays for the destination. These measurements exclude allocator overhead, the fixed per-thread table, opaque TurboJPEG handle storage and internal allocations in the ordinary TurboJPEG decoder. They do not set an admission limit or measure RSS.
+
+#### JPEG and PNG verification on 14 December 2026
+
+The `safety_boundaries` test first generates a 32×32 progressive JPEG from four-channel input and decodes through the normal JPEG entry. On `48e35d3` the 3,169-byte slab charge plus 3,072 RGB bytes yielded a peak of 6,241 and failed the lower bound. The updated test measures the successful peak in a fresh process, leaves one byte too little, checks rejection and retries at exact fit on the same block. It compares all RGB bytes and verifies rejection with no room for a header. The artificial filler drives the process peak to `SIZE_MAX`.
+
+The [diagnostic](../imgengine/tests/benchmark/png_workspace_bench.c) directly exercises stb. With an 80×80 red-blue gradient, header scratch was 18,568 bytes and RGB was 19,200 bytes. The table gives the largest simultaneous charge above the slab, including RGB. The header probe was already released.
+
+| JPEG source | Sequential bytes | Progressive bytes | Fault and recovery pairs |
+| --- | ---: | ---: | ---: |
+| CMYK | 63,761 | 115,021 | 12 + 16 |
+| sRGB | 57,263 | 95,708 | 10 + 13 |
+| Gray | 44,267 | 57,082 | 6 + 7 |
+
+Use the build command under [Reproduce the allocation check](#reproduce-the-allocation-check), then run in the cached Ubuntu C container.
+
+```bash
+set -euo pipefail
+for mode in none Plane; do
+  for color in CMYK sRGB Gray; do
+    convert -size 80x80 gradient:red-blue -colorspace "$color" -strip -interlace "$mode" JPEG:/work/sample
+    /work/check /work/sample --faults
+  done
+done
+```
+
+ASan/UBSan and leak checks passed 64 JPEG and 94 PNG allocation failure and retry pairs. The eight PNG inputs used PNG8, PNG24, PNG32 and PNG48, each with and without Adam7. Neither stream echoed the input marker. A separate Clang TSan probe ran four callers for 250 iterations each after warm-up on each of progressive CMYK and PNG32. RGB matched the single-thread reference and the ledger returned to zero.
+
+For parity, the same temporary GCC C17 `-O2` driver compared every RGB byte with `48e35d3` for all fourteen variants at 1×1, 31×17, 80×80, 121×79 and 320×240. All 70 matched. For timing, use one 1 MiB slab and one warm-up per process, then time 600 direct stb decodes with RGB comparison and block return using `CLOCK_THREAD_CPUTIME_ID`. Alternate parent and current order for eleven pairs on 80×80 inputs.
+
+| Median CPU µs per decode | Parent | With workspace tracking |
+| --- | ---: | ---: |
+| CMYK sequential | 108.21 | 110.57 |
+| CMYK progressive | 227.58 | 235.47 |
+| PNG24 plain | 56.27 | 56.61 |
+| PNG24 Adam7 | 123.13 | 127.08 |
+
+The verifier shared the Docker host. All four timing ranges overlapped. These results characterize the tested small inputs and include comparison overhead.
 
 ### CORE-01 PNG workspace
 
@@ -126,7 +172,7 @@ This sum is the preflight reservation. Buffers have different lifetimes. The all
 
 After preflight the bridge opens a synchronous thread-local scope through `stbi_image_free`. The [reader hooks](../imgengine/src/third_party/stb/stb_image_impl.c) check addition and reserve only the excess of live bytes plus the new request over the amount already held. A replacement may coexist with its predecessor until `realloc` succeeds. A failed replacement leaves the old allocation owned. Retain the largest charge until cleanup, free any remaining allocation (including the input of a failed 16-to-8 conversion), and release the excess before the bridge releases its plan. An allocation failure returns `IMG_ERR_NOMEM` and the destination block is reusable.
 
-The bundled PNG reader has at most four simultaneous owned buffers. Adam7 can retain the expanded stream, final canvas, current pass and filter scratch at once. IDAT is already freed at this stage. Replacements reuse a slot. Additional slots are refused. Recheck the bound and allocation order on reader updates. No heap metadata is required by the hooks. Thread-local metadata, allocator internals, header probing and non-PNG codec scratch remain outside this count. This does not establish a job limit, total engine cap or peak RSS.
+The bundled PNG reader has at most four simultaneous owned buffers. Adam7 can retain the expanded stream, final canvas, current pass and filter scratch at once. IDAT is already freed at this stage. Replacements reuse a slot. Additional slots are refused. Recheck the bound and allocation order on reader updates. No heap metadata is required by the hooks. The PNG probe uses the bundled PNG header parser directly after chunk validation, avoiding an unrelated JPEG allocation. Thread-local metadata and allocator internals remain outside this count. This does not establish a job limit, total engine cap or peak RSS.
 
 The safety suite rejects a one-byte shortfall and accepts exact capacity for a red 2×2 interlaced PNG (4,096 + 14 + 28 bytes) and an 80×80 indexed PNG (6,480 filtered + 6,400 indices + 19,200 RGB). The original decoder failed the interlaced rejection check. Split IDAT now requires 4,096 + 8,192 bytes during growth before it can reject the malformed stream. The existing 4,104-byte simple case remains unchanged.
 
@@ -136,9 +182,9 @@ An alternating GCC `-O2` comparison against `77516c7` used the same interlaced P
 
 #### Reproduce the allocation check
 
-After building the diagnostic below, pass `--faults` after the PNG path to fail each observed allocation once. Each retry must return the original RGB bytes and leave only the slab reservation. To reproduce the ten inputs, run the format loop with `-interlace None` and then `-interlace PNG`. For sanitizer checks use Clang with `-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all` and `ASAN_OPTIONS=detect_leaks=1`.
+After building the diagnostic below, pass `--faults` after the PNG or JPEG path to fail each observed allocation once. Each retry must return the original RGB bytes and leave only the slab reservation. To reproduce the ten inputs, run the format loop with `-interlace None` and then `-interlace PNG`. For sanitizer checks use Clang with `-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all` and `ASAN_OPTIONS=detect_leaks=1`.
 
-From `imgengine/` in the native C container, use the [single-thread diagnostic](../imgengine/tests/benchmark/png_workspace_bench.c) with a local PNG that fits its 32 MiB slab. It observes the last IDAT reallocation before the first filtered allocation and checks the reservation at full decode entry. Recheck that order when updating the codec.
+From `imgengine/` in the native C container, use the [single-thread diagnostic](../imgengine/tests/benchmark/png_workspace_bench.c) with a local PNG or JPEG that fits its 32 MiB slab. It exercises stb directly, including for JPEGs normally routed to TurboJPEG. For PNG it observes the last IDAT reallocation before the first filtered allocation and checks the reservation at full decode entry. Recheck that order when updating the codec.
 
 ```bash
 cc -std=c17 -O2 -Iinclude -I. tests/benchmark/png_workspace_bench.c src/io/decoder/stb_bridge.c src/security/input_validator.c src/memory/{slab_create,slab_hot,slab_destroy,slab_lifecycle,slab_block_size,numa}.c src/third_party/stb/stb_image_impl.c -Wl,--wrap=malloc -Wl,--wrap=realloc -Wl,--wrap=stbi_load_from_memory -lturbojpeg -lnuma -lm -pthread -o /work/check

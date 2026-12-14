@@ -96,7 +96,16 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
     if (png_validation != IMG_SUCCESS)
         return png_validation;
 
-    if (!stbi_info_from_memory(data, (int)size, &info_width, &info_height, &info_channels))
+    // Header scratch is gone before the RGB plan. Charge it independently.
+    const bool is_png = png.components != 0;
+    if (!img_stb_workspace_begin(0, is_png))
+        return IMG_ERR_NOMEM;
+    const int info =
+        is_png ? img_stb_png_info(data, (int)size, &info_width, &info_height, &info_channels)
+               : stbi_info_from_memory(data, (int)size, &info_width, &info_height, &info_channels);
+    if (!img_stb_workspace_end())
+        return IMG_ERR_NOMEM;
+    if (!info)
         return IMG_ERR_FORMAT;
     if (info_width <= 0 || info_height <= 0)
         return IMG_ERR_SECURITY;
@@ -146,7 +155,7 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
         return IMG_ERR_NOMEM;
     }
 
-    if (png.components && !img_png_workspace_begin(reservation)) {
+    if (!img_stb_workspace_begin(reservation, is_png)) {
         img_backing_release(reservation);
         img_slab_free(ctx->local_pool, mem);
         return IMG_ERR_NOMEM;
@@ -158,7 +167,7 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
     if (valid)
         memcpy(mem, decoded, required);
     stbi_image_free(decoded);
-    const bool workspace_ok = !png.components || img_png_workspace_end();
+    const bool workspace_ok = img_stb_workspace_end();
     img_backing_release(reservation);
 
     if (!valid || !workspace_ok) {

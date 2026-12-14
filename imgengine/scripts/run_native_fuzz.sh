@@ -17,6 +17,7 @@ corpus="$(mktemp -d "$build/decoder-corpus.XXXXXXXX")"
 trap 'rm -rf -- "$corpus"' EXIT
 camera="$source_dir/tests/fixtures/cc0_camera_landscape.jpg"
 convert "$camera" -resize '16x16!' -strip "$corpus/rgb.jpg"
+convert "$camera" -resize '32x32!' -strip -colorspace CMYK -interlace Plane "$corpus/cmyk.jpg"
 convert "$camera" -resize '16x16!' -strip -interlace PNG "PNG8:$corpus/indexed.png"
 printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC' \
     | base64 --decode > "$corpus/red.png"

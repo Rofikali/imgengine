@@ -1,5 +1,7 @@
 # imgengine
 
+The native CMYK and YCCK JPEG fallback now tracks temporary decoder storage through RGB conversion, including progressive coefficients. [Measurements and remaining limits](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#jpeg-fallback-workspace) cover the bundled reader. The ordinary TurboJPEG path is unchanged.
+
 The C engine counts slab and arena descriptors and slab ownership bytes. It tracks current reservations, their lifetime peak and rejected additions internally. The [observability audit](docs/OBSERVABILITY.md#native-instrumentation-audit-14-december-2026) lists coverage gaps and the conditions for enabling logging. [Measurements](docs/NATIVE_BENCHMARKING.md#reservation-counter-cost) cover counter cost. Process RSS, job budgets and application telemetry remain separate work.
 
 The native engine counts a private ownership record for each public JPEG until release, including outputs that outlive the engine. The [accounting contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership) explains what the counter covers. The library remains C17 with C11 regression coverage and [opt-in C23 tests](docs/M0_C17_PORTABILITY_AND_WASM_ADR.md#output-and-queue-checks-14-december-2026).

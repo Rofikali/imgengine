@@ -4,9 +4,12 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-// Synchronous stb PNG load through image_free on the same thread. The
-// bridge owns the preflight charge. The workspace owns only the excess.
-bool img_png_workspace_begin(size_t planned);
-bool img_png_workspace_end(void);
+// The PNG bridge and JPEG fallback share the stb allocation hooks. Use a
+// separate zero-plan scope for header inspection. The caller owns the plan.
+bool img_stb_workspace_begin(size_t planned, bool png);
+bool img_stb_workspace_end(void);
+
+// For a validated PNG signature, skip the generic probe's JPEG allocation.
+int img_stb_png_info(const unsigned char *data, int length, int *width, int *height, int *channels);
 
 #endif
