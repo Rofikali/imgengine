@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+For [PNG workspace](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-png-workspace), verify the planner against the bundled codec and preserve empty IDAT handling. A vendored fix requires full GitHub CI even when local checks are C-only.
+
 Preserve the separate ordinary and bounded JPEG return contracts while sharing [destination ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-ordinary-jpeg-destinations). Verify byte identity against the codec directly and measure transient as well as retained storage.
 
 For [layout memory](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-layout-job-storage), track job state separately from borrowed slab capacity. Keep the source alive through worker completion, validate crop bounds before direct row copies and check pixel parity with padded source strides.

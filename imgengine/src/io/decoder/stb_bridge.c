@@ -15,12 +15,20 @@ static uint32_t img_read_u32_be(const uint8_t *input) {
            (uint32_t)input[3];
 }
 
+typedef struct {
+    size_t idat_capacity;
+    uint8_t depth;
+    uint8_t components;
+} png_workspace_t;
+
 /* stb_image reserves IDAT storage before confirming the declared chunk is
  * present. Validate all PNG chunk bounds first so a hostile length cannot
  * induce allocation from data outside the supplied input. */
-static img_result_t img_validate_png_chunks(const uint8_t *data, size_t size) {
+static img_result_t img_validate_png_chunks(const uint8_t *data, size_t size,
+                                            png_workspace_t *workspace) {
     static const uint8_t signature[] = {0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
     size_t offset = 0;
+    size_t idat_bytes = 0;
     int have_ihdr = 0;
     int have_idat = 0;
 
@@ -41,10 +49,28 @@ static img_result_t img_validate_png_chunks(const uint8_t *data, size_t size) {
         if (memcmp(type, "IHDR", 4) == 0) {
             if (have_ihdr || have_idat || length != 13u)
                 return IMG_ERR_FORMAT;
+            // Use encoded components, not output channels. A palette image
+            // stores one index per pixel even when its output includes alpha.
+            static const uint8_t components[] = {1, 0, 3, 1, 2, 0, 4};
+            const uint8_t color = data[offset + 9u];
+            if (color >= sizeof(components) || !components[color])
+                return IMG_ERR_FORMAT;
+            workspace->components = components[color];
+            workspace->depth = data[offset + 8u];
             have_ihdr = 1;
         } else if (memcmp(type, "IDAT", 4) == 0) {
             if (!have_ihdr)
                 return IMG_ERR_FORMAT;
+            // The chunks are disjoint and already bounded by size <= INT_MAX.
+            // Track the codec's growing allocation, not just payload length.
+            idat_bytes += length;
+            if (!workspace->idat_capacity && length)
+                workspace->idat_capacity = length < 4096u ? 4096u : length;
+            while (workspace->idat_capacity < idat_bytes) {
+                if (workspace->idat_capacity > SIZE_MAX / 2u)
+                    return IMG_ERR_NOMEM;
+                workspace->idat_capacity *= 2u;
+            }
             have_idat = 1;
         } else if (memcmp(type, "IEND", 4) == 0) {
             if (!have_ihdr || length != 0u)
@@ -64,7 +90,8 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
     if (!ctx || !ctx->local_pool || !data || size == 0 || !out || size > INT_MAX)
         return IMG_ERR_SECURITY;
 
-    const img_result_t png_validation = img_validate_png_chunks(data, size);
+    png_workspace_t png = {0};
+    const img_result_t png_validation = img_validate_png_chunks(data, size, &png);
     if (png_validation != IMG_SUCCESS)
         return png_validation;
 
@@ -95,12 +122,25 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
     if (required > block)
         return IMG_ERR_NOMEM;
 
-    // The pool backing is already charged. Borrow the destination before
-    // invoking the full decoder, and account separately for its RGB result.
+    // Reserve the initial filtered rows as well as compressed storage and
+    // RGB. This is a planning sum, not a peak or a cap on later codec growth.
+    size_t reservation = required;
+    if (png.components) {
+        // Dimensions have passed the 16384 per-axis limit. One filter byte
+        // precedes each row. The codec rounds each component to whole bytes.
+        const uint64_t packed = ((uint64_t)width * png.depth + 7u) / 8u;
+        const uint64_t filtered = (packed * png.components + 1u) * height;
+        if (filtered > INT_MAX || png.idat_capacity > SIZE_MAX - reservation ||
+            filtered > SIZE_MAX - reservation - png.idat_capacity)
+            return IMG_ERR_NOMEM;
+        reservation += png.idat_capacity + (size_t)filtered;
+    }
+
+    // The destination slab is already accounted for.
     uint8_t *mem = img_slab_alloc(ctx->local_pool);
     if (!mem)
         return IMG_ERR_NOMEM;
-    if (!img_backing_reserve(required)) {
+    if (!img_backing_reserve(reservation)) {
         img_slab_free(ctx->local_pool, mem);
         return IMG_ERR_NOMEM;
     }
@@ -112,7 +152,7 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
     if (valid)
         memcpy(mem, decoded, required);
     stbi_image_free(decoded);
-    img_backing_release(required);
+    img_backing_release(reservation);
 
     if (!valid) {
         img_slab_free(ctx->local_pool, mem);
