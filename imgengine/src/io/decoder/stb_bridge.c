@@ -3,6 +3,7 @@
 #include "core/context_internal.h"
 #include "core/result.h"
 #include "core/buffer.h"
+#include "io/decoder/png_workspace.h"
 #include "memory/reservation_internal.h"
 #include "memory/slab.h"
 #include "src/third_party/stb/stb_image.h"
@@ -123,7 +124,7 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
         return IMG_ERR_NOMEM;
 
     // Reserve the initial filtered rows as well as compressed storage and
-    // RGB. This is a planning sum, not a peak or a cap on later codec growth.
+    // RGB. During decode the allocator charges only demand above this plan.
     size_t reservation = required;
     if (png.components) {
         // Dimensions have passed the 16384 per-axis limit. One filter byte
@@ -145,6 +146,11 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
         return IMG_ERR_NOMEM;
     }
 
+    if (png.components && !img_png_workspace_begin(reservation)) {
+        img_backing_release(reservation);
+        img_slab_free(ctx->local_pool, mem);
+        return IMG_ERR_NOMEM;
+    }
     int decoded_width = 0, decoded_height = 0, decoded_channels = 0;
     uint8_t *decoded = stbi_load_from_memory(data, (int)size, &decoded_width, &decoded_height,
                                              &decoded_channels, 3);
@@ -152,11 +158,12 @@ img_result_t img_decode_stb(img_ctx_t *ctx, const uint8_t *data, size_t size, im
     if (valid)
         memcpy(mem, decoded, required);
     stbi_image_free(decoded);
+    const bool workspace_ok = !png.components || img_png_workspace_end();
     img_backing_release(reservation);
 
-    if (!valid) {
+    if (!valid || !workspace_ok) {
         img_slab_free(ctx->local_pool, mem);
-        return IMG_ERR_FORMAT;
+        return workspace_ok ? IMG_ERR_FORMAT : IMG_ERR_NOMEM;
     }
 
     out->data = mem;
