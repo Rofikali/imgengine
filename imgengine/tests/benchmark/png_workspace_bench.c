@@ -1,4 +1,4 @@
-// Linux diagnostic for local PNG fixtures. Link against the real decoder and
+// Linux diagnostic for local PNG and JPEG fixtures. Link against stb and
 // wrap only this executable's allocation calls. See the ownership contract.
 #include <limits.h>
 #include <stdint.h>
@@ -12,7 +12,7 @@
 #include "memory/slab.h"
 
 static int active;
-static size_t compressed, filtered, reservation, growths, peak, requests, fail_at;
+static size_t compressed, filtered, reservation, growths, peak, requests, fail_at, header_peak;
 
 static int reject_request(void) {
     const size_t current = img_backing_reserved_bytes();
@@ -46,9 +46,15 @@ void *__wrap_malloc(size_t bytes) {
 
 uint8_t *__wrap_stbi_load_from_memory(const uint8_t *data, int size, int *width, int *height,
                                       int *channels, int desired) {
+    header_peak = peak;
     reservation = img_backing_reserved_bytes();
+    return __real_stbi_load_from_memory(data, size, width, height, channels, desired);
+}
+
+static img_result_t decode(img_ctx_t *ctx, const uint8_t *data, size_t size, img_buffer_t *out) {
+    peak = header_peak = reservation = compressed = filtered = growths = requests = 0;
     active = 1;
-    uint8_t *result = __real_stbi_load_from_memory(data, size, width, height, channels, desired);
+    img_result_t result = img_decode_stb(ctx, data, size, out);
     active = 0;
     return result;
 }
@@ -64,14 +70,13 @@ static int check_failures(img_ctx_t *ctx, const uint8_t *data, size_t size, img_
     img_slab_free(ctx->local_pool, output->data);
     *output = (img_buffer_t){0};
     for (size_t i = 1; i <= count; ++i) {
-        requests = 0;
         fail_at = i;
-        if (img_decode_stb(ctx, data, size, output) != IMG_ERR_NOMEM || output->data ||
+        if (decode(ctx, data, size, output) != IMG_ERR_NOMEM || output->data ||
             img_backing_reserved_bytes() != before)
             goto fail;
-        fail_at = requests = 0;
-        if (img_decode_stb(ctx, data, size, output) != IMG_SUCCESS || !output->data ||
-            requests != count || (size_t)output->stride * output->height != rgb ||
+        fail_at = 0;
+        if (decode(ctx, data, size, output) != IMG_SUCCESS || !output->data || requests != count ||
+            (size_t)output->stride * output->height != rgb ||
             memcmp(output->data, reference, rgb) || img_backing_reserved_bytes() != before)
             goto fail;
         img_slab_free(ctx->local_pool, output->data);
@@ -102,21 +107,29 @@ int main(int argc, char **argv) {
     if (size < 8 || size > INT_MAX || fseek(file, 0, SEEK_SET))
         goto done;
     data = malloc((size_t)size);
-    if (!data || fread(data, 1, (size_t)size, file) != (size_t)size ||
-        memcmp(data, "\x89PNG\r\n\x1a\n", 8))
+    if (!data || fread(data, 1, (size_t)size, file) != (size_t)size)
+        goto done;
+    const int png = memcmp(data, "\x89PNG\r\n\x1a\n", 8) == 0;
+    if (!png && (data[0] != 0xff || data[1] != 0xd8))
         goto done;
     size_t block = 32u * 1024u * 1024u;
     ctx.local_pool = img_slab_create(block, block);
     const size_t baseline = img_backing_reserved_bytes();
-    if (!ctx.local_pool || img_decode_stb(&ctx, data, (size_t)size, &output) != IMG_SUCCESS)
+    if (!ctx.local_pool || decode(&ctx, data, (size_t)size, &output) != IMG_SUCCESS)
         goto done;
     const size_t rgb = (size_t)output.stride * output.height;
-    failed = !compressed || !filtered || reservation != baseline + compressed + filtered + rgb ||
-             peak < reservation || img_backing_reserved_bytes() != baseline ||
-             img_backing_peak_bytes() < peak;
-    if (!failed)
+    failed = reservation != baseline + compressed + filtered + rgb || peak < reservation ||
+             img_backing_reserved_bytes() != baseline || img_backing_peak_bytes() != peak;
+    if (png)
+        failed |= !compressed || !filtered || header_peak != 0;
+    else
+        failed |= header_peak <= baseline || peak <= reservation;
+    if (!failed && png)
         printf("idat_requests=%zu idat=%zu filtered=%zu rgb=%zu reserved=%zu peak_charge=%zu\n",
                growths, compressed, filtered, rgb, reservation - baseline, peak - baseline);
+    else if (!failed)
+        printf("header_charge=%zu rgb=%zu peak_charge=%zu\n", header_peak - baseline, rgb,
+               peak - baseline);
     if (!failed && argc == 3)
         failed = check_failures(&ctx, data, (size_t)size, &output, rgb);
 done:

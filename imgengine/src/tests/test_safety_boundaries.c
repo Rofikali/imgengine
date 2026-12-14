@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <turbojpeg.h>
 #include <unistd.h>
 
 #include "api/api_internal.h"
@@ -262,6 +263,72 @@ done:
     return failed || img_backing_reserved_bytes() != 0;
 }
 
+// Run first in a fresh process so the lifetime high-water mark measures this
+// decode. Four full-resolution JPEG components keep their planes, coefficients
+// and conversion rows live while stb allocates the final RGB output.
+static int test_cmyk_workspace(void) {
+    enum { side = 32, pixels = side * side, rgb = 3 * pixels };
+    uint8_t source[4 * pixels], reference[rgb];
+    for (size_t i = 0; i < sizeof(source); ++i)
+        source[i] = (uint8_t)(i * 13u);
+    img_ctx_t ctx = {.local_pool = img_slab_create(rgb, rgb)};
+    tjhandle encoder = tjInitCompress();
+    unsigned char *jpeg = NULL;
+    unsigned long length = 0;
+    img_buffer_t out = {0};
+    int failed = 1;
+    size_t held = 0;
+    const size_t base = img_backing_reserved_bytes();
+    if (!encoder || !ctx.local_pool ||
+        tjCompress2(encoder, source, side, 0, side, TJPF_CMYK, &jpeg, &length, TJSAMP_444, 90,
+                    TJFLAG_PROGRESSIVE) != 0)
+        goto done;
+    if (img_decode_to_buffer(&ctx, jpeg, length, &out) != IMG_SUCCESS || !out.data ||
+        out.width != side || out.height != side || out.channels != 3 || out.stride != 3 * side ||
+        img_backing_reserved_bytes() != base)
+        goto done;
+    memcpy(reference, out.data, rgb);
+    img_slab_free(ctx.local_pool, out.data);
+    out = (img_buffer_t){0};
+    const size_t peak = img_backing_peak_bytes();
+    if (peak < base + rgb + 4 * (pixels + 2 * pixels + side) || peak == SIZE_MAX)
+        goto done;
+    const size_t filler = SIZE_MAX - peak + 1;
+    if (!img_backing_reserve(filler))
+        goto done;
+    held = filler;
+    if (img_decode_to_buffer(&ctx, jpeg, length, &out) != IMG_ERR_NOMEM || out.data ||
+        img_backing_reserved_bytes() != base + held || !img_backing_release(1))
+        goto done;
+    --held;
+    if (img_decode_to_buffer(&ctx, jpeg, length, &out) != IMG_SUCCESS || !out.data ||
+        memcmp(reference, out.data, rgb) || img_backing_reserved_bytes() != base + held ||
+        img_backing_peak_bytes() != SIZE_MAX)
+        goto done;
+    img_slab_free(ctx.local_pool, out.data);
+    out = (img_buffer_t){0};
+    if (!img_backing_reserve(peak - base))
+        goto done;
+    held += peak - base;
+    // The JPEG header is inspected before the slab borrow and RGB plan.
+    if (img_decode_to_buffer(&ctx, jpeg, length, &out) != IMG_ERR_NOMEM || out.data ||
+        img_backing_reserved_bytes() != SIZE_MAX)
+        goto done;
+    failed = 0;
+done:
+    if (out.data)
+        img_slab_free(ctx.local_pool, out.data);
+    if (held && !img_backing_release(held))
+        failed = 1;
+    img_slab_destroy(ctx.local_pool);
+    tjFree(jpeg);
+    if (encoder)
+        tjDestroy(encoder);
+    if (failed)
+        fprintf(stderr, "progressive CMYK workspace or recovery mismatch\n");
+    return failed || img_backing_reserved_bytes() != 0;
+}
+
 static int test_stb_decode_preflight(void) {
     /* The fixture is a valid 1x1 PNG. Change only its IHDR dimensions: stb's
      * info pass reads these dimensions before attempting to decode the pixels.
@@ -460,10 +527,10 @@ static int test_caller_key_exhaustion(void) {
 }
 
 int main(void) {
-    int failures = test_decoder_thread_exit() + test_input_validation() +
-                   test_stb_decode_preflight() + test_stb_rejects_truncated_png_chunk() +
-                   test_slab_lifecycle() + test_arena_boundaries() +
-                   test_scheduler_overflow_queue();
+    int failures = test_cmyk_workspace();
+    failures += test_decoder_thread_exit() + test_input_validation() + test_stb_decode_preflight() +
+                test_stb_rejects_truncated_png_chunk() + test_slab_lifecycle() +
+                test_arena_boundaries() + test_scheduler_overflow_queue();
     failures += test_caller_key_exhaustion();
     if (failures != 0)
         return 1;
