@@ -185,8 +185,9 @@ Add microbench thresholds and an `exported-symbols` ABI check to prevent acciden
 
 ## 15. Observability & Debugging
 
-- Lightweight, sampled hooks for metrics/tracing; heavy tracing and logging only on cold-path or sampling windows.
-- Binlog format for post-mortem analysis and deterministic replay.
+The [native instrumentation audit](OBSERVABILITY.md#native-instrumentation-audit-14-december-2026) separates local C resource counters from application telemetry. The C library records aggregate reservation values without a sink. The raw ABI returns status only. Existing text and binary logging code needs concurrency and lifecycle verification before activation. Deterministic replay remains unverified.
+
+After C-EXIT, Rust owns application correlation, structured logs, tracing and metric exposition. A versioned diagnostic boundary and privacy review must precede integration. No production observability service is part of the native change.
 
 ## 16. Security
 

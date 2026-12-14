@@ -1,5 +1,28 @@
 # IMGENGINE Native Benchmarking
 
+## Reservation counter cost
+
+In the cached Ubuntu 24.04 C container, mount the current native tree at `/src/imgengine` and an archive of `1463a3a95472773fc7101aa3ab764d9fcabea882` extracted under `/work/imgengine`. Use the same [driver](../imgengine/tests/benchmark/reservation_bench.c) for both. The benchmark warms the peak at 4,096 bytes, times two million single-threaded reserve/release pairs of 1–4,096 bytes using thread CPU time and requires zero outstanding bytes.
+
+```bash
+set -euo pipefail
+for tree in /work /src; do
+  cd "$tree/imgengine"
+  gcc -O2 -Wall -Werror -Wextra -std=c17 -Iinclude \
+    /src/imgengine/tests/benchmark/reservation_bench.c src/memory/slab_lifecycle.c \
+    -o "/work/measure${tree##*/}"
+done
+for i in {1..11}; do
+  if ((i % 2)); then order="work src"; else order="src work"; fi
+  for tree in $order; do
+    printf '%s ' "$tree"
+    "/work/measure$tree"
+  done
+done
+```
+
+On 14 December 2026, GCC 13.3 x86-64 in Docker Desktop gave a median 29.099 ns per pair on the parent (25.750–35.243) and 29.352 ns with peak and overflow tracking (23.771–38.875). The observed difference was 0.253 ns. Ranges overlap. Other verification was active on the host. This isolates steady-state accounting and excludes allocation, new peaks, rejected additions and contention. Do not extrapolate to request latency, CPU capacity or a product budget.
+
 **Status:** implemented baseline harness; performance gates are planned after repeated measurements on a controlled Linux runner.
 
 ## Measurement Contract

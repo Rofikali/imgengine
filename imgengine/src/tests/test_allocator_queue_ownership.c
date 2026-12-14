@@ -47,6 +47,7 @@ typedef struct {
 
 #if defined(IMGENGINE_ALLOCATOR_FAILURE_TEST)
 static atomic_int fail_malloc = 0;
+static atomic_size_t failed_malloc_charge;
 static atomic_int fail_calloc = 0;
 static atomic_int fail_calloc_after = -1;
 static atomic_int fail_aligned_after = -1;
@@ -56,8 +57,10 @@ void *__real_calloc(size_t count, size_t size);
 void *__real_aligned_alloc(size_t alignment, size_t size);
 
 void *__wrap_malloc(size_t size) {
-    if (atomic_exchange_explicit(&fail_malloc, 0, memory_order_acq_rel))
+    if (atomic_exchange_explicit(&fail_malloc, 0, memory_order_acq_rel)) {
+        atomic_store(&failed_malloc_charge, img_backing_reserved_bytes());
         return NULL;
+    }
     return __real_malloc(size);
 }
 
@@ -307,9 +310,48 @@ fail:
     return 1;
 }
 
+static size_t slab_bytes(size_t storage, size_t blocks) {
+    return storage + sizeof(img_slab_pool_t) + blocks * sizeof(uint8_t);
+}
+
+enum { OBSERVERS = 4, RESERVATIONS = 1000 };
+
+static void *hold_reservations(void *opaque) {
+    size_t previous = 0;
+    for (int i = 0; i < RESERVATIONS; ++i) {
+        if (!img_backing_reserve(1) || img_backing_reserve(SIZE_MAX))
+            return opaque;
+        const size_t peak = img_backing_peak_bytes();
+        if (peak < previous || peak < (size_t)i + 1)
+            return opaque;
+        previous = peak;
+    }
+    return NULL;
+}
+
+// Run before synthetic SIZE_MAX reservations. Join before comparing fields.
+static int test_reservation_observations(void) {
+    stress_worker_t workers[OBSERVERS] = {0};
+    const size_t total = OBSERVERS * RESERVATIONS;
+    for (size_t i = 0; i < OBSERVERS; ++i) {
+        workers[i].work = hold_reservations;
+        workers[i].context = &workers[i];
+    }
+    return img_backing_peak_bytes() || img_backing_overflows() ||
+           run_stress_workers(workers, OBSERVERS) || expect_backing("joined", total) ||
+           img_backing_peak_bytes() != total || img_backing_overflows() != total ||
+           !img_backing_release(total) || expect_backing("released", 0) ||
+           img_backing_peak_bytes() != total || img_backing_overflows() != total;
+}
+
 static int test_backing_limits(void) {
     // Simulate a full counter without requesting a large allocation from the OS.
-    if (img_backing_release(1) || !img_backing_reserve(SIZE_MAX - 64))
+    const size_t arena_bytes = 64 + sizeof(img_arena_t);
+    const size_t filler = SIZE_MAX - arena_bytes;
+    if (img_backing_release(1) || !img_backing_reserve(filler + 1))
+        return 1;
+    if (img_arena_create(1) || expect_backing("arena short by one", filler + 1) ||
+        !img_backing_release(1))
         return 1;
     img_arena_t *arena = img_arena_create(1);
     img_slab_pool_t *pool = img_slab_create(64, 64);
@@ -319,7 +361,16 @@ static int test_backing_limits(void) {
     img_arena_destroy(extra);
     img_slab_destroy(pool);
     img_arena_destroy(arena);
-    if (!img_backing_release(SIZE_MAX - 64))
+    if (!img_backing_release(filler))
+        return 1;
+    const size_t occupied = SIZE_MAX - slab_bytes(256, 4);
+    if (!img_backing_reserve(occupied + 1) || img_slab_create(256, 64) ||
+        expect_backing("bitmap short by one", occupied + 1) || !img_backing_release(1))
+        return 1;
+    pool = img_slab_create(256, 64);
+    failed |= !pool || expect_backing("bitmap exact fit", SIZE_MAX);
+    img_slab_destroy(pool);
+    if (!img_backing_release(occupied))
         return 1;
     return failed || expect_backing("limit rollback", 0);
 }
@@ -328,19 +379,21 @@ static int test_backing_lifetime(void) {
     img_slab_pool_t *pool = img_slab_create(257, 65);
     img_arena_t *arena = img_arena_create(65);
     int failed = 1;
-    if (!pool || !arena || expect_backing("rounded storage", 256 + 128))
+    const size_t arena_bytes = 128 + sizeof(img_arena_t);
+    const size_t both = slab_bytes(256, 2) + arena_bytes;
+    if (!pool || !arena || expect_backing("rounded storage", both))
         goto finish;
 
     uint8_t *block = img_slab_alloc(pool);
     if (!block)
         goto finish;
-    failed = !img_arena_alloc(arena, 1) || expect_backing("borrow", 384);
+    failed = !img_arena_alloc(arena, 1) || expect_backing("borrow", both);
     img_slab_free(pool, block);
     img_arena_reset(arena);
-    failed |= expect_backing("return and reset", 384);
+    failed |= expect_backing("return and reset", both);
 finish:
     img_slab_destroy(pool);
-    failed |= expect_backing("remaining arena", arena ? 128 : 0);
+    failed |= expect_backing("remaining arena", arena ? arena_bytes : 0);
     img_arena_destroy(arena);
     return failed || expect_backing("teardown", 0);
 }
@@ -351,7 +404,8 @@ static void *reservation_worker(void *opaque) {
         if (!arena)
             return opaque;
         img_queue_t *queue = img_queue_create(2);
-        int failed = !queue || img_backing_reserved_bytes() < 128 + sizeof(img_queue_t) + 64;
+        int failed = !queue || img_backing_reserved_bytes() <
+                                   128 + sizeof(img_arena_t) + sizeof(img_queue_t) + 64;
         img_queue_destroy(queue);
         img_arena_destroy(arena);
         if (failed)
@@ -372,15 +426,16 @@ static int test_concurrent_reservations(void) {
 static void *caller_reservations(void *opaque) {
     img_engine_t *engine = opaque;
     img_ctx_t ctx = {0};
-    const size_t caller_bytes = (128u + 1u) * 1024u * 1024u;
+    const size_t caller_bytes = slab_bytes(128u * 1024u * 1024u, 4) + 1024u * 1024u +
+                                sizeof(img_arena_t) + slab_bytes(256, 4);
     img_api_make_ctx(engine, &ctx);
     img_slab_pool_t *pool = ctx.local_pool;
     img_arena_t *arena = ctx.scratch_arena;
-    if (!pool || !arena || expect_backing("caller setup", caller_bytes + 256))
+    if (!pool || !arena || expect_backing("caller setup", caller_bytes))
         return opaque;
     img_api_make_ctx(engine, &ctx);
     if (ctx.local_pool != pool || ctx.scratch_arena != arena ||
-        expect_backing("caller reuse", caller_bytes + 256))
+        expect_backing("caller reuse", caller_bytes))
         return opaque;
     // The pthread destructor owns both reservations after this return.
     return NULL;
@@ -398,7 +453,7 @@ static int test_caller_reservations(void) {
     img_api_make_ctx(&engine, &ctx);
     atomic_store_explicit(&fail_calloc_after, -1, memory_order_release);
     failed = ctx.local_pool != engine.global_pool || ctx.scratch_arena != NULL ||
-             expect_backing("caller setup rollback", 256);
+             expect_backing("caller setup rollback", slab_bytes(256, 4));
     img_api_release_thread_ctx();
 #endif
     pthread_t thread;
@@ -407,7 +462,7 @@ static int test_caller_reservations(void) {
         failed = 1;
     else if (pthread_join(thread, &result) != 0)
         abort();
-    failed |= result != NULL || expect_backing("caller exit", 256);
+    failed |= result != NULL || expect_backing("caller exit", slab_bytes(256, 4));
     img_slab_destroy(engine.global_pool);
     return failed || expect_backing("engine pool teardown", 0);
 }
@@ -649,14 +704,18 @@ static int test_allocation_failure_rollback(void) {
     img_mpmc_queue_t mpmc = {0};
 
     fail_next(&fail_malloc);
-    if (img_slab_create(256, 64) != NULL)
+    if (img_slab_create(256, 64) != NULL ||
+        atomic_load(&failed_malloc_charge) != slab_bytes(256, 4) ||
+        expect_backing("slab descriptor rollback", 0))
         return 1;
     fail_next(&fail_calloc);
-    if (img_slab_create(256, 64) != NULL)
+    if (img_slab_create(256, 64) != NULL || expect_backing("bitmap rollback", 0))
         return 1;
 
     fail_next(&fail_malloc);
-    if (img_arena_create(64) != NULL)
+    if (img_arena_create(64) != NULL ||
+        atomic_load(&failed_malloc_charge) != 64 + sizeof(img_arena_t) ||
+        expect_backing("arena descriptor rollback", 0))
         return 1;
     atomic_store(&fail_aligned_after, 0);
     if (img_arena_create(64) != NULL)
@@ -708,7 +767,8 @@ static int test_repeated_lifecycle(void) {
         uint8_t *block = img_slab_alloc(pool);
         const size_t queues = 1024 * sizeof(cell_t) + sizeof(img_queue_t) + 1024 * sizeof(void *);
         if (!block || !img_arena_alloc(arena, 32) ||
-            expect_backing("scheduler live", 384 + queues)) {
+            expect_backing("scheduler live",
+                           slab_bytes(256, 4) + 128 + sizeof(img_arena_t) + queues)) {
             img_scheduler_destroy(&scheduler);
             img_arena_destroy(arena);
             img_slab_destroy(pool);
@@ -768,7 +828,7 @@ done:
 
 static int test_engine_boot_rollback(void) {
     // Leave just enough for the global pool. The first queue cannot reserve.
-    const size_t filler = SIZE_MAX - 512u * 1024u * 1024u;
+    const size_t filler = SIZE_MAX - slab_bytes(512u * 1024u * 1024u, 16);
     if (!img_backing_reserve(filler))
         return 1;
     img_engine_t *engine = img_api_init(1);
@@ -829,17 +889,18 @@ static int test_worker_teardown_preserves_caller_slab_ownership(void) {
 }
 
 int main(void) {
-    int failures = test_public_output_reservations() || test_concurrent_output_release() ||
-                   test_backing_limits() || test_backing_lifetime() ||
-                   test_concurrent_reservations() || test_caller_reservations() ||
-                   test_slab_complete_blocks() || test_arena_address_alignment() ||
-                   test_slab_reuse_and_permitted_concurrency() || test_arena_reset_and_reuse() ||
-                   test_queue_reservations() || test_queue_boundaries_and_spsc_reuse() ||
-                   test_mpmc_permitted_concurrency() || test_allocation_failure_rollback() ||
-                   expect_backing("allocation rollback", 0) || test_repeated_lifecycle() ||
+    int failures = test_reservation_observations() || test_public_output_reservations() ||
+                   test_concurrent_output_release() || test_backing_limits() ||
+                   test_backing_lifetime() || test_concurrent_reservations() ||
+                   test_caller_reservations() || test_slab_complete_blocks() ||
+                   test_arena_address_alignment() || test_slab_reuse_and_permitted_concurrency() ||
+                   test_arena_reset_and_reuse() || test_queue_reservations() ||
+                   test_queue_boundaries_and_spsc_reuse() || test_mpmc_permitted_concurrency() ||
+                   test_allocation_failure_rollback() || expect_backing("allocation rollback", 0) ||
+                   test_repeated_lifecycle() ||
                    test_worker_teardown_preserves_caller_slab_ownership() ||
                    test_worker_stack_reservations() || test_engine_boot_rollback() ||
-                   expect_backing("suite end", 0);
+                   expect_backing("suite end", 0) || img_backing_peak_bytes() != SIZE_MAX;
     if (failures)
         return 1;
     puts("[allocator-queue] ownership, reuse, and permitted concurrency passed");

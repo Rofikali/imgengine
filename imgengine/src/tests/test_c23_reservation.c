@@ -8,13 +8,18 @@ static int check_pair(size_t initial, size_t delta) {
     size_t sum = 0, difference = 0;
     const bool added = !ckd_add(&sum, initial, delta);
     const bool subtracted = !ckd_sub(&difference, initial, delta);
+    const size_t before = img_backing_overflows();
+    const size_t peak = img_backing_peak_bytes();
+    const size_t reached = added ? sum : initial;
     if (!img_backing_reserve(initial) || img_backing_reserved_bytes() != initial ||
         img_backing_reserve(delta) != added ||
         img_backing_reserved_bytes() != (added ? sum : initial) ||
         (added && !img_backing_release(delta)) || img_backing_reserved_bytes() != initial ||
         img_backing_release(delta) != subtracted ||
         img_backing_reserved_bytes() != (subtracted ? difference : initial) ||
-        !img_backing_release(subtracted ? difference : initial) || img_backing_reserved_bytes()) {
+        !img_backing_release(subtracted ? difference : initial) || img_backing_reserved_bytes() ||
+        img_backing_peak_bytes() != (peak > reached ? peak : reached) ||
+        img_backing_overflows() != before + !added) {
         fprintf(stderr, "reservation mismatch for initial=%zu delta=%zu\n", initial, delta);
         return 1;
     }

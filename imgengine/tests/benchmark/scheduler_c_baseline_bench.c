@@ -242,6 +242,30 @@ static int parse_count(const char *text, size_t *value, size_t minimum) {
     return 0;
 }
 
+// Return only fixed characterization labels. Never copy caller text to JSON.
+static const char *fixture_label(const char *name) {
+    static const char *const labels[] = {
+        "camera",
+        "small-jpeg.jpg:sequential",
+        "small-png.png:sequential",
+        "representative-jpeg.jpg:sequential",
+        "large-jpeg.jpg:sequential",
+        "progressive-jpeg.jpg:sequential",
+        "cc0-camera-landscape.jpg:sequential",
+        "truncated-jpeg.jpg:sequential",
+        "small-jpeg.jpg:concurrent",
+        "representative-jpeg.jpg:concurrent",
+        "large-jpeg.jpg:concurrent",
+        "cc0-camera-landscape.jpg:concurrent",
+        "small-jpeg.jpg:saturation",
+        "local-real-image:sequential",
+    };
+    for (size_t i = 0; i < sizeof(labels) / sizeof(labels[0]); ++i)
+        if (strcmp(name, labels[i]) == 0)
+            return labels[i];
+    return "unnamed";
+}
+
 int main(int argc, char **argv) {
     const char *input_path = NULL;
     const char *fixture = "unnamed";
@@ -272,7 +296,7 @@ int main(int argc, char **argv) {
         else if (strcmp(argv[index], "--input") == 0 && index + 1 < argc)
             input_path = argv[++index];
         else if (strcmp(argv[index], "--fixture") == 0 && index + 1 < argc)
-            fixture = argv[++index];
+            fixture = fixture_label(argv[++index]);
         else if (strcmp(argv[index], "--iterations") == 0 && index + 1 < argc &&
                  parse_count(argv[++index], &iterations, 1) == 0)
             continue;
@@ -283,10 +307,9 @@ int main(int argc, char **argv) {
                  parse_count(argv[++index], &concurrency, 1) == 0)
             continue;
         else {
-            fprintf(stderr,
-                    "usage: %s --input PATH --fixture NAME --iterations N --warmup N "
-                    "[--concurrency N] [--memory-profile]\n",
-                    argv[0]);
+            fprintf(stderr, "usage: scheduler_c_baseline_bench --input PATH --fixture NAME "
+                            "--iterations N --warmup N "
+                            "[--concurrency N] [--memory-profile]\n");
             goto cleanup;
         }
     }

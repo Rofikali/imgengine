@@ -107,13 +107,16 @@ int main(int argc, char **argv) {
         goto done;
     size_t block = 32u * 1024u * 1024u;
     ctx.local_pool = img_slab_create(block, block);
+    const size_t baseline = img_backing_reserved_bytes();
     if (!ctx.local_pool || img_decode_stb(&ctx, data, (size_t)size, &output) != IMG_SUCCESS)
         goto done;
     const size_t rgb = (size_t)output.stride * output.height;
-    printf("%s idat_requests=%zu idat=%zu filtered=%zu rgb=%zu reserved=%zu peak_charge=%zu\n",
-           argv[1], growths, compressed, filtered, rgb, reservation - block, peak - block);
-    failed = !compressed || !filtered || reservation != block + compressed + filtered + rgb ||
-             peak < reservation || img_backing_reserved_bytes() != block;
+    failed = !compressed || !filtered || reservation != baseline + compressed + filtered + rgb ||
+             peak < reservation || img_backing_reserved_bytes() != baseline ||
+             img_backing_peak_bytes() < peak;
+    if (!failed)
+        printf("idat_requests=%zu idat=%zu filtered=%zu rgb=%zu reserved=%zu peak_charge=%zu\n",
+               growths, compressed, filtered, rgb, reservation - baseline, peak - baseline);
     if (!failed && argc == 3)
         failed = check_failures(&ctx, data, (size_t)size, &output, rgb);
 done:

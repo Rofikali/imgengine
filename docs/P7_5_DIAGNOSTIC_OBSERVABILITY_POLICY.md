@@ -1,5 +1,7 @@
 # P7.5 Native ABI Diagnostic Observability Policy
 
+**14 December 2026.** The [native audit](OBSERVABILITY.md#native-instrumentation-audit-14-december-2026) preserves the silent ABI path. Private reservation counters contain no payloads or identifiers and have no external exporter. The C PNG diagnostic omits the input path. The C scheduler diagnostic uses a closed list of fixture labels and a fixed usage string. Check both streams with synthetic path and label markers. This review does not certify other tools, third-party error output or future sinks.
+
 ## Scope
 
 P75-002 applies only to the ABI-v1 encoded-image request path:

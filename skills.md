@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For native diagnostics, use the [native-first skill](.agents/skills/imgengine-native-first/SKILL.md) and [reservation benchmark](docs/NATIVE_BENCHMARKING.md#reservation-counter-cost). Run `allocator_queue_ownership` in a fresh process, compare counters after thread joins, check descriptor failure and bitmap rollback, then run the PNG fault sweep and C scheduler probe with synthetic privacy markers. Test the normal and failure paths without writing image data or private identifiers to logs.
+
 For public JPEG accounting, run `allocator_queue_ownership` with allocation failure injection and four-thread release. In the [Ubuntu verifier](infra/NATIVE_PHASES.md), set `IMGENGINE_VERIFY_C23=ON` and check both the GCC queue and output sweep and Clang `c23_reservation`. Confirm the C11 and C17 builds still pass without C23 language flags.
 
 For layout and sheet changes, run `abi_borrowed_input_ownership` and `layout_render_private` in the combined Ubuntu verifier. Check maximum read-only placements, over-limit rejection, geometry rejection before decode, allocation rollback and output release. Separate [wrapper-only measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#public-placement-storage) from real render timings.

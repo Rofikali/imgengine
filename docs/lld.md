@@ -1,5 +1,11 @@
 # Low-Level Design (LLD) — imgengine
 
+## Native reservation observations
+
+The [private C ledger](../imgengine/src/memory/slab_lifecycle.c) uses a relaxed atomic compare-and-exchange loop for current bytes. A successful reservation submits its own committed total to the high-water counter before returning. A competing release cannot erase that candidate. A rejected addition increments a saturating counter. Underflow rejection and earlier local size checks leave it unchanged. No observation resets on engine shutdown because outputs and caller pools can outlive the engine.
+
+Each getter observes one value. Peak publication may lag the current count while a writer is active. Compare exact totals after quiescence. These independent readings cannot implement coherent export or admission. [Allocator formulas](P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-combined-backing-reservations) cover descriptors and bitmaps. [CORE-02](OBSERVABILITY.md#ownership-and-migration-gates) owns snapshot and ring synchronization.
+
 > **Status: implementation mapping with conceptual v2 RFC sketches; not authoritative public ABI declarations.** For installed public headers use `imgengine/include/imgengine/api/v1` and `v2`, [ABI.md](ABI.md) and the exported symbol map. Older `include/api/v1` references below describe historical/internal code. See [Native/Rust audit](NATIVE_C_RUST_DOCUMENTATION_AUDIT_2026-11-14.md). 
 
 > **Current-source LLD reconciliation (2026-11-15):** For implemented ownership, exact public ABI, scheduler/queue concurrency invariants, algorithms/complexities, test gaps and status at `ff5dd06755069d170d97c9ab323a2fa52915aa68`, use the [principal C17 source audit](C17_CORE_PRINCIPAL_SOURCE_LLD_DSA_SECURITY_AUDIT_2026-11-15.md). The existing conceptual v2 template/decode/pattern sketches and older `include/api/v1` paths below are **historical/illustrative**, not new stable SDK claims; the installed public C ABI is `include/imgengine/api/v1` and `v2`. Avoid labeling this conceptual mapping 'production-ready' without exact-revision source/tests.

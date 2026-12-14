@@ -250,7 +250,7 @@ The [caller context](../imgengine/src/api/api_process_common.c) uses a process-w
 
 If registration of a new context fails, destroy its pool and arena immediately. If clearing a previously registered context fails, the key still owns that context. Keep it intact for a later release or the thread-exit destructor. The [JPEG encoder](../imgengine/src/io/encoder/encoder_entry.c) follows the same rule when clearing a cached handle.
 
-The Linux `safety_boundaries` CTest runs its key exhaustion case last in its own process. It acquires available keys until `EAGAIN`, checks the 256-byte test engine pool remains the only backing charge, deletes its keys and checks fallback a second time. The failed initialization stays local to that test process. The separate `allocator_queue_ownership` test exercises successful binding and thread exit. The `bounded_encoder` test releases the cache twice.
+The Linux `safety_boundaries` CTest runs its key exhaustion case last in its own process. It acquires available keys until `EAGAIN`, checks the test engine pool with 256 backing bytes and its metadata remains the only backing charge, deletes its keys and checks fallback a second time. The failed initialization stays local to that test process. The separate `allocator_queue_ownership` test exercises successful binding and thread exit. The `bounded_encoder` test releases the cache twice.
 
 On 13 December the exhaustion case failed before the fix. A temporary linker probe observed one key lookup during cleanup after injected creation failure, then zero after the fix. A separate ASan/UBSan probe injected a failed clear into both caches. It checked reuse, successful retry and thread exit, with zero remaining backing charges and one encoder destruction per handle. No ABI or public status change.
 
@@ -258,12 +258,20 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, private layout state, temporary stb RGB, PNG workspace including growth, in-flight JPEG, published payload and ownership record reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
-- Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
-- Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
+- Charge a slab for the rounded block size times the complete block count, plus `sizeof(img_slab_pool_t)` and one ownership byte per complete block. Charge an arena for the requested size rounded up to 64 bytes plus `sizeof(img_arena_t)`. Keep usable capacity separate.
+- Check the addition and bitmap product before reserving the sum. Reserve once before allocating the descriptor. Keep the charge during construction, including bitmap and mutex setup. Release the same amount after freeing the final descriptor on failure or destruction.
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes remaining slab and arena metadata, allocation overhead, remaining codec scratch, unused output capacity, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
+The counter includes reservations in progress. It excludes allocator overhead, remaining codec scratch, unused output capacity, caller context records, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
+
+### Allocator observations on 14 December 2026
+
+On Ubuntu x86-64 a slab requested as 257 bytes with 65-byte blocks has two complete 128-byte blocks. The 96-byte descriptor and two ownership bytes bring its charge to 354. A 65-byte arena charges 128 plus 24 bytes. The combined counter previously read 384 instead of 506. The test computes expectations from types and checks that borrowing and reset leave the total unchanged.
+
+`allocator_queue_ownership` runs four writers before its synthetic boundary tests. Each retains 1,000 one-byte reservations and attempts 1,000 additions of `SIZE_MAX`. After joining, require 4,000 current bytes, 4,000 peak bytes and 4,000 overflows. Release all bytes and check that only current changes. Later synthetic reservations intentionally drive peak to `SIZE_MAX`. Use a fresh process for meaningful workload peaks. The [ledger design](lld.md#native-reservation-observations) describes why active reads cannot be treated as one snapshot.
+
+Check descriptor charges at injected malloc failure, bitmap rollback, one byte short, exact fit, caller exit and partial engine startup. Use the live slab baseline in PNG diagnostics. The eight 80×80 gradient fixtures (PNG8, PNG24, PNG32 and PNG48 with and without interlace) passed 94 injected failure and byte-identical recovery pairs under ASan/UBSan and leak detection. Neither output stream contained the synthetic filename. See [measurement procedure](NATIVE_BENCHMARKING.md#reservation-counter-cost).
 
 ### Reservation checks on 13 December 2026
 

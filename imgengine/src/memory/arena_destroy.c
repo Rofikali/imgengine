@@ -17,6 +17,7 @@ void img_arena_destroy(img_arena_t *arena) {
 #else
     free(arena->base);
 #endif
-    img_backing_release(arena->size);
+    const size_t charge = arena->size + sizeof(*arena);
     free(arena);
+    img_backing_release(charge);
 }

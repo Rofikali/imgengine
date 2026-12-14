@@ -6,18 +6,48 @@
 // Caller contexts can outlive their engine. Keep one count across all
 // slab and arena lifetimes, independent of engine resets and thread IDs.
 static atomic_size_t reserved_bytes;
+static atomic_size_t peak_bytes;
+static atomic_size_t overflows;
 
 size_t img_backing_reserved_bytes(void) {
     return atomic_load_explicit(&reserved_bytes, memory_order_relaxed);
 }
 
+size_t img_backing_peak_bytes(void) {
+    return atomic_load_explicit(&peak_bytes, memory_order_relaxed);
+}
+
+size_t img_backing_overflows(void) {
+    return atomic_load_explicit(&overflows, memory_order_relaxed);
+}
+
+static void record_overflow(void) {
+    size_t count = img_backing_overflows();
+    while (count != SIZE_MAX) {
+        if (atomic_compare_exchange_weak_explicit(&overflows, &count, count + 1,
+                                                  memory_order_relaxed, memory_order_relaxed))
+            break;
+    }
+}
+
 bool img_backing_reserve(size_t bytes) {
     size_t current = img_backing_reserved_bytes();
     do {
-        if (bytes > SIZE_MAX - current)
+        if (bytes > SIZE_MAX - current) {
+            record_overflow();
             return false;
+        }
     } while (!atomic_compare_exchange_weak_explicit(&reserved_bytes, &current, current + bytes,
                                                     memory_order_relaxed, memory_order_relaxed));
+    // Use the total from this successful CAS. Another thread may already
+    // have released its allocation before we publish the high-water mark.
+    const size_t total = current + bytes;
+    size_t peak = img_backing_peak_bytes();
+    while (total > peak) {
+        if (atomic_compare_exchange_weak_explicit(&peak_bytes, &peak, total, memory_order_relaxed,
+                                                  memory_order_relaxed))
+            break;
+    }
     return true;
 }
 
