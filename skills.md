@@ -4,6 +4,8 @@ For [engine and thread records](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-0
 
 For [JPEG fallback workspace](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#jpeg-fallback-workspace), run `safety_boundaries` in a fresh process, then the allocation probe with `--faults` on baseline and progressive CMYK, grayscale and RGB JPEGs plus indexed, RGB, RGBA and 16-bit PNGs with both interlace modes. Require balanced reservations, byte-identical retries, no path output and concurrent caller isolation. Verify the new CMYK fuzz seed in the C-only Docker lane.
 
+For the [direct TurboJPEG probe](docs/NATIVE_BENCHMARKING.md#turbojpeg-workspace-probe), verify the archive and allocator imports in Ubuntu. Compare all 36 rows across clean runs, failed allocations, retries and sanitizer builds. Keep instrumentation outside the shipped library. Check fixed diagnostic output with a synthetic private marker.
+
 For native diagnostics, use the [native-first skill](.agents/skills/imgengine-native-first/SKILL.md) and [reservation benchmark](docs/NATIVE_BENCHMARKING.md#reservation-counter-cost). Run `allocator_queue_ownership` in a fresh process, compare counters after thread joins, check descriptor failure and bitmap rollback, then run the PNG fault sweep and C scheduler probe with synthetic privacy markers. Test the normal and failure paths without writing image data or private identifiers to logs.
 
 For public JPEG accounting, run `allocator_queue_ownership` with allocation failure injection and four-thread release. In the [Ubuntu verifier](infra/NATIVE_PHASES.md), set `IMGENGINE_VERIFY_C23=ON` and check both the GCC queue and output sweep and Clang `c23_reservation`. Confirm the C11 and C17 builds still pass without C23 language flags.

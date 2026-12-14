@@ -2,6 +2,8 @@
 
 Native memory accounting includes the opaque engine handle, template registry, per-caller record and worker array. Cached images borrow already counted slab blocks. [Lifecycle tests and setup measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-engine-and-thread-records) cover partial startup, retries and cleanup. These internal counters do not establish a per-job memory limit.
 
+Progressive JPEGs can require substantially more temporary codec memory than baseline images of the same dimensions. The [TurboJPEG measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-turbojpeg-workspace) separate cached handle bytes from peak workspace. Production counters still exclude opaque codec allocations.
+
 The native CMYK and YCCK JPEG fallback now tracks temporary decoder storage through RGB conversion, including progressive coefficients. [Measurements and remaining limits](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#jpeg-fallback-workspace) cover the bundled reader. The ordinary TurboJPEG path is unchanged.
 
 The C engine counts slab and arena descriptors and slab ownership bytes. It tracks current reservations, their lifetime peak and rejected additions internally. The [observability audit](docs/OBSERVABILITY.md#native-instrumentation-audit-14-december-2026) lists coverage gaps and the conditions for enabling logging. [Measurements](docs/NATIVE_BENCHMARKING.md#reservation-counter-cost) cover counter cost. Process RSS, job budgets and application telemetry remain separate work.

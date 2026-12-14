@@ -1,5 +1,43 @@
 # IMGENGINE Native Benchmarking
 
+## TurboJPEG workspace probe
+
+Use the cached Ubuntu 24.04 native C container with the C source root as the working directory. The [standalone C17 probe](../imgengine/tests/benchmark/turbojpeg_workspace.c) uses synthetic pixels only. It links the static archive for GNU linker wrapping within this executable. No runtime hook or extra production dependency is installed. Check the archive and allocator imports again after toolchain changes.
+
+```bash
+set -euo pipefail
+archive=$(gcc -print-file-name=libturbojpeg.a)
+test -f "$archive"
+sha256sum "$archive"
+nm -u "$archive" | awk '$NF ~ /^(malloc|calloc|free|realloc|aligned_alloc|posix_memalign|mmap|munmap)$/ {print $NF}' | sort | uniq -c
+compile_workspace() {
+  "$@" -std=c17 -Wall -Wextra -Werror tests/benchmark/turbojpeg_workspace.c \
+    "$archive" -Wl,--wrap=malloc,--wrap=calloc,--wrap=free -lm -o /work/workspace
+}
+compile_workspace gcc -O2
+/work/workspace >/work/clean.csv
+/work/workspace --faults >/work/retry.csv
+cmp /work/clean.csv /work/retry.csv
+compile_workspace gcc -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 /work/workspace --faults >/work/asan.csv
+cmp /work/clean.csv /work/asan.csv
+compile_workspace clang -O1 -g -fsanitize=thread
+TSAN_OPTIONS=halt_on_error=1 /work/workspace --faults >/work/tsan.csv
+cmp /work/clean.csv /work/tsan.csv
+```
+
+The six geometries include odd dimensions and transposed rectangles. Each uses baseline and progressive JPEGs at 4:4:4, 4:2:0 and grayscale (CSV code 400). The fixed arrays use 48 MiB plus 2,048 bytes for input, output and reference storage. A separate 1,024-slot table fails on overflow or unknown free. The single-threaded probe checks every release and requires zero outstanding allocations after each handle destruction. It measures requested sizes of successful allocations. The repeated decoder peak includes a fresh header read. The `peak_slots` column reports the largest simultaneous allocation count across the measured stages.
+
+Fault mode rejects handle creation, denies all allocations during compression and decoding, and retries on the same handles. It also rejects one decoder allocation. The codec can recover by requesting a smaller pool. Successful recovery and repeated requests must match the clean JPEG and decoded pixels byte for byte. The prebuilt archive lacks sanitizer instrumentation. Sanitizers cover the driver and intercepted allocations, and the single-thread run does not test concurrent codec use.
+
+On Ubuntu 24.04.5 x86-64 with GCC 13.3, `libturbojpeg0-dev` version `1:2.1.5-2ubuntu2`, archive SHA-256 was `30200991a5a6262d83ebd4c44f96e6d1ff838cd01141eceb4a97934855444044`. The inspected allocation imports were malloc, calloc and free. The 36 rows plus header produced SHA-256 `a35124ca6b2d14588bd23f16b470daa1ba967ffeec5f0941143084ee0b3975ef`. Recheck the [workspace measurements](P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-turbojpeg-workspace) on other builds.
+
+A temporary driver compared the same archive with and without the three wrappers. It warmed a cached encoder and decoder and timed 5,000 cycles per process with the thread CPU clock. Each cycle filled 32 × 32 RGB with the low byte of the byte index times 37, encoded baseline 4:4:4, read the header and decoded. Eleven pairs alternated execution order. Plain median was 59,884 ns per cycle (55,742–63,206) and wrapped median was 59,090 ns (54,477–61,693). The ranges overlap. These observations establish no speedup. The diagnostic adds no work to shipped request paths.
+
+A separate compatibility check used one baseline and one progressive compressor and a common decoder across all 36 cases. The archive and Ubuntu `libturbojpeg.so.0` (SHA-256 `07bb6a485014c8852750d5eef647aecb2a59edfa993ac598e874634b76e66d41`) produced matching digests for the concatenated synthetic JPEG lengths, JPEGs and decoded RGB. This verifies the sample outputs only. Dynamic allocator behavior remains unmeasured.
+
+**Mode switch warning.** With one compressor for both modes, a synthetic 1 × 1 sequence of baseline 4:4:4, progressive 4:4:4 and baseline 4:2:0 produced a 285-byte third JPEG that both codec builds warned was incomplete during decode. A fresh decoder also reproduced the warning. The checked-in probe uses a fresh handle per case and repeats that case on the same handle. Production does not request progressive compression. Before adding that option, reproduce the transition on the intended build and verify mode isolation.
+
 ## Reservation counter cost
 
 In the cached Ubuntu 24.04 C container, mount the current native tree at `/src/imgengine` and an archive of `1463a3a95472773fc7101aa3ab764d9fcabea882` extracted under `/work/imgengine`. Use the same [driver](../imgengine/tests/benchmark/reservation_bench.c) for both. The benchmark warms the peak at 4,096 bytes, times two million single-threaded reserve/release pairs of 1–4,096 bytes using thread CPU time and requires zero outstanding bytes.

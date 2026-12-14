@@ -1,5 +1,26 @@
 # P7.4-C2 Allocator, Slab, and Queue Ownership Stress Gate
 
+## CORE-01 TurboJPEG workspace
+
+The [bulk decoder](../imgengine/src/io/decoder/decoder_entry.c) reads a TurboJPEG header before dimension validation and before dispatching CMYK and YCCK inputs to stb. On the direct path, TurboJPEG writes RGB to an existing slab. The [default encoder](../imgengine/src/io/encoder/encoder_entry.c) uses quality 85, 4:4:4, fast DCT and a preallocated destination. Each caches a handle per calling thread. Cached allocations survive a request. The decoder key releases at thread exit. The encoder also has an explicit thread release function.
+
+The [isolated workspace probe](NATIVE_BENCHMARKING.md#turbojpeg-workspace-probe) measures requested heap bytes inside the Ubuntu static codec. It excludes the input, RGB slab, preallocated JPEG, allocator metadata and any Rust copy. Each peak includes the live handle. The production ledger still excludes these codec allocations. Adding fixture peaks to it would double count retained bytes across stages and assume unverified bounds.
+
+On 14 December 2026, encoder and decoder initialization held 3,759 and 3,951 bytes respectively on this build. The table shows synthetic 2048 × 2048 results. The progressive encoder generates test inputs. Production default encoding uses the first row. Grayscale decodes to three-channel RGB.
+
+| Sampling and scan | Encode peak | Encoder held | Header peak | Decode peak | Decoder held |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4:4:4 baseline | 94,252 | 4,788 | 20,637 | 87,673 | 4,294 |
+| 4:4:4 progressive | 25,265,424 | 5,227 | 20,294 | 25,252,327 | 4,294 |
+| 4:2:0 baseline | 100,396 | 4,788 | 20,637 | 93,872 | 4,294 |
+| 4:2:0 progressive | 12,682,577 | 5,227 | 20,294 | 12,680,829 | 4,294 |
+| Grayscale baseline | 57,168 | 4,788 | 20,102 | 54,260 | 3,951 |
+| Grayscale progressive | 8,444,935 | 5,227 | 20,102 | 8,441,588 | 3,951 |
+
+Orientation also matters. At the same pixel count, baseline 4:4:4 decoding peaked at 75,385 bytes for 2048 × 512 and 50,809 bytes for 512 × 2048. The respective progressive peaks were 6,365,671 and 6,341,095 bytes.
+
+**Admission implications.** Track outstanding engine storage, per-thread caches and per-job transient workspace separately. Account for headers even on rejection. At each stage include already-live buffers once and preserve [JPEG handoff](#core-01-public-jpeg-ownership) through release. A caller-owned output can outlive an engine. The sample grid cannot set a safe hard ceiling for other scan layouts, subsampling, codec builds or concurrency. Before enforcing budgets, verify the active shared-library path and bound or isolate its unobservable allocations. Keep requested bytes, allocator capacity and resident memory distinct.
+
 ## CORE-01 ordinary JPEG destinations
 
 The [registered JPEG encoder](../imgengine/src/io/encoder/encoder_entry.c) uses one destination allocator for ordinary, quality-selectable and bounded requests. It checks RGB geometry, stride, quality and subsampling. Zero stride means packed rows. A nonzero stride must cover the RGB row. The caller still owns the input and must provide sufficient readable storage.
