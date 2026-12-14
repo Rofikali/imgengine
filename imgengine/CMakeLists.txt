@@ -663,6 +663,39 @@ if(BUILD_TESTING)
     add_test(NAME verify_generated_registration COMMAND verify_generated_registration)
 endif()
 
+# Only the oracle uses C23. The production counter stays in imgengine_internal.
+option(IMGENGINE_C23_RESERVATION_TEST "Compare C17 reservations with C23 checked arithmetic" OFF)
+if(IMGENGINE_C23_RESERVATION_TEST)
+    if(CMAKE_VERSION VERSION_LESS 3.21 OR NOT BUILD_TESTING OR IMGENGINE_C11_COMPATIBILITY)
+        message(FATAL_ERROR "C23 oracle requires CMake 3.21+, BUILD_TESTING and the C17 core")
+    endif()
+    include(CheckCSourceCompiles)
+    function(check_reservation_oracle)
+        set(CMAKE_C_STANDARD 23)
+        check_c_source_compiles("
+            #include <stddef.h>
+            #include <stdckdint.h>
+            #if __STDC_VERSION__ < 202311L
+            #error Requires C23
+            #endif
+            int main(void) {
+                size_t out;
+                return ckd_add(&out, 1u, 2u) || ckd_sub(&out, 2u, 1u);
+            }" IMGENGINE_HAS_C23_CHECKED_ARITHMETIC)
+        if(NOT IMGENGINE_HAS_C23_CHECKED_ARITHMETIC)
+            message(FATAL_ERROR "C23 oracle requires C23 with stdckdint.h, ckd_add and ckd_sub")
+        endif()
+    endfunction()
+    check_reservation_oracle()
+    add_executable(test_c23_reservation src/tests/test_c23_reservation.c)
+    set_property(TARGET test_c23_reservation PROPERTY C_STANDARD 23)
+    target_include_directories(test_c23_reservation PRIVATE ${IMGENGINE_INCLUDES})
+    target_compile_options(test_c23_reservation PRIVATE ${IMGENGINE_COMMON_FLAGS} ${IMGENGINE_INSTRUMENTATION_COMPILE_FLAGS})
+    target_link_libraries(test_c23_reservation PRIVATE imgengine_internal)
+    target_link_options(test_c23_reservation PRIVATE ${IMGENGINE_INSTRUMENTATION_LINK_FLAGS})
+    add_test(NAME c23_reservation COMMAND test_c23_reservation)
+endif()
+
 add_executable(test_safety_boundaries src/tests/test_safety_boundaries.c)
 target_include_directories(test_safety_boundaries PRIVATE ${IMGENGINE_INCLUDES})
 target_compile_options(test_safety_boundaries PRIVATE ${IMGENGINE_COMMON_FLAGS})
@@ -815,14 +848,16 @@ if(IMGENGINE_FUZZ)
     if(NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
         message(FATAL_ERROR "IMGENGINE_FUZZ requires Clang/libFuzzer")
     endif()
+    # Guide mutations using decoder branches as well as the harness itself.
+    target_compile_options(imgengine_internal PRIVATE -fsanitize=fuzzer-no-link -fno-sanitize-recover=undefined)
     add_executable(fuzz_input_validator tests/fuzz/target_input_validator.c src/security/input_validator.c)
     target_include_directories(fuzz_input_validator PRIVATE ${IMGENGINE_INCLUDES})
-    target_compile_options(fuzz_input_validator PRIVATE -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer)
+    target_compile_options(fuzz_input_validator PRIVATE -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
     target_link_options(fuzz_input_validator PRIVATE -fsanitize=fuzzer,address,undefined)
 
     add_executable(fuzz_decoder tests/fuzz/target_decoder.c)
     target_include_directories(fuzz_decoder PRIVATE ${IMGENGINE_INCLUDES})
-    target_compile_options(fuzz_decoder PRIVATE -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer)
+    target_compile_options(fuzz_decoder PRIVATE -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
     target_link_libraries(fuzz_decoder PRIVATE imgengine_internal)
     target_link_options(fuzz_decoder PRIVATE -fsanitize=fuzzer,address,undefined)
 endif()

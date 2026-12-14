@@ -31,7 +31,7 @@ image algorithms, and frontend behavior.
 | --- | --- | --- | --- |
 | C17 strict | Production core, public ABI, optimized and portable builds | ISO C17, extensions off | CTest, regressions, ABI/export and installed-consumer checks, Rust integration, ASan/UBSan, fuzz, Ubuntu verifier |
 | C11 compatibility | Regression only; not a shipping language target | ISO C11, extensions off | Whole-core CTest/regressions plus existing C11 installed-consumer test |
-| C23 experiment | Future isolated experiment only | Explicit compiler- and feature-gated profile | Independent design review, C17 isolation proof, portability/security/performance evidence; no public header exposure |
+| C23 experiment | Isolated reservation test only | Explicit compiler- and feature-gated profile | Independent design review, C17 isolation proof, portability/security/performance evidence; no public header exposure |
 
 The C11 profile demonstrates that today's core remains portable to that prior
 baseline. It does not authorize new C11-only policy, and it does not make C11
@@ -52,7 +52,23 @@ C23 may be considered only when all of these are true:
 5. The authoritative Ubuntu verifier, ABI checks, sanitizers, and fuzz gates
    remain unchanged and pass.
 
-No C23 feature is adopted by this record.
+### Checked arithmetic experiment, 14 December 2026
+
+Only `test_c23_reservation.c` uses C23. It compares `ckd_add` and `ckd_sub` with the actual C17 atomic reservation and release functions, including rejection without mutation. It covers 169 boundary pairs and four checks around each of 10,000 generated starting values. It uses synthetic counters without allocating the requested byte totals. This single-thread check complements the separate concurrency tests.
+
+With Clang 18.1.3 in the Ubuntu C container, CMake compiled the test with `-std=c23` and the counter with `-std=c17`. One ASan/UBSan and coverage build ran the test in 0.03 s. This is a test cost measurement. No production performance change follows from it. GCC 13.3 in the cached image lacks the required checked arithmetic header. The default build remains C17. CMake rejects explicit requests without the required language level, header and operations, or with the C11 regression profile.
+
+For an isolated run in the C container, use a fresh build directory.
+
+```bash
+CC=clang cmake -S /src/imgengine -B /work/oracle -G Ninja \
+    -DIMGENGINE_C23_RESERVATION_TEST=ON -DIMGENGINE_SANITIZE=ON \
+    -DIMGENGINE_LTO=OFF -DIMGENGINE_BENCH=OFF
+cmake --build /work/oracle --target test_c23_reservation --parallel 2
+ctest --test-dir /work/oracle -R '^c23_reservation$' --no-tests=error --output-on-failure
+```
+
+The Docker CI verifier opts in through `IMGENGINE_VERIFY_C23=ON` in the Clang build only. The C17 implementation and installed headers have no dependency on the test. Roll back the test target and verifier opt-in together if necessary, retaining C11, C17 and all other gates.
 
 ## WebAssembly feasibility options
 

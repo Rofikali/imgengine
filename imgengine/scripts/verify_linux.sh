@@ -12,7 +12,11 @@ fi
 source_dir="${IMGENGINE_SOURCE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 build_root="${IMGENGINE_VERIFY_BUILD_ROOT:-${source_dir}/build-linux-verify}"
 jobs="${IMGENGINE_VERIFY_JOBS:-$(nproc)}"
-fuzz_runs="${IMGENGINE_FUZZ_RUNS:-5000}"
+c23="${IMGENGINE_VERIFY_C23:-OFF}"
+if [[ "$c23" != ON && "$c23" != OFF ]]; then
+    echo "IMGENGINE_VERIFY_C23 must be ON or OFF" >&2
+    exit 64
+fi
 
 configure() {
     local build_dir="$1"
@@ -102,11 +106,14 @@ ctest --test-dir "$build_root/sandbox" -R '^sandbox_lifecycle$' --output-on-fail
 CC=clang configure "$build_root/fuzz" \
     -DCMAKE_C_COMPILER=clang \
     -DIMGENGINE_FUZZ=ON \
+    -DIMGENGINE_C23_RESERVATION_TEST="$c23" \
     -DIMGENGINE_COVERAGE=ON
 cmake --build "$build_root/fuzz" --target fuzz_input_validator fuzz_decoder --parallel "$jobs"
-LLVM_PROFILE_FILE="$build_root/fuzz/input-validator-%p.profraw" \
-    "$build_root/fuzz/fuzz_input_validator" -runs="$fuzz_runs" -max_len=4096
-LLVM_PROFILE_FILE="$build_root/fuzz/decoder-%p.profraw" \
-    "$build_root/fuzz/fuzz_decoder" -runs="$fuzz_runs" -max_len=1048576
+if [[ "$c23" == ON ]]; then
+    cmake --build "$build_root/fuzz" --target test_c23_reservation --parallel "$jobs"
+    LLVM_PROFILE_FILE="$build_root/fuzz/c23-%p.profraw" UBSAN_OPTIONS=halt_on_error=1 \
+        ctest --test-dir "$build_root/fuzz" -R '^c23_reservation$' --no-tests=error --output-on-failure
+fi
+bash "$source_dir/scripts/run_native_fuzz.sh" "$build_root/fuzz"
 
 echo "Linux verification passed: $build_root"

@@ -600,7 +600,7 @@ jobs:
           bash infra/scripts/check-native-handoff.sh "$PHASE"
           if [[ "$PHASE" == c-only ]]; then
             docker compose -f infra/docker-compose.native-c.yml run --rm --no-deps --pull never \
-              -e IMGENGINE_VERIFY_BUILD_ROOT=/work/verification c-only \
+              -e IMGENGINE_VERIFY_BUILD_ROOT=/work/verification -e IMGENGINE_VERIFY_C23=ON c-only \
               bash /src/imgengine/scripts/verify_linux.sh c-only
           fi
           echo "completed=$PHASE" >> "$GITHUB_OUTPUT"
@@ -615,7 +615,7 @@ jobs:
             --workdir /workspace/imgengine \
             --env IMGENGINE_VERIFY_BUILD_ROOT=/tmp/imgengine-verify-build \
             --env CARGO_TARGET_DIR=/tmp/imgengine-cargo-target \
-            --env IMGENGINE_FUZZ_RUNS=5000 \
+            --env IMGENGINE_VERIFY_C23=ON \
             imgengine-verify:ci \
             bash scripts/verify_linux.sh
 

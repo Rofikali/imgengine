@@ -4,6 +4,8 @@
 
 **Source reviewed:** `main` at `8fa2cc3faa651b99599b750978662cd85ce272fb` on 2026-11-16. The existing GitHub CI workflow runs **seven jobs on every PR**, independently of this file. Recheck HEAD before treating the snapshot as current.
 
+Use `make native-fuzz` in Ubuntu Docker for [seeded campaigns](../infra/NATIVE_PHASES.md#native-verification-budgets). An explicit `FUZZ_RUNS` from 1 to 100000 sets both counts for local reproduction. The examples with 1000 runs are short checks.
+
 ## 1. The point of a root Makefile
 
 For a multi-language product, `make` should be a **command menu, not another build system**. It must not duplicate CMake rules, vendored code, Rust manifests, frontend package scripts, or CI definitions. The native-only `imgengine/Makefile` is intentionally **preserved**, including its legacy profiling commands. The recommended entry point is the new root Makefile from repository root.

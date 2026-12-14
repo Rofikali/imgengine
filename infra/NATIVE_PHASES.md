@@ -1,5 +1,21 @@
 # Native phase infrastructure — local Docker only
 
+## Native verification budgets
+
+Use a cached local image when its inputs match. Reuse dependency layers and fetch only missing inputs when rebuilding. For local C changes, mount the current reviewed C tree read-only on the cached C toolchain and use a fresh writable build root. A stale image cannot establish source evidence. For artifact handoff follow the clean revision and archive procedure below.
+
+The Linux verifier and `make native-fuzz` share `imgengine/scripts/run_native_fuzz.sh`. It uses seed 194, a fresh corpus, a small JPEG, an interlaced indexed PNG and a red PNG. The verifier runs 10,000 input validator iterations and 50,000 decoder iterations. The validator compares decisions with an independent pixel-to-size ratio calculation. The decoder checks balance, exhaustion and block reuse. Instrumenting the linked internal library with `fuzzer-no-link` gives libFuzzer feedback from the decoder itself. Undefined behavior stops these fuzz builds.
+
+For the 14 December calibration on Ubuntu 24.04, Clang 18.1.3 with ASan/UBSan, coverage and these seeds, decoder `cov` rose from 268 at 5,000 runs to 346 at 50,000 in five seconds. The validator stayed at 23 in both samples, so the default doubles its old count while concentrating extra work on decoding. The comparison used the same 1 MiB input ceiling for both targets. Normal validator runs retain 4096 bytes. These counts are fuzz executions and coverage feedback, not distinct tests, line coverage percentages or elapsed-time guarantees. Recalibrate when the corpus or decoding paths change. CI also runs separate randomized campaigns for 30 and 60 seconds.
+
+Run the following from the repository root with the cached native C toolchain and a matching read-only source mount. The optional [C23 arithmetic comparison](../docs/M0_C17_PORTABILITY_AND_WASM_ADR.md#checked-arithmetic-experiment-14-december-2026) uses the verifier's Clang build. Docker CI opts in. A local `IMGENGINE_FUZZ_RUNS` override controls both counts from 1 to 100000.
+
+```sh
+docker compose -f infra/docker-compose.native-c.yml run --rm --no-deps --pull never -T \
+  -v "${PWD}/imgengine:/src/imgengine:ro" -e IMGENGINE_VERIFY_BUILD_ROOT=/work/verify \
+  -e IMGENGINE_VERIFY_C23=ON c-only bash /src/imgengine/scripts/verify_linux.sh c-only
+```
+
 For focused C CI, the C-only Compose service runs the archive producer and the Linux verifier with `c-only` and a writable build root under `/work`. For C plus Rust CI, the producer hands the verified archive to the Rust consumer and combined verification exercises both languages.
 
 ## CORE-01 archive check on 12 December 2026
