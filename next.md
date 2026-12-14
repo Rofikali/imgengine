@@ -1,5 +1,7 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+**CORE-01 JPEG handoff | PR_OPEN/CI_PENDING.** [#204](https://github.com/Rofikali/imgengine/pull/204) at `d07762a49f9f73204ab17e4132b9f7c1986df322` failed the [Release benchmark build](https://github.com/Rofikali/imgengine/actions/runs/49309345643/job/151722484327). Both raw encode calls in `imgengine/src/cmd/bench/lat_bench.c` now explicitly select caller ownership. Ubuntu Release builds of `bench_lat` and `decoder_bench` passed with benchmarks enabled. Camera smoke passed one warmup and three timed iterations. Check the replacement head before owner review.
+
 **CORE-01 JPEG handoff | IMPLEMENTED, locally VERIFIED (14 December 2026).** Inspect `codex/core01-jpeg-handoff` for [continuous capacity accounting](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership) through public release. Verify the PR, owner merge and main before measuring opaque TurboJPEG workspace. Per-job and aggregate limits remain open.
 
 **CORE-01 thread records | MERGED and VERIFIED.** [#203](https://github.com/Rofikali/imgengine/pull/203) head `32a80e42a9110d944a8b242f347880d3deca8adc` merged as `a67807bc427c9839082bd3b2dd3c1bbc95cc2604` with the same tree. [PR](https://github.com/Rofikali/imgengine/actions/runs/49303952456) and [main](https://github.com/Rofikali/imgengine/actions/runs/49304928655) each passed five native jobs and three controls. Four unrelated jobs skipped.

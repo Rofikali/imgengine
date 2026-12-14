@@ -22,6 +22,8 @@ Run the [PNG workspace check](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-
 
 Run the [JPEG destination benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-ordinary-jpeg-destinations) with `--ordinary` for the default encoder and without arguments for the bounded path. Compare both against direct TurboJPEG. Record allocation capacity, resident memory and timing separately. Run the [handoff benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#jpeg-handoff-cost) for the public registry path. Check the verifier’s forced shrink and registration failures, the exact-fit counter test and release after engine shutdown.
 
+For private encode signature changes, include the [CI Release build](.github/workflows/ci.yml) with `IMGENGINE_BENCH=ON`, LTO and DSL code generation off. Build `bench_lat` and `decoder_bench`. Exercise the encoded fixture path with `--workers 1 --iterations 3 --warmup 1`. The combined Linux verifier disables these benchmark targets.
+
 For private layout changes, run `layout_render_private` with exact-size, resized and mixed placements. Leave one worker block free to test canvas-only rendering and retry a real resize after returning a block. Compare the [per-job measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-layout-job-storage) with the engine baseline after cleanup.
 
 For [worker stack checks](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-worker-stacks), run `allocator_queue_ownership` and `scheduler_shutdown` with ThreadSanitizer. Inject thread creation failure at each worker position, compare successful starts with joins and confirm a clean retry. Check configured stack and guard sizes separately from RSS. Changes in C API initialization also require the verified archive and existing Rust consumer.
