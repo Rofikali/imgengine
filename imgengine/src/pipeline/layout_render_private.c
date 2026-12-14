@@ -81,6 +81,13 @@ img_layout_render_validate_request(const img_layout_render_v1_request_t *request
         row_bytes > UINT32_MAX || canvas_bytes == 0)
         return IMG_ERR_NOMEM;
 
+    return IMG_SUCCESS;
+}
+
+// Check the same snapshot the worker will consume. Count and canvas limits
+// have already passed before the single checked allocation.
+static img_result_t
+img_layout_render_validate_placements(const img_layout_render_v1_request_t *request) {
     for (uint32_t i = 0; i < request->placement_count; i++) {
         const img_layout_render_rect_t *rect = &request->placements[i];
         uint32_t right = 0;
@@ -341,8 +348,14 @@ img_result_t img_layout_render_v1(img_engine_t *engine, const uint8_t *encoded_s
         return result->status;
     }
     state->engine = engine;
-    state->result.expected_count = request->expected_count;
-    state->result.planned_count = request->placement_count;
+    status = img_layout_render_validate_placements(&state->request);
+    if (status != IMG_SUCCESS) {
+        img_layout_render_state_destroy(state);
+        result->status = status;
+        return status;
+    }
+    state->result.expected_count = state->request.expected_count;
+    state->result.planned_count = state->request.placement_count;
 
     status = img_layout_render_decode_nonowning(engine, encoded_source, encoded_source_size,
                                                 &state->source);

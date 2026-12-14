@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+**CORE-01 placement storage, 14 December 2026.** Keep caller rectangles borrowed through the synchronous call. Validate the owned snapshot before submitting a worker task. [Placement ownership and measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#public-placement-storage) cover all four entry points. Changes to public API implementations require C and Rust verification even with unchanged installed headers.
+
 **CORE-01 PNG growth, 14 December 2026.** Preserve [the preflight and growth contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#png-growth-and-simultaneous-allocations). Review the four simultaneous PNG allocations and same-thread cleanup on any stb change. Keep C-only tests for the private bridge, exercise allocation rejection and successful reuse, and distinguish requested bytes from RSS.
 
 **CI-NATIVE-SCOPE, 14 December 2026.** #196 merged at `3ff2524`. Verify [Rust-only selection](docs/CI_SCOPE_02_SELECTION_GATE.md) against the successful main SDK. Keep ABI v1 smoke checks on one engine per process. Never substitute an arbitrary archive or skip a required job on a cache miss.

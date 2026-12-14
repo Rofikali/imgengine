@@ -1,5 +1,7 @@
 # imgengine
 
+Native layout and sheet calls borrow the placement list and make a single owned copy for the renderer. The [ownership checks](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#public-placement-storage) cover read-only arrays at the 64-placement limit and rejection beyond it. Public signatures and output release rules are unchanged.
+
 The native PNG decoder accounts for interlaced growth, conversion buffers and possible overlap when replacing an allocation. The [workspace measurements and limits](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#png-growth-and-simultaneous-allocations) describe the tested cases. Per-job and engine-wide limits remain open.
 
 [Selective CI](docs/CI_SCOPE_02_SELECTION_GATE.md) separates C implementation, Rust consumers, public ABI integration, frontend, infrastructure and documentation checks. The [Rust-only path](infra/NATIVE_PHASES.md#rust-only-ci-artifact) uses a verified C SDK from main. The [FFI smoke test](docs/RUST_FFI.md#verification) exercises bounded JPEG recovery through that library. Full CI still applies to shared policy and unsafe changes.

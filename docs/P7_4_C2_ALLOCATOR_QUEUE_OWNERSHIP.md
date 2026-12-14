@@ -27,16 +27,26 @@ Allocator capacity retained by the four outputs fell 45.7%. A separate seven-pai
 
 ## CORE-01 layout job storage
 
-The [private renderer](../imgengine/src/pipeline/layout_render_private.c) validates geometry and counts before reserving one allocation for the task state and its copied rectangles. Check both multiplication and addition. The submitter owns the allocation while the worker borrows it. Roll back the reservation if allocation fails. On all later paths, including failed decode, submission and execution, release the charge after freeing the state. The private result records two independent measurements for the completed job.
+The [private renderer](../imgengine/src/pipeline/layout_render_private.c) checks counts, canvas bounds, crop mode and size arithmetic before reserving one allocation for the task state and its copied rectangles. It validates rectangle geometry and overlap on that owned snapshot before decoding or submitting work. The submitter owns the allocation while the worker borrows it. Roll back the reservation on allocation failure. On all later paths, including geometry rejection, failed decode, submission and execution, release the charge after freeing the state. The private result records two independent measurements for a completed job.
 
 | Field | Interpretation |
 | --- | --- |
 | `state_bytes` | Requested size of the allocated state and copied placements. Zero if allocation failed. This charge ends before the renderer returns. |
 | `peak_slab_bytes` | Greatest simultaneous capacity borrowed from slabs for the decoded source, canvas and any one resize buffer. Count the owning pool's block size for each. Crops refer to source pixels. Sequential resizes reuse capacity. Arena storage contributes no additional slab block. |
 
-Only the state allocation adds a new backing reservation. Adding the slab measurement again to the global count would count the same memory twice. These fields stay private. They exclude the public wrapper's rectangle conversion, codec scratch, encoded payload, caller input and other jobs. They do not establish a total job limit or physical memory usage.
+Only the state allocation adds a new backing reservation here. Adding the slab measurement again to the global count would count the same memory twice. These fields stay private. They exclude codec scratch, encoded payload, caller input and other jobs. They do not establish a total job limit or physical memory usage.
 
 When both fitted dimensions match the source or validated crop, copy the RGB rows directly into the canvas using the original stride. The row copier prefetches only when another row remains. Otherwise retain bilinear sampling. With 32 MiB blocks, a successful render using only exact-size copies borrows 64 MiB at peak. A worker using a slab-backed resize borrows 96 MiB at peak.
+
+### Public placement storage
+
+Layout v2 and sheet v1/v2 already accept the same rectangle type. The private type aliases it directly, without pointer casts or a second object representation. Both wrappers borrow the caller's array across the synchronous operation. They acquire the existing engine lock before the renderer takes its single snapshot. A waiting caller needs no temporary heap array. The installed declarations, output ownership and maximum of 64 placements are unchanged. A malformed rectangle may now require the bounded state allocation before geometry rejection. If that allocation fails, the operation reports out of memory. Count and canvas limits still reject before reading rectangles.
+
+On Ubuntu 24.04.5 x86-64 a GCC `-O2` probe wrapped `calloc` in the two public wrapper translation units. A replacement private render function compared pointer identity, read every rectangle and returned a format error. Across counts 1–64 in both layout calls and both sheet calls, `3da56e8` requested 256 temporary arrays totaling 133,120 bytes. The candidate passed the original pointer in all 256 calls with no wrapper allocations. The largest eliminated array was 1,024 bytes. The separate owned state still required 1,192 bytes at 64 placements.
+
+Ten alternating pairs timed 10,000 repetitions of the 256 calls per build using `CLOCK_THREAD_CPUTIME_ID`. Median wrapper CPU time per batch was 353.71 ms before and 188.32 ms after. This includes validation in the wrappers, an uncontended lock, the test double and error handling. It excludes the actual private renderer, queue, codecs and output transfer. No end-to-end speedup is established.
+
+The installed-interface test `abi_borrowed_input_ownership` places 64 read-only rectangles just before an inaccessible page. Check four successful entry points, count 65 rejection and output release. A separate TSan run with four callers sharing one single-worker engine passed 160 full requests and 40 over-limit rejections. An ASan/UBSan allocation probe forced state allocation failure and retried each count, then cleared the input rectangles and validated the independent snapshot. All 64 pairs restored the counter to zero.
 
 ### Layout memory checks on 13 December 2026
 
