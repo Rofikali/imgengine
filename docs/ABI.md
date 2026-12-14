@@ -41,6 +41,8 @@ All other current exports are implementation details, not v1 ABI promises.
 
 ## Lifecycle and Ownership
 
+For the additive layout and sheet entry points, keep the input and placement array readable and unchanged until the synchronous call returns. Callers retain ownership. The renderer [copies placements into its own state](P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#public-placement-storage) before worker submission. Release successful layout and sheet results with `imgengine_layout_output_release`. These rules leave the v1 engine and encoded-image API unchanged.
+
 - `imgengine_engine_create` creates one opaque engine handle from a
   versioned options structure.
 - v1 supports one active engine per process because the current C core owns

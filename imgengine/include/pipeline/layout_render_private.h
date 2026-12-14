@@ -6,6 +6,7 @@
 
 #include "core/buffer.h"
 #include "core/result.h"
+#include "imgengine/api/v2/layout.h"
 #include "pipeline/layout_crop_geometry.h"
 
 typedef struct img_engine img_engine_t;
@@ -17,12 +18,9 @@ typedef struct img_ctx img_ctx_t;
 #define IMG_LAYOUT_RENDER_CROP_USER_RECTANGLE 2u
 #define IMG_LAYOUT_RENDER_V1_MAX_CANVAS_PIXELS 10000000u
 
-typedef struct {
-    uint32_t x;
-    uint32_t y;
-    uint32_t width;
-    uint32_t height;
-} img_layout_render_rect_t;
+// Layout and both sheet versions already borrow this exact rectangle type.
+// Use one C type so the submitter can snapshot the array without a cast.
+typedef imgengine_layout_rect_v2_t img_layout_render_rect_t;
 
 /*
  * Private verification hook. It is called synchronously by the worker after

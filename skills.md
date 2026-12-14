@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For layout and sheet changes, run `abi_borrowed_input_ownership` and `layout_render_private` in the combined Ubuntu verifier. Check maximum read-only placements, over-limit rejection, geometry rejection before decode, allocation rollback and output release. Separate [wrapper-only measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#public-placement-storage) from real render timings.
+
 For PNG workspace changes, run the [allocation diagnostic](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#reproduce-the-allocation-check) with `--faults` on indexed, RGB, RGBA and 16-bit inputs with and without interlacing. Check the charge at entry and the largest charge during decoding. Require byte-identical recovery and a balanced counter, with separate leak and thread sanitizer runs.
 
 For the [bounded layout regression](docs/RUST_FFI.md#verification), check the SDK provenance and use the Rust Compose consumer. Require the error at one byte below the observed destination threshold and successful recovery on the same engine. Distinguish independent process repetitions from distinct tests.

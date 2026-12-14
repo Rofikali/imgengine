@@ -1,6 +1,5 @@
 #include <stddef.h>
 #include <limits.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "api/api_internal.h"
@@ -56,27 +55,14 @@ imgengine_layout_render_v2_impl(imgengine_engine_t *engine,
             IMGENGINE_LAYOUT_V2_MAX_CANVAS_PIXELS)
         return IMGENGINE_STATUS_RESOURCE_LIMIT;
 
-#if SIZE_MAX <= UINT32_MAX
-    if (request->placement_count > SIZE_MAX / sizeof(img_layout_render_rect_t))
-        return IMGENGINE_STATUS_RESOURCE_LIMIT;
-#endif
-    img_layout_render_rect_t *placements = calloc(request->placement_count, sizeof(*placements));
-    if (!placements)
-        return IMGENGINE_STATUS_OUT_OF_MEMORY;
-    for (uint32_t index = 0; index < request->placement_count; index++) {
-        placements[index].x = request->placements[index].x;
-        placements[index].y = request->placements[index].y;
-        placements[index].width = request->placements[index].width;
-        placements[index].height = request->placements[index].height;
-    }
-    img_layout_render_v1_request_t private_request = {
+    const img_layout_render_v1_request_t private_request = {
         .version = IMG_LAYOUT_RENDER_V1_PRIVATE_VERSION,
         .canvas_width = request->canvas_width,
         .canvas_height = request->canvas_height,
         .background_r = request->background_r,
         .background_g = request->background_g,
         .background_b = request->background_b,
-        .placements = placements,
+        .placements = request->placements,
         .placement_count = request->placement_count,
         .expected_count = request->expected_count,
         .max_output_bytes = max_output_bytes,
@@ -87,7 +73,6 @@ imgengine_layout_render_v2_impl(imgengine_engine_t *engine,
     const img_result_t status = img_layout_render_v1(
         engine->native_engine, request->input, request->input_size, &private_request, &result);
     pthread_mutex_unlock(&engine->operation_lock);
-    free(placements);
     if (status != IMG_SUCCESS) {
         img_layout_render_v1_result_release(&result);
         return imgengine_layout_map_result(status);

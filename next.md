@@ -1,5 +1,9 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
+**CORE-01 placement storage | IMPLEMENTED locally (14 December 2026).** Inspect `codex/core01-placement-storage` and [ownership evidence](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#public-placement-storage). Require combined C and Rust checks, review, human merge and exact main verification. Next trace remaining metadata and non-PNG codec scratch before per-job and aggregate limits.
+
+**CORE-01 PNG growth | MERGED and VERIFIED.** [#198](https://github.com/Rofikali/imgengine/pull/198) head `43a46f2bc4b9fe3ecb8090c13f8e3489c6a59337` merged as `3da56e8430ba1846823f1d7876b28c5cab476793` with the same tree. [PR](https://github.com/Rofikali/imgengine/actions/runs/49245532773) and [main](https://github.com/Rofikali/imgengine/actions/runs/49246125079) passed four C jobs and three controls. Five runtime jobs and embedded Rust steps skipped. Main refreshed the SDK. Decoded RGB matched `77516c7` for 70 generated PNGs.
+
 **CORE-01 PNG growth | IMPLEMENTED and locally verified (14 December 2026).** Check `codex/core01-codec-growth` and [the measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#png-growth-and-simultaneous-allocations). Require four C jobs and three controls, review, human merge and exact main verification. Next trace uncharged metadata and other codec scratch before per-job and aggregate limits. CORE-01 remains open.
 
 **CI-SDK-ABI | MERGED and VERIFIED.** [#197](https://github.com/Rofikali/imgengine/pull/197) head `0406819302a72fca7965eec24bda966e80cec3f1` merged as `77516c744925eac72bfb388bf96e8b8c2dc006f5` with the same tree. [PR](https://github.com/Rofikali/imgengine/actions/runs/49242299504) and [main](https://github.com/Rofikali/imgengine/actions/runs/49242753982) passed the three controls and Rust API job. Eight runtime jobs skipped. Both verified the SDK from main run 49223269912, passed offline tests and HTTP smoke, and skipped C and Nuxt builds.
