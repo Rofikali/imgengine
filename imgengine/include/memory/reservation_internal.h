@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 // Slabs, arenas, queues, worker stacks and guards, layout state, temporary
-// stb RGB and initial PNG workspace, JPEG destinations and public payloads.
+// stb RGB and PNG workspace including growth, JPEG destinations and public payloads.
 // This count does not synchronize object lifetime.
 size_t img_backing_reserved_bytes(void);
 

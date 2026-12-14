@@ -12,13 +12,22 @@
 #include "memory/slab.h"
 
 static int active;
-static size_t compressed, filtered, reservation, growths;
+static size_t compressed, filtered, reservation, growths, peak, requests, fail_at;
+
+static int reject_request(void) {
+    const size_t current = img_backing_reserved_bytes();
+    if (current > peak)
+        peak = current;
+    return ++requests == fail_at;
+}
 
 void *__real_malloc(size_t);
 void *__real_realloc(void *, size_t);
 uint8_t *__real_stbi_load_from_memory(const uint8_t *, int, int *, int *, int *, int);
 
 void *__wrap_realloc(void *ptr, size_t bytes) {
+    if (active && reject_request())
+        return NULL;
     // The PNG reader builds IDAT using realloc before allocating filtered rows.
     if (active && !filtered) {
         compressed = bytes;
@@ -28,6 +37,8 @@ void *__wrap_realloc(void *ptr, size_t bytes) {
 }
 
 void *__wrap_malloc(size_t bytes) {
+    if (active && reject_request())
+        return NULL;
     if (active && compressed && !filtered)
         filtered = bytes;
     return __real_malloc(bytes);
@@ -42,8 +53,41 @@ uint8_t *__wrap_stbi_load_from_memory(const uint8_t *data, int size, int *width,
     return result;
 }
 
+static int check_failures(img_ctx_t *ctx, const uint8_t *data, size_t size, img_buffer_t *output,
+                          size_t rgb) {
+    const size_t count = requests;
+    const size_t before = img_backing_reserved_bytes();
+    uint8_t *reference = malloc(rgb);
+    if (!reference)
+        return 1;
+    memcpy(reference, output->data, rgb);
+    img_slab_free(ctx->local_pool, output->data);
+    *output = (img_buffer_t){0};
+    for (size_t i = 1; i <= count; ++i) {
+        requests = 0;
+        fail_at = i;
+        if (img_decode_stb(ctx, data, size, output) != IMG_ERR_NOMEM || output->data ||
+            img_backing_reserved_bytes() != before)
+            goto fail;
+        fail_at = requests = 0;
+        if (img_decode_stb(ctx, data, size, output) != IMG_SUCCESS || !output->data ||
+            requests != count || (size_t)output->stride * output->height != rgb ||
+            memcmp(output->data, reference, rgb) || img_backing_reserved_bytes() != before)
+            goto fail;
+        img_slab_free(ctx->local_pool, output->data);
+        *output = (img_buffer_t){0};
+    }
+    printf("fault_recovery_pairs=%zu\n", count);
+    free(reference);
+    return 0;
+fail:
+    fprintf(stderr, "allocation fault or recovery failed at request %zu\n", requests);
+    free(reference);
+    return 1;
+}
+
 int main(int argc, char **argv) {
-    if (argc != 2)
+    if (argc != 2 && !(argc == 3 && !strcmp(argv[2], "--faults")))
         return 2;
     FILE *file = fopen(argv[1], "rb");
     if (!file)
@@ -66,10 +110,12 @@ int main(int argc, char **argv) {
     if (!ctx.local_pool || img_decode_stb(&ctx, data, (size_t)size, &output) != IMG_SUCCESS)
         goto done;
     const size_t rgb = (size_t)output.stride * output.height;
-    printf("%s idat_requests=%zu idat=%zu filtered=%zu rgb=%zu reserved=%zu\n", argv[1], growths,
-           compressed, filtered, rgb, reservation - block);
+    printf("%s idat_requests=%zu idat=%zu filtered=%zu rgb=%zu reserved=%zu peak_charge=%zu\n",
+           argv[1], growths, compressed, filtered, rgb, reservation - block, peak - block);
     failed = !compressed || !filtered || reservation != block + compressed + filtered + rgb ||
-             img_backing_reserved_bytes() != block;
+             peak < reservation || img_backing_reserved_bytes() != block;
+    if (!failed && argc == 3)
+        failed = check_failures(&ctx, data, (size_t)size, &output, rgb);
 done:
     if (output.data)
         img_slab_free(ctx.local_pool, output.data);

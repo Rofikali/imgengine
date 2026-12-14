@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For PNG workspace changes, run the [allocation diagnostic](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#reproduce-the-allocation-check) with `--faults` on indexed, RGB, RGBA and 16-bit inputs with and without interlacing. Check the charge at entry and the largest charge during decoding. Require byte-identical recovery and a balanced counter, with separate leak and thread sanitizer runs.
+
 For the [bounded layout regression](docs/RUST_FFI.md#verification), check the SDK provenance and use the Rust Compose consumer. Require the error at one byte below the observed destination threshold and successful recovery on the same engine. Distinguish independent process repetitions from distinct tests.
 
 For CI isolation, run `node --test scripts/ci-*.test.mjs scripts/docs-sync-check.test.mjs` inside the verified Ubuntu Node container. Replay NUL-delimited Git changes from both parents of the relevant merge. For Rust, inspect the [main SDK provenance and ABI](infra/NATIVE_PHASES.md#rust-only-ci-artifact), the completed consumer output and HTTP smoke result. Record skipped jobs separately.

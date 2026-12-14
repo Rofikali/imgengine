@@ -2,6 +2,8 @@
 
 ## Rust-only CI artifact
 
+The [#197 PR consumer](https://github.com/Rofikali/imgengine/actions/runs/49242299504/job/151491613588) and [merged main consumer](https://github.com/Rofikali/imgengine/actions/runs/49242753982/job/151493180468) both verified the following source and inner digest. Offline Cargo tests and HTTP smoke passed with no C rebuild or Nuxt build.
+
 The [first protected main producer](https://github.com/Rofikali/imgengine/actions/runs/49223269912/job/151429632276) ran at `3ff2524fb2959970f91cda2d63878d3867e30ef8`. Artifact `16721324127` has ZIP SHA-256 `0e2aa5fa43c1c100d34c59c74382432c3a6d31c1d600c7913321274d7a7e6370` and inner SDK SHA-256 `5439a06dcc251f1b55df00b7e14b18a144474acf99baa044e92b94a51a32a588`. Compare the consumer log with the inner digest. The earlier local rehearsal used a separate build.
 
 On a main push that selects C, CI installs the tested portable Release build, adds the source revision and uploads the compressed SDK with 30-day retention. The v1 key hashes tracked C file names, modes and Git object IDs except the two native README files and native AGENTS. Change the key version if the portable producer contract changes. Only a successful main push of this repository's CI workflow on the trusted base's first-parent history qualifies. The consumer checks the GitHub ZIP digest and size before reading the tarball. The offline Rust service verifies its SHA-256, embedded source revision, ABI macro, SONAME and dynamic dependencies before Cargo. The API smoke image uses the production runtime stage and the same installed library. A missing or stale SDK blocks Rust. Re-run a matching protected main C producer to restore it. Never source an SDK from a PR or use it as a release artifact.

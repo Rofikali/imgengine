@@ -108,9 +108,23 @@ Use one checked reservation for the temporary RGB result and two requests made b
 
 UBSan caught a null destination in a zero-length copy when an empty IDAT preceded the first nonempty one. The local [stb_image 2.30 guard](../imgengine/src/third_party/stb/stb_image.h) skips just that read, keeping chunk and CRC traversal intact. Retain the valid red-pixel regression when refreshing stb. This change triggered full CI in #194. See [current stb selection rules](CI_SCOPE_02_SELECTION_GATE.md#native-verification-by-language). No upstream code was imported.
 
-This sum describes planned requests. The buffers can have different lifetimes. Later inflation growth, including interlaced passes, transient reallocation overlap, conversion buffers, other codec scratch and allocator overhead remain outside it. It cannot establish peak memory or a job budget.
+This sum is the preflight reservation. Buffers have different lifetimes. The allocation hooks below cover subsequent demand during a full PNG load.
+
+#### PNG growth and simultaneous allocations
+
+After preflight the bridge opens a synchronous thread-local scope through `stbi_image_free`. The [reader hooks](../imgengine/src/third_party/stb/stb_image_impl.c) check addition and reserve only the excess of live bytes plus the new request over the amount already held. A replacement may coexist with its predecessor until `realloc` succeeds. A failed replacement leaves the old allocation owned. Retain the largest charge until cleanup, free any remaining allocation (including the input of a failed 16-to-8 conversion), and release the excess before the bridge releases its plan. An allocation failure returns `IMG_ERR_NOMEM` and the destination block is reusable.
+
+The bundled PNG reader has at most four simultaneous owned buffers. Adam7 can retain the expanded stream, final canvas, current pass and filter scratch at once. IDAT is already freed at this stage. Replacements reuse a slot. Additional slots are refused. Recheck the bound and allocation order on reader updates. No heap metadata is required by the hooks. Thread-local metadata, allocator internals, header probing and non-PNG codec scratch remain outside this count. This does not establish a job limit, total engine cap or peak RSS.
+
+The safety suite rejects a one-byte shortfall and accepts exact capacity for a red 2×2 interlaced PNG (4,096 + 14 + 28 bytes) and an 80×80 indexed PNG (6,480 filtered + 6,400 indices + 19,200 RGB). The original decoder failed the interlaced rejection check. Split IDAT now requires 4,096 + 8,192 bytes during growth before it can reject the malformed stream. The existing 4,104-byte simple case remains unchanged.
+
+On Ubuntu 24.04.5, ten 127×89 camera fixtures (PNG8/24/32/48/64 with and without interlacing) matched a separate malloc/realloc/free trace. For interlaced PNG64 the entry estimate was 255,494 bytes, live requests reached 318,186 bytes, and the new reservation reached 402,611 bytes including possible replacement overlap. The non-interlaced PNG64 charge stayed at 255,494. With ASan/UBSan and leak detection the diagnostic below passed 126 allocation failure and recovery pairs across the ten inputs. A separate four-thread probe injected each of 22 failures five times per thread for interlaced PNG64. Both ASan/UBSan with leaks and separate TSan runs passed 440 pairs with identical recovered RGB and zero final charge.
+
+An alternating GCC `-O2` comparison against `77516c7` used the same interlaced PNG64, one 64 KiB slab, five warmups and 100 decodes per batch. Across 11 pairs, median thread CPU time per batch was 139.83 ms before (127.90–147.80) and 135.47 ms after (130.74–200.06). Final RGB bytes matched in each pair. Overlapping ranges on this developer host do not establish a speedup.
 
 #### Reproduce the allocation check
+
+After building the diagnostic below, pass `--faults` after the PNG path to fail each observed allocation once. Each retry must return the original RGB bytes and leave only the slab reservation. To reproduce the ten inputs, run the format loop with `-interlace None` and then `-interlace PNG`. For sanitizer checks use Clang with `-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all` and `ASAN_OPTIONS=detect_leaks=1`.
 
 From `imgengine/` in the native C container, use the [single-thread diagnostic](../imgengine/tests/benchmark/png_workspace_bench.c) with a local PNG that fits its 32 MiB slab. It observes the last IDAT reallocation before the first filtered allocation and checks the reservation at full decode entry. Recheck that order when updating the codec.
 

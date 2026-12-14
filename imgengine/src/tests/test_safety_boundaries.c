@@ -79,7 +79,7 @@ static int test_png_chunk_growth(img_ctx_t *ctx, const uint8_t *png, size_t size
     // Prepend a zero-length IDAT followed by 4084 invalid compressed bytes.
     // Together with the fixture's 13 bytes this crosses the first 4096-byte
     // allocation by one byte. The corrupt stream should only be reached once
-    // all 8192 bytes plus the filtered row and RGB result can be reserved.
+    // the old 4096 and replacement 8192 bytes can coexist.
     enum { header = 33, extra = 4084, inserted = 12 + 12 + extra };
     uint8_t split[inserted + 70] = {0};
     if (size != 70)
@@ -107,7 +107,7 @@ static int test_png_chunk_growth(img_ctx_t *ctx, const uint8_t *png, size_t size
     memcpy(split + header + inserted, png + header, size - header);
 
     const size_t before = img_backing_reserved_bytes();
-    const size_t filler = SIZE_MAX - before - (8192 + 5 + 3) + 1;
+    const size_t filler = SIZE_MAX - before - (4096 + 8192) + 1;
     if (!img_backing_reserve(filler))
         return 1;
     img_buffer_t output = {0};
@@ -126,6 +126,69 @@ static int test_png_chunk_growth(img_ctx_t *ctx, const uint8_t *png, size_t size
     if (!img_backing_release(filler - 1))
         return 1;
     return failed || img_backing_reserved_bytes() != before;
+}
+
+static int check_png_threshold(img_ctx_t *ctx, const uint8_t *png, size_t size, uint32_t side,
+                               size_t needed);
+
+static int test_png_inflate_growth(img_ctx_t *ctx) {
+    // A 2x2 red Adam7 RGB PNG. Three pass rows need 15 bytes instead of
+    // the initial 14. Inflation doubles to 28 while IDAT is still live.
+    static const uint8_t png[] = {
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48,
+        0x44, 0x52, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x02, 0x00, 0x00,
+        0x01, 0x8a, 0xd3, 0xaa, 0xe5, 0x00, 0x00, 0x00, 0x16, 0x49, 0x44, 0x41, 0x54, 0x08,
+        0xd7, 0x05, 0xc1, 0x01, 0x01, 0x00, 0x00, 0x00, 0x82, 0x20, 0xfa, 0x3f, 0xda, 0x40,
+        0x88, 0x05, 0x0e, 0x1d, 0xf8, 0x02, 0xff, 0xf4, 0xab, 0x56, 0xef, 0x00, 0x00, 0x00,
+        0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82};
+    return check_png_threshold(ctx, png, sizeof(png), 2, 4096 + 14 + 28);
+}
+
+static int test_png_palette_conversion(void) {
+    // For 80x80 indexed red the filtered rows, palette indices and RGB
+    // coexist. The indices alone exceed the released 4096-byte IDAT.
+    static const uint8_t png[] = {
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x50, 0x00, 0x00, 0x00, 0x50, 0x08, 0x03, 0x00, 0x00, 0x00, 0xb9,
+        0xcf, 0x02, 0x9f, 0x00, 0x00, 0x00, 0x03, 0x50, 0x4c, 0x54, 0x45, 0xff, 0x00, 0x00, 0x19,
+        0xe2, 0x09, 0x37, 0x00, 0x00, 0x00, 0x1d, 0x49, 0x44, 0x41, 0x54, 0x58, 0xc3, 0xed, 0xc1,
+        0x81, 0x00, 0x00, 0x00, 0x00, 0xc3, 0xa0, 0xf9, 0x53, 0xdf, 0xe0, 0x04, 0x55, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0xf0, 0x0c, 0x19, 0x50, 0x00, 0x01, 0x1f, 0x5a, 0x89, 0x8a, 0x00,
+        0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82};
+    const size_t before = img_backing_reserved_bytes();
+    img_ctx_t ctx = {.local_pool = img_slab_create(32768, 32768)};
+    if (!ctx.local_pool)
+        return 1;
+    int failed = check_png_threshold(&ctx, png, sizeof(png), 80, 6480 + 6400 + 19200);
+    img_slab_destroy(ctx.local_pool);
+    return failed || img_backing_reserved_bytes() != before;
+}
+
+static int check_png_threshold(img_ctx_t *ctx, const uint8_t *png, size_t size, uint32_t side,
+                               size_t needed) {
+    const size_t before = img_backing_reserved_bytes();
+    for (size_t room = needed - 1; room <= needed; ++room) {
+        const size_t filler = SIZE_MAX - before - room;
+        if (!img_backing_reserve(filler))
+            return 1;
+        img_buffer_t out = {0};
+        img_result_t rc = img_decode_stb(ctx, png, size, &out);
+        int failed = img_backing_reserved_bytes() != before + filler;
+        if (room < needed) {
+            failed |= rc != IMG_ERR_NOMEM || out.data != NULL;
+        } else {
+            failed |= rc != IMG_SUCCESS || !out.data || out.width != side || out.height != side ||
+                      out.stride != 3 * side || out.owner_pool != ctx->local_pool;
+            if (!failed)
+                for (size_t i = 0; i < 3 * side * side; ++i)
+                    failed |= out.data[i] != (i % 3 == 0 ? 255 : 0);
+        }
+        if (out.data)
+            img_slab_free(ctx->local_pool, out.data);
+        if (!img_backing_release(filler) || img_backing_reserved_bytes() != before || failed)
+            return 1;
+    }
+    return 0;
 }
 
 static int test_stb_decode_reservations(uint8_t *png, size_t size) {
@@ -156,6 +219,10 @@ static int test_stb_decode_reservations(uint8_t *png, size_t size) {
         goto done;
     }
 
+    if (test_png_inflate_growth(&ctx) || test_png_palette_conversion()) {
+        fprintf(stderr, "PNG inflation, palette overlap or recovery mismatch\n");
+        goto done;
+    }
     if (test_png_chunk_growth(&ctx, png, size)) {
         fprintf(stderr, "PNG IDAT growth or rollback mismatch\n");
         goto done;
