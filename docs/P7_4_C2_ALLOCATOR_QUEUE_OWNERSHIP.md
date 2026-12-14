@@ -100,11 +100,44 @@ Across nine paired processes with the C verifier running concurrently, allocatio
 
 The [stb bridge](../imgengine/src/io/decoder/stb_bridge.c) validates PNG framing, dimensions, input limits, checked RGB size and block capacity before borrowing a destination. A busy pool returns `IMG_ERR_NOMEM` before pixel expansion. This also takes precedence over a corrupt compressed stream that passes header validation. Early borrowing holds the block for the duration of the decode.
 
-The slab already accounts for the destination. Reserve an additional `width * height * 3` bytes for the temporary RGB result before calling stb. Return the block on reservation overflow. Copy only after checking both returned dimensions. Free the temporary result and drop its charge on both success and failure. A failed decode or dimension mismatch returns the block and reports `IMG_ERR_FORMAT`. Only success transfers a block to the caller. The reservation excludes internal codec scratch, allocation overhead and any channel conversion buffers. Per-job attribution and a total memory limit remain open.
+The slab already accounts for the destination. Reserve an additional `width * height * 3` bytes for the temporary RGB result before calling stb. Return the block on reservation overflow. Copy only after checking both returned dimensions. Free the temporary result and drop its charge on both success and failure. A failed decode or dimension mismatch returns the block and reports `IMG_ERR_FORMAT`. Only success transfers a block to the caller. PNG also reserves the workspace below. Other decoder paths still reserve the RGB result alone. Per-job attribution and a total memory limit remain open.
+
+### CORE-01 PNG workspace
+
+Use one checked reservation for the temporary RGB result and two requests made by the bundled PNG reader. During the existing bounds check, track the compressed IDAT capacity. Start at the larger of 4096 and the first nonempty payload and double until the cumulative bytes fit. The initial filtered buffer needs `height * (ceil(width * depth / 8) * encoded_components + 1)` bytes. A palette stores one index per pixel. The filter byte belongs to each row. Reject a filtered size above the codec's signed length range. Neither the source nor the destination slab gets a second charge.
+
+UBSan caught a null destination in a zero-length copy when an empty IDAT preceded the first nonempty one. The local [stb_image 2.30 guard](../imgengine/src/third_party/stb/stb_image.h) skips just that read, keeping chunk and CRC traversal intact. Retain the valid red-pixel regression when refreshing stb. Vendored changes require full CI. No upstream code was imported.
+
+This sum describes planned requests. The buffers can have different lifetimes. Later inflation growth, including interlaced passes, transient reallocation overlap, conversion buffers, other codec scratch and allocator overhead remain outside it. It cannot establish peak memory or a job budget.
+
+#### Reproduce the allocation check
+
+From `imgengine/` in the native C container, use the [single-thread diagnostic](../imgengine/tests/benchmark/png_workspace_bench.c) with a local PNG that fits its 32 MiB slab. It observes the last IDAT reallocation before the first filtered allocation and checks the reservation at full decode entry. Recheck that order when updating the codec.
+
+```bash
+cc -std=c17 -O2 -Iinclude -I. tests/benchmark/png_workspace_bench.c src/io/decoder/stb_bridge.c src/security/input_validator.c src/memory/{slab_create,slab_hot,slab_destroy,slab_lifecycle,slab_block_size,numa}.c src/third_party/stb/stb_image_impl.c -Wl,--wrap=malloc -Wl,--wrap=realloc -Wl,--wrap=stbi_load_from_memory -lturbojpeg -lnuma -lm -pthread -o /work/check
+convert tests/fixtures/cc0_camera_landscape.jpg -strip -depth 8 PNG24:/work/camera.png
+sha256sum /work/camera.png
+/work/check /work/camera.png
+for fmt in PNG8 PNG24 PNG32 PNG48 PNG64; do
+ convert tests/fixtures/cc0_camera_landscape.jpg -resize 127x89! -strip "$fmt:/work/$fmt.png"
+ /work/check "/work/$fmt.png"
+done
+convert -size 13x7 pattern:checkerboard -depth 1 -type bilevel /work/mono.png
+convert tests/fixtures/cc0_camera_landscape.jpg -resize 127x89! -strip -interlace PNG PNG32:/work/interlaced.png
+/work/check /work/mono.png
+/work/check /work/interlaced.png
+```
+
+On 14 December 2026 all eight comparisons matched. For the 2048 by 1365 camera PNG below, the bridge at `ef8248bc1ccf06b58c11e6d3615da5917c42527f` counted only 8,386,560 RGB bytes. The new charge includes the 4,194,304-byte IDAT capacity after eight requests and 8,387,925 filtered bytes, for 20,968,789 bytes in total.
+
+A separate GCC `-O2` probe linked each bridge against the same corrected reader. Reserve `SIZE_MAX - 33554432 - 20968789 + 1` after creating the slab. Time four calls with `CLOCK_MONOTONIC`, returning each successful block immediately. Release the synthetic charge, decode and hash the RGB output. Across five paired runs with the verifier active, the old bridge entered full decode 20 times (median 399.745 ms per four calls). The new bridge returned `IMG_ERR_NOMEM` before all 20 full decodes (median 0.0529 ms). All ten recovery hashes matched `2c5c692f7edd5dc2ca972ebca58ab65d250c40ca8dc59638343de4b56ea20aee`. This measures synthetic counter exhaustion only. Ordinary decode speed was not measured.
+
+The safety test checks 4103 versus 4104 available bytes and a split stream crossing 4096 bytes by one. The fuzz harness replays successful PNGs at zero headroom. A local four-thread probe wrapped the actual reader, malloc and realloc. Each round covered success, a failed filtered allocation, failed IDAT allocation and a returned width mismatch. With four separate 64-byte pools, the counter reached 16,672 at the entry barrier, 256 after each round and zero after teardown. All 50 rounds passed separately with ASan/UBSan and TSan.
 
 ### Decode checks on 13 December 2026
 
-The `safety_boundaries` regression failed on `8cdc807f90351bf48f0a78a23943d02a31343d9f` at the exhausted-pool check. It uses a one-pixel PNG with a damaged compressed stream, restores the stream, leaves two then three bytes of counter headroom and checks exact RGB values and block reuse. The decoder fuzz target checks charge balance, success versus pointer state and single-block reuse after every dispatch.
+The `safety_boundaries` regression failed on `8cdc807f90351bf48f0a78a23943d02a31343d9f` at the exhausted-pool check. The original test used a one-pixel PNG with a damaged compressed stream, restored the stream, left two then three bytes of counter headroom and checked exact RGB values and block reuse. The decoder fuzz target checks charge balance, success versus pointer state and single-block reuse after every dispatch.
 
 A local stub for the pixel decoder synchronized four callers with separate one-block pools. It injected a null result, wrong width, wrong height and a successful result in every round. All 50 rounds passed separately with ASan/UBSan and ThreadSanitizer. Tracked bytes were 268 during decode, 256 after each round and zero after destruction.
 
@@ -184,14 +217,14 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 ## CORE-01 combined backing reservations
 
-The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, private layout state, temporary stb RGB, in-flight JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, private layout state, temporary stb RGB, initial PNG workspace, in-flight JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
 - Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
 - Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, codec scratch, unused output capacity, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
+The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, remaining codec scratch, unused output capacity, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
 
 ### Reservation checks on 13 December 2026
 

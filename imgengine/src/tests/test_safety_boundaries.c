@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 #include "api/api_internal.h"
@@ -74,6 +75,59 @@ static int test_input_validation(void) {
     return failures;
 }
 
+static int test_png_chunk_growth(img_ctx_t *ctx, const uint8_t *png, size_t size) {
+    // Prepend a zero-length IDAT followed by 4084 invalid compressed bytes.
+    // Together with the fixture's 13 bytes this crosses the first 4096-byte
+    // allocation by one byte. The corrupt stream should only be reached once
+    // all 8192 bytes plus the filtered row and RGB result can be reserved.
+    enum { header = 33, extra = 4084, inserted = 12 + 12 + extra };
+    uint8_t split[inserted + 70] = {0};
+    if (size != 70)
+        return 1;
+    memcpy(split, png, header);
+    memcpy(split + header + 4, "IDAT", 4);
+    // An empty IDAT before the real stream is valid. Include its CRC.
+    const uint8_t crc[] = {0x35, 0xaf, 0x06, 0x1e};
+    memcpy(split + header + 8, crc, sizeof(crc));
+    memcpy(split + header + 12, png + header, size - header);
+    const size_t baseline = img_backing_reserved_bytes();
+    img_buffer_t red = {0};
+    img_result_t status = img_decode_stb(ctx, split, size + 12, &red);
+    const int valid = status == IMG_SUCCESS && red.data && red.width == 1 && red.height == 1 &&
+                      red.data[0] == 255 && red.data[1] == 0 && red.data[2] == 0;
+    if (red.data)
+        img_slab_free(ctx->local_pool, red.data);
+    if (!valid || img_backing_reserved_bytes() != baseline)
+        return 1;
+
+    memset(split + header + 12, 0, sizeof(split) - header - 12);
+    split[header + 12 + 2] = extra >> 8;
+    split[header + 12 + 3] = extra & 255;
+    memcpy(split + header + 12 + 4, "IDAT", 4);
+    memcpy(split + header + inserted, png + header, size - header);
+
+    const size_t before = img_backing_reserved_bytes();
+    const size_t filler = SIZE_MAX - before - (8192 + 5 + 3) + 1;
+    if (!img_backing_reserve(filler))
+        return 1;
+    img_buffer_t output = {0};
+    img_result_t rc = img_decode_stb(ctx, split, sizeof(split), &output);
+    int failed =
+        rc != IMG_ERR_NOMEM || output.data || img_backing_reserved_bytes() != before + filler;
+    if (!img_backing_release(1))
+        return 1;
+    if (!failed) {
+        rc = img_decode_stb(ctx, split, sizeof(split), &output);
+        failed = rc != IMG_ERR_FORMAT || output.data ||
+                 img_backing_reserved_bytes() != before + filler - 1;
+    }
+    if (output.data)
+        img_slab_free(ctx->local_pool, output.data);
+    if (!img_backing_release(filler - 1))
+        return 1;
+    return failed || img_backing_reserved_bytes() != before;
+}
+
 static int test_stb_decode_reservations(uint8_t *png, size_t size) {
     img_slab_pool_t *pool = img_slab_create(64, 64);
     if (!pool)
@@ -102,13 +156,20 @@ static int test_stb_decode_reservations(uint8_t *png, size_t size) {
         goto done;
     }
 
-    // The 1x1 RGB copy needs exactly three bytes in addition to the slab.
-    const size_t filler = SIZE_MAX - 64 - 2;
+    if (test_png_chunk_growth(&ctx, png, size)) {
+        fprintf(stderr, "PNG IDAT growth or rollback mismatch\n");
+        goto done;
+    }
+
+    // The 1x1 RGBA source needs a 4096-byte IDAT allocation, five bytes
+    // for the filtered row and three for the requested RGB result.
+    const size_t workspace = 4096 + 5 + 3;
+    const size_t filler = SIZE_MAX - 64 - workspace + 1;
     if (!img_backing_reserve(filler))
         goto done;
     status = img_decode_stb(&ctx, png, size, &output);
-    if (status != IMG_ERR_NOMEM || output.data || img_backing_reserved_bytes() != SIZE_MAX - 2) {
-        fprintf(stderr, "RGB reservation overflow was not rejected atomically\n");
+    if (status != IMG_ERR_NOMEM || output.data || img_backing_reserved_bytes() != filler + 64) {
+        fprintf(stderr, "PNG workspace overflow was not rejected atomically\n");
         img_backing_release(filler);
         goto done;
     }

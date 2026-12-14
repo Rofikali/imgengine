@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+Run the [PNG workspace check](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-png-workspace) against the local fixture and compare IDAT growth and initial filtered bytes with the reservation. Exercise empty chunks, exact capacity, one-byte shortfalls and cleanup under sanitizers.
+
 Run the [JPEG destination benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-ordinary-jpeg-destinations) with `--ordinary` for the default encoder and without arguments for the bounded path. Compare both against direct TurboJPEG. Record allocation capacity, resident memory and timing separately.
 
 For private layout changes, run `layout_render_private` with exact-size, resized and mixed placements. Leave one worker block free to test canvas-only rendering and retry a real resize after returning a block. Compare the [per-job measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-layout-job-storage) with the engine baseline after cleanup.

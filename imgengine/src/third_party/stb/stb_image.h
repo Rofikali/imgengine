@@ -5567,7 +5567,8 @@ static int stbi__parse_png_file(stbi__png *z, int scan, int req_comp) {
                     return stbi__err("outofmem", "Out of memory");
                 z->idata = p;
             }
-            if (!stbi__getn(s, z->idata + ioff, c.length))
+            // IMGENGINE: a leading empty IDAT has no backing storage yet.
+            if (c.length && !stbi__getn(s, z->idata + ioff, c.length))
                 return stbi__err("outofdata", "Corrupt PNG");
             ioff += c.length;
             break;
