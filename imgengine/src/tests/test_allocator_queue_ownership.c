@@ -227,15 +227,16 @@ static int test_public_output_reservations(void) {
     uint8_t *data = malloc(31);
     if (!data)
         return 1;
-    if (img_public_output_track(NULL, 1) || img_public_output_track(data, 0))
+    if (img_public_output_track(NULL, 1, 0) || img_public_output_track(data, 0, 0) ||
+        img_public_output_track(data, 31, 30) || img_public_output_track(data, 31, SIZE_MAX))
         goto fail;
 
 #if defined(IMGENGINE_ALLOCATOR_FAILURE_TEST)
     fail_next(&fail_malloc);
-    if (img_public_output_track(data, 31) || expect_backing("record allocation failure", 0))
+    if (img_public_output_track(data, 31, 0) || expect_backing("record allocation failure", 0))
         goto fail;
 #endif
-    if (img_public_output_track(data, SIZE_MAX)) {
+    if (img_public_output_track(data, SIZE_MAX, 0)) {
         img_public_output_release(data);
         return 1;
     }
@@ -244,20 +245,21 @@ static int test_public_output_reservations(void) {
     const size_t filler = SIZE_MAX - charge + 1;
     if (!img_backing_reserve(filler))
         goto fail;
-    if (img_public_output_track(data, 31)) {
+    if (img_public_output_track(data, 31, 0)) {
         img_public_output_release(data);
         img_backing_release(filler);
         return 1;
     }
     if (expect_backing("one byte short for record", filler) || !img_backing_release(1))
         goto fail;
-    if (!img_public_output_track(data, 31))
+    if (!img_backing_reserve(31) || !img_public_output_track(data, 19, 31))
         goto fail;
     int failed = expect_backing("exact output and record", SIZE_MAX);
     if (!img_backing_release(filler - 1))
         failed = 1;
 
-    failed |= img_public_output_track(data, 31) || expect_backing("single registration", charge);
+    failed |=
+        img_public_output_track(data, 19, 31) || expect_backing("single registration", charge);
     img_public_output_release(data);
     img_public_output_release(NULL);
     return failed || expect_backing("output release", 0);
@@ -290,7 +292,7 @@ static int test_concurrent_output_release(void) {
         for (size_t j = 0; j < OUTPUT_GROUPS; j++) {
             size_t bytes = 1 + i + j;
             uint8_t *data = malloc(bytes);
-            if (!data || !img_public_output_track(data, bytes)) {
+            if (!data || !img_public_output_track(data, bytes, 0)) {
                 free(data);
                 goto fail;
             }

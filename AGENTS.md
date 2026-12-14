@@ -28,7 +28,7 @@ Keep [queue storage](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-queue-sto
 
 For stb decoder changes, preserve validated input bounds and [temporary RGB ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-temporary-rgb-ownership). Test an exhausted destination, decode failure, counter overflow and recovery before changing the order of allocations.
 
-For public JPEG outputs, verify the payload charge across publication failure, engine shutdown and release from another thread. Keep the raw C free contract and the installed ABI intact. See [output ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership).
+For public JPEG outputs, follow [capacity ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership) from compression through release. Verify overlap during shrink, failure to compact or register, engine shutdown and cross-thread release. Preserve raw caller frees and the installed ABI.
 
 For bounded JPEG changes, retain the full destination preflight and failure rollback. Check byte equivalence and distinguish encoder reservations, caller-held allocations and resident memory in the [ownership contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-bounded-jpeg-destination-capacity).
 

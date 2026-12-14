@@ -2,6 +2,8 @@
 // together so this test can observe the private ledger without exporting it.
 #include "api/api_internal.h"
 #include "api/imgengine_engine_private.h"
+#include "api/output_internal.h"
+#include "io/encoder/encoder_entry.h"
 #include "memory/reservation_internal.h"
 #include "memory/slab_internal.h"
 #include "runtime/queue_internal.h"
@@ -10,9 +12,12 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <turbojpeg.h>
 
-enum fault { NONE, HANDLE, MUTEX, KEY };
+enum fault { NONE, HANDLE, MUTEX, KEY, SHRINK, SHRINK_AND_RECORD, RECORD };
 static _Thread_local enum fault injected;
+static _Thread_local size_t jpeg_base, jpeg_bound;
 
 static void check_result(int ok, int line) {
     if (!ok) {
@@ -22,6 +27,26 @@ static void check_result(int ok, int line) {
 }
 
 #define REQUIRE(ok) check_result((ok), __LINE__)
+
+void *__real_realloc(void *ptr, size_t bytes);
+void *__wrap_realloc(void *ptr, size_t bytes) {
+    if (injected != SHRINK && injected != SHRINK_AND_RECORD)
+        return __real_realloc(ptr, bytes);
+    REQUIRE(ptr && bytes && bytes < jpeg_bound);
+    REQUIRE(img_backing_reserved_bytes() == jpeg_base + jpeg_bound + bytes);
+    injected = injected == SHRINK ? NONE : RECORD;
+    return NULL;
+}
+
+void *__real_malloc(size_t bytes);
+void *__wrap_malloc(size_t bytes) {
+    if (injected != RECORD)
+        return __real_malloc(bytes);
+    REQUIRE(bytes == sizeof(img_output_record_t));
+    REQUIRE(img_backing_reserved_bytes() == jpeg_base + jpeg_bound + bytes);
+    injected = NONE;
+    return NULL;
+}
 
 void *__real_calloc(size_t count, size_t size);
 void *__wrap_calloc(size_t count, size_t size) {
@@ -56,6 +81,45 @@ static void reject_create(const imgengine_engine_options_t *options, enum fault 
     injected = fault;
     REQUIRE(imgengine_engine_create(options, &other) == expected);
     REQUIRE(injected == NONE && !other && img_backing_reserved_bytes() == before);
+}
+
+static void test_jpeg_handoff(imgengine_engine_t *engine) {
+    uint8_t pixels[8 * 8 * 3] = {0};
+    img_buffer_t frame = {.data = pixels, .width = 8, .height = 8, .channels = 3, .stride = 24};
+    img_ctx_t ctx = {0};
+    uint8_t *input = NULL;
+    size_t length = 0;
+    REQUIRE(!img_encode_from_buffer(&ctx, &frame, &input, &length));
+    imgengine_output_t compact = {0}, full = {0};
+    jpeg_bound = tjBufSize(8, 8, TJSAMP_444);
+    REQUIRE(imgengine_process_encoded_image_to_jpeg(engine, input, length, &compact) ==
+            IMGENGINE_STATUS_OK);
+    REQUIRE(compact.data && compact.size && compact.size < jpeg_bound);
+    const size_t compact_charge = compact.size + sizeof(img_output_record_t);
+    jpeg_base = img_backing_reserved_bytes();
+
+    injected = SHRINK_AND_RECORD;
+    REQUIRE(imgengine_process_encoded_image_to_jpeg(engine, input, length, &full) ==
+            IMGENGINE_STATUS_OUT_OF_MEMORY);
+    REQUIRE(injected == NONE && !full.data && !full.size &&
+            img_backing_reserved_bytes() == jpeg_base);
+
+    injected = SHRINK;
+    REQUIRE(imgengine_process_encoded_image_to_jpeg(engine, input, length, &full) ==
+            IMGENGINE_STATUS_OK);
+    REQUIRE(injected == NONE && full.size == compact.size &&
+            !memcmp(full.data, compact.data, full.size));
+    free(input);
+    const size_t full_charge = jpeg_bound + sizeof(img_output_record_t);
+    REQUIRE(img_backing_reserved_bytes() == jpeg_base + full_charge);
+    imgengine_engine_destroy(engine);
+    REQUIRE(img_backing_reserved_bytes() == compact_charge + full_charge);
+    compact.size = SIZE_MAX;
+    full.size = 0;
+    imgengine_output_release(&compact);
+    REQUIRE(img_backing_reserved_bytes() == full_charge);
+    imgengine_output_release(&full);
+    REQUIRE(img_backing_reserved_bytes() == 0);
 }
 
 int main(void) {
@@ -94,8 +158,7 @@ int main(void) {
     REQUIRE(injected == NONE && img_backing_reserved_bytes() == bound);
     img_api_release_thread_ctx();
     REQUIRE(img_backing_reserved_bytes() == base);
-    imgengine_engine_destroy(engine);
-    REQUIRE(img_backing_reserved_bytes() == 0);
+    test_jpeg_handoff(engine);
     puts("Engine reservation rollback and recovery passed");
     return 0;
 }

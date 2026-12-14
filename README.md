@@ -28,7 +28,7 @@ Native worker queues now keep their header and slots in a single 64-byte-aligned
 
 The [native stb decoder](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-temporary-rgb-ownership) now checks for a free destination before expanding PNG or fallback JPEG pixels. It tracks the temporary RGB copy separately from the pool. Codec scratch remains outside this count.
 
-Public JPEG, layout and sheet results remain caller-owned after engine shutdown. Use the matching release function even if the engine has already been destroyed. [Output accounting](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership) tracks the original encoded length through release.
+Public JPEG, layout and sheet results remain caller-owned after engine shutdown. Use the matching release function even if the engine has already been destroyed. [Output accounting](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership) tracks the allocated JPEG capacity and its ownership record through release. Only the encoded length is readable.
 
 After bounded JPEG compression, the C encoder tries to shrink the output buffer to the encoded length. If shrinking fails, the caller still receives the original JPEG. The [capacity benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#reproduce-the-retained-capacity-measurement) covers four retained results.
 

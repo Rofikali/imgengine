@@ -34,6 +34,11 @@ typedef struct {
 
 extern img_io_vtable_t g_io_vtable;
 
+// Pass the built-in JPEG reservation to the next owner. A custom unbounded
+// encoder supplies a plain allocation, signalled by zero retained capacity.
+img_result_t img_io_encode_retained(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **data,
+                                    size_t *bytes, size_t limit, size_t *capacity);
+
 void img_io_register(img_decode_fn decode, img_encode_fn encode, img_encode_pdf_fn encode_pdf);
 
 #endif /* IMGENGINE_IO_VTABLE_H */

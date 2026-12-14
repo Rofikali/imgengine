@@ -33,7 +33,7 @@ static int check_capacity(size_t requested) {
     output = malloc(payload);
     if (!output)
         goto done;
-    if (!img_public_output_track(output, payload)) {
+    if (!img_public_output_track(output, payload, 0)) {
         free(output);
         output = nullptr;
         goto done;
@@ -61,7 +61,7 @@ done:
 int main(void) {
     constexpr size_t maximum = 1025;
     static_assert(maximum <= SIZE_MAX / (2 * sizeof(cell_t)));
-    if (img_mpmc_init(nullptr, 1) == 0 || img_public_output_track(nullptr, 1))
+    if (img_mpmc_init(nullptr, 1) == 0 || img_public_output_track(nullptr, 1, 0))
         return 1;
     for (size_t n = 1; n <= maximum; ++n) {
         if (check_capacity(n)) {

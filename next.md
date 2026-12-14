@@ -1,6 +1,8 @@
 # IMGENGINE — Agent-owned NOW / IN_PROGRESS / COMPLETED / NEXT
 
-**CORE-01 thread records | IMPLEMENTED locally (14 December 2026).** Review `codex/core01-thread-records`, [ownership and timings](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-engine-and-thread-records) and the sanitized handle test. Require C and Rust CI, review, authorized merge and verified main. Next trace private JPEG destination capacity through handoff and remaining opaque codec scratch before per-job and aggregate limits. CORE-01 remains open.
+**CORE-01 JPEG handoff | IMPLEMENTED, locally VERIFIED (14 December 2026).** Inspect `codex/core01-jpeg-handoff` for [continuous capacity accounting](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership) through public release. Verify the PR, owner merge and main before measuring opaque TurboJPEG workspace. Per-job and aggregate limits remain open.
+
+**CORE-01 thread records | MERGED and VERIFIED.** [#203](https://github.com/Rofikali/imgengine/pull/203) head `32a80e42a9110d944a8b242f347880d3deca8adc` merged as `a67807bc427c9839082bd3b2dd3c1bbc95cc2604` with the same tree. [PR](https://github.com/Rofikali/imgengine/actions/runs/49303952456) and [main](https://github.com/Rofikali/imgengine/actions/runs/49304928655) each passed five native jobs and three controls. Four unrelated jobs skipped.
 
 **CORE-01 codec workspace | MERGED and VERIFIED.** [#202](https://github.com/Rofikali/imgengine/pull/202) head `5369dc18641af044b937e10118778514124a3f98` merged as `306b7f92dc2001f57748e861ac8f71159d00b461` with the same tree. [PR](https://github.com/Rofikali/imgengine/actions/runs/49299369699) and [main](https://github.com/Rofikali/imgengine/actions/runs/49300063935) each passed the four C jobs and three controls. Five unrelated jobs skipped.
 

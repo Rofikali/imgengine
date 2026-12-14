@@ -102,6 +102,7 @@ cc -std=c17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
     -I"$source_dir/include" -I"$source_dir" \
     "$source_dir/src/tests/test_engine_reservations.c" "$source_dir/src/api/imgengine_v1.c" \
     "$build_root/asan/libimgengine_internal.a" -Wl,--wrap=calloc \
+    -Wl,--wrap=malloc -Wl,--wrap=realloc \
     -Wl,--wrap=pthread_setspecific -Wl,--wrap=pthread_mutex_init \
     -lturbojpeg -lnuma -lm -pthread -o "$build_root/test_engine_reservations"
 ASAN_OPTIONS="detect_leaks=1:halt_on_error=1" UBSAN_OPTIONS="halt_on_error=1" \

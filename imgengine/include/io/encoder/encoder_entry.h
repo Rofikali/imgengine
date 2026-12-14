@@ -28,6 +28,11 @@ int img_encode_from_buffer(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data
 img_result_t img_encode_from_buffer_bounded(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
                                             size_t *out_size, size_t max_output_bytes);
 
+// Private handoff. Zero limit selects ordinary encoding. On success the
+// caller owns both the allocation and its outstanding capacity reservation.
+img_result_t img_encode_from_buffer_retained(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **data,
+                                             size_t *bytes, size_t limit, size_t *capacity);
+
 void img_encoder_release_thread(void);
 
 #endif

@@ -473,11 +473,14 @@ static int test_layout_memory(img_engine_t *engine) {
     size_t filler = 0;
     if (img_layout_render_v1(engine, k_png_fixture, sizeof(k_png_fixture), &request, &result) !=
             IMG_SUCCESS ||
-        !result.state_bytes || result.peak_slab_bytes != 2 * block ||
-        img_backing_reserved_bytes() != baseline)
+        !result.state_bytes || result.peak_slab_bytes != 2 * block || !result.jpeg_size ||
+        result.jpeg_capacity < result.jpeg_size ||
+        img_backing_reserved_bytes() != baseline + result.jpeg_capacity)
         goto done;
     const size_t single = result.state_bytes;
     img_layout_render_v1_result_release(&result);
+    if (result.jpeg_capacity || img_backing_reserved_bytes() != baseline)
+        goto done;
 
     // Make the job state one byte too large for the remaining counter space.
     const size_t held_bytes = SIZE_MAX - baseline - single + 1;
@@ -499,10 +502,13 @@ static int test_layout_memory(img_engine_t *engine) {
             goto done;
     }
     request.placement_count = request.expected_count = 2;
+    request.max_output_bytes = 65536;
     if (img_layout_render_v1(engine, k_png_fixture, sizeof(k_png_fixture), &request, &result) !=
             IMG_SUCCESS ||
         result.executed_count != 2 || result.peak_slab_bytes != 2 * block ||
-        result.state_bytes != single + sizeof(rects[0]) || img_backing_reserved_bytes() != baseline)
+        result.state_bytes != single + sizeof(rects[0]) || !result.jpeg_size ||
+        result.jpeg_capacity < result.jpeg_size ||
+        img_backing_reserved_bytes() != baseline + result.jpeg_capacity)
         goto done;
     img_layout_render_v1_result_release(&result);
 
