@@ -74,8 +74,11 @@ const REVIEWED_LOCAL_FRONTEND = new Set([
   "imgengine-saas/frontend/tests/browser/static-payload.ts"
 ])
 
-// Known implementation roots only. Build policy, vendored code and security
-// directories fall through to the full matrix.
+// Only modifications to the existing private PNG/JPEG reader qualify.
+const STB_READER = new Set([
+  'imgengine/src/third_party/stb/stb_image.h',
+  'imgengine/src/third_party/stb/stb_image_impl.c',
+])
 const C_INTERNAL = /^imgengine\/(?:src|include)\/(?:arch|cmd|cold|core|hot|io|memory|observability|pipeline|plugins|runtime|startup|tests)\/(?:[\w-]+\/)*[\w-]+\.[ch]$/
 const C_TEST = /^imgengine\/tests\/(?:benchmark|fuzz)\/[\w-]+\.[ch]$/
 const C_API = /^imgengine\/(?:(?:src|include)\/api|include\/imgengine\/api|tests\/abi)\/(?:[\w-]+\/)*[\w-]+\.[ch]$/
@@ -93,7 +96,8 @@ export const NATIVE_PHASE_JOBS = Object.freeze({
 const C = select(...NATIVE_PHASE_JOBS['c-only'])
 const C_AND_RUST = select(...NATIVE_PHASE_JOBS['c-then-rust'])
 
-function impact(path) {
+function impact(path, status) {
+  if (status === 'M' && STB_READER.has(path)) return C
   if (/^(?:imgengine|backend)\//.test(path) &&
       /(?:^|[\/_-])(?:security|secure|sandbox|seccomp|auth|secrets?)(?:[\/_.-]|$)/i.test(path)) return null
   if (C_INTERNAL.test(path) || C_TEST.test(path)) return C
@@ -137,7 +141,7 @@ export function classifyDiff(raw) {
     // Renames, deletions, submodules and unresolved conflicts all fail closed.
     if (!['A', 'M'].includes(status)) return full('unsupported-git-status')
     if (!path || path.length > 1024 || /[\\\x00-\x1f\x7f]/.test(path) || path.startsWith('/') || path.split('/').some(p => !p || p === '.' || p === '..')) return full('unsafe-git-path')
-    const required = impact(path)
+    const required = impact(path, status)
     if (required === null) return full('shared-policy-unknown-or-high-risk')
     if (required === C_AND_RUST) nativePhase = 'c-then-rust'
     else if (required === C) nativePhase ||= 'c-only'
@@ -175,7 +179,7 @@ export function selectFromEvent(eventName, event, git) {
       const fields = raw.slice(0, -1).split('\0')
       for (let i = 0; i < fields.length; i += 2) {
         const [status, path] = fields.slice(i, i + 2)
-        const required = impact(path)
+        const required = impact(path, status)
         if (status !== 'M' || !(NATIVE_DOCS.has(path) || PLANNING_DOCS.has(path) || ['README.md', 'next.md', 'docs/README.md'].includes(path) || FREE_ONLY.has(path) || REVIEWED_LOCAL_FRONTEND.has(path))) return full('main-path-not-reviewed')
         if (required === null || [...required].some(job => !FRONTEND.has(job))) return full('main-non-frontend')
       }

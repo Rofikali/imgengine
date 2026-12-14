@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+At session start locate the active Git worktree, then follow the [native handoff](docs/ASTRA_NATIVE_FIRST_HANDOFF.md#resume-the-native-program-after-14-december-2026). Replay both PR and main scope with #194, check the C23 test and C17 library compile modes separately and record [fuzz iterations and coverage](infra/NATIVE_PHASES.md#native-verification-budgets) separately from CTest results.
+
 Run the [PNG workspace check](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-png-workspace) against the local fixture and compare IDAT growth and initial filtered bytes with the reservation. Exercise empty chunks, exact capacity, one-byte shortfalls and cleanup under sanitizers.
 
 Run the [JPEG destination benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-ordinary-jpeg-destinations) with `--ordinary` for the default encoder and without arguments for the bounded path. Compare both against direct TurboJPEG. Record allocation capacity, resident memory and timing separately.

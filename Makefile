@@ -6,7 +6,7 @@ SHELL := /bin/sh
 .SUFFIXES:
 
 JOBS ?= 2
-FUZZ_RUNS ?= 1000
+FUZZ_RUNS ?=
 RUST_CRATE ?= imgengine-api
 NATIVE := imgengine
 WEB := imgengine-saas/frontend
@@ -71,7 +71,7 @@ help:
 	 'make verify-docker CONFIRM_FULL=YES   Complete Ubuntu 24.04 Docker verifier' \
 	 'make clean CONFIRM_CLEAN=YES         Remove ONLY root-Makefile-owned outputs' \
 	 '' \
-	 'JOBS=2 (1..16); FUZZ_RUNS=1000; RUST_CRATE=imgengine-api (or other approved crate).' \
+	 'JOBS=2 (1..16); FUZZ_RUNS overrides 10000 validator / 50000 decoder; RUST_CRATE=imgengine-api (or other approved crate).' \
 	 'Full verification logs: build/make-logs/. Only failed log excerpts enter chat.' \
 	 'Never substitute a local make result for required GitHub CI or P14 deployment evidence.'
 
@@ -131,15 +131,16 @@ native-sanitize:
 
 # Focused local fuzz; CI and release gates remain authoritative.
 native-fuzz:
+ifneq ($(FUZZ_RUNS),)
 	@case "$(FUZZ_RUNS)" in *[!0-9]*|'') echo "FUZZ_RUNS must be a positive integer" >&2; exit 2;; esac; \
 	  test "$(FUZZ_RUNS)" -ge 1 && test "$(FUZZ_RUNS)" -le 100000 || { echo "FUZZ_RUNS must be 1..100000" >&2; exit 2; }
+endif
 	@CC=clang cmake -S "$(NATIVE)" -B "$(FUZZ)" -G Ninja \
 	  -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_COMPILER=clang \
 	  -DIMGENGINE_FUZZ=ON -DIMGENGINE_LTO=OFF \
 	  -DIMGENGINE_BENCH=OFF -DIMGENGINE_ENABLE_DSL_CODEGEN=OFF
 	@cmake --build "$(FUZZ)" --target fuzz_input_validator fuzz_decoder --parallel "$(JOBS)"
-	@"$(FUZZ)/fuzz_input_validator" -runs="$(FUZZ_RUNS)" -max_len=4096
-	@"$(FUZZ)/fuzz_decoder" -runs="$(FUZZ_RUNS)" -max_len=1048576
+	@IMGENGINE_FUZZ_RUNS="$(FUZZ_RUNS)" bash "$(NATIVE)/scripts/run_native_fuzz.sh" "$(FUZZ)"
 
 # Rust crates use a compiled local C shared library and native linker flags.
 rust-test: native-debug

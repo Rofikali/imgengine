@@ -1,5 +1,7 @@
 # imgengine
 
+[Resume native engineering](docs/ASTRA_NATIVE_FIRST_HANDOFF.md#resume-the-native-program-after-14-december-2026) from the live board. C17 remains the production standard with C11 compatibility checks. An isolated C23 test checks memory reservation arithmetic. The [native verifier](infra/NATIVE_PHASES.md#native-verification-budgets) now runs 10,000 validator and 50,000 decoder fuzz iterations by default.
+
 The C decoder now accounts for compressed PNG storage and the initial decompression buffer before expanding pixels. It also accepts a leading empty data chunk without attempting a null copy. See [measurements and exclusions](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-png-workspace) for what remains outside the estimate.
 
 The native JPEG encoder now reserves its output workspace before compression and asks the allocator to shrink each finished JPEG. The [camera benchmark](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#ordinary-encoder-capacity-measurement) measured 45.7% less retained allocator capacity for four ordinary JPEGs, with higher temporary address-space use.

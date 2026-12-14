@@ -234,3 +234,28 @@ test('native isolation applies to steps inside jobs and retains the full verifie
   assert.match(job, /if \[\[ "\$PHASE" == c-only \]\]; then[\s\S]+verify_linux\.sh c-only[\s\S]+echo "completed=\$PHASE"/)
   assert.ok(job.includes('bash scripts/verify_linux.sh'))
 })
+
+const stb = 'imgengine/src/third_party/stb/stb_image.h'
+test('PR #194 selects C on PR and main including its new benchmark and modified bundled reader', () => {
+  const patch = statusDocs + record('docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md') +
+    record('imgengine/include/memory/reservation_internal.h') +
+    record('imgengine/src/io/decoder/stb_bridge.c') + record('imgengine/src/tests/test_safety_boundaries.c') +
+    record(stb) + record('imgengine/tests/benchmark/png_workspace_bench.c', 'A') +
+    record('imgengine/tests/fuzz/target_decoder.c')
+  const decision = classifyDiff(patch)
+  assert.deepEqual(names(decision), cJobs)
+  assert.equal(decision.reason, 'c-only')
+  assert.deepEqual(selectFromEvent('push', push, pushGit(patch)), decision)
+  assert.deepEqual(names(classifyDiff(patch + record(rustGeometry))), nativeJobs)
+})
+
+test('only modifications to the two existing private stb files qualify', () => {
+  for (const path of [stb, 'imgengine/src/third_party/stb/stb_image_impl.c']) {
+    assert.deepEqual(names(classifyDiff(record(path))), cJobs)
+    for (const status of ['A', 'D', 'R100', 'T'])
+      assert.equal(classifyDiff(record(path, status)).full, true)
+  }
+  for (const path of [stb + '.bak', stb.replace('image', 'write'), 'imgengine/src/third_party/stb/other.c',
+    'imgengine/src/security/input_validator.c', '.github/workflows/ci.yml', 'imgengine/CMakeLists.txt'])
+    assert.equal(classifyDiff(record(stb) + record(path)).full, true)
+})

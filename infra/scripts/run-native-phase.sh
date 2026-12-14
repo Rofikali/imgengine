@@ -75,7 +75,7 @@ case "${1:-}" in
         # Rebuild from the current C/Rust checkout and exercise the existing full
         # Linux verifier rather than introducing a competing acceptance suite.
         IMGENGINE_SOURCE_DIR="$source_dir" IMGENGINE_VERIFY_BUILD_ROOT=/work/integration \
-            IMGENGINE_VERIFY_JOBS=2 IMGENGINE_FUZZ_RUNS=5000 \
+            IMGENGINE_VERIFY_JOBS=2 IMGENGINE_VERIFY_C23=ON \
             bash "$source_dir/scripts/verify_linux.sh"
         ;;
     *)

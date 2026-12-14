@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 #include "security/input_validator.h"
 
@@ -20,6 +21,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (size >= 16 && sizeof(size_t) >= sizeof(uint64_t))
         file_size |= (size_t)((uint64_t)read_u32_le(data + 12) << 32);
 
-    (void)img_security_validate_request(width, height, file_size);
+    // Independent ratio check without overflowing file_size * 400.
+    const uint64_t pixels = (uint64_t)width * height;
+    const int allowed = width && height && width <= 16384 && height <= 16384 &&
+                        (file_size > UINT64_MAX / 400 || pixels <= (uint64_t)file_size * 400);
+    const img_result_t expected = allowed ? IMG_SUCCESS : IMG_ERR_SECURITY;
+    if (img_security_validate_request(width, height, file_size) != expected)
+        abort();
     return 0;
 }
