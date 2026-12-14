@@ -18,7 +18,7 @@ The Linux verifier and `make native-fuzz` share `imgengine/scripts/run_native_fu
 
 For the 14 December calibration on Ubuntu 24.04, Clang 18.1.3 with ASan/UBSan, coverage and these seeds, decoder `cov` rose from 268 at 5,000 runs to 346 at 50,000 in five seconds. The validator stayed at 23 in both samples, so the default doubles its old count while concentrating extra work on decoding. The comparison used the same 1 MiB input ceiling for both targets. Normal validator runs retain 4096 bytes. These counts are fuzz executions and coverage feedback, not distinct tests, line coverage percentages or elapsed-time guarantees. Recalibrate when the corpus or decoding paths change. CI also runs separate randomized campaigns for 30 and 60 seconds.
 
-Run the following from the repository root with the cached native C toolchain and a matching read-only source mount. The optional [C23 arithmetic comparison](../docs/M0_C17_PORTABILITY_AND_WASM_ADR.md#checked-arithmetic-experiment-14-december-2026) uses the verifier's Clang build. Docker CI opts in. A local `IMGENGINE_FUZZ_RUNS` override controls both counts from 1 to 100000.
+Run the following from the repository root with the cached native C toolchain and a matching read-only source mount. The optional [C23 checks](../docs/M0_C17_PORTABILITY_AND_WASM_ADR.md#output-and-queue-checks-14-december-2026) require GCC for the output and queue test and Clang for checked arithmetic. Expect the 1–1025 sweep and the `c23_reservation` CTest to pass. Docker CI opts in. A local `IMGENGINE_FUZZ_RUNS` override controls both counts from 1 to 100000.
 
 ```sh
 docker compose -f infra/docker-compose.native-c.yml run --rm --no-deps --pull never -T \

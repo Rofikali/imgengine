@@ -1,5 +1,7 @@
 # imgengine
 
+The native engine counts a private ownership record for each public JPEG until release, including outputs that outlive the engine. The [accounting contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership) explains what the counter covers. The library remains C17 with C11 regression coverage and [opt-in C23 tests](docs/M0_C17_PORTABILITY_AND_WASM_ADR.md#output-and-queue-checks-14-december-2026).
+
 Native layout and sheet calls borrow the placement list and make a single owned copy for the renderer. The [ownership checks](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#public-placement-storage) cover read-only arrays at the 64-placement limit and rejection beyond it. Public signatures and output release rules are unchanged.
 
 The native PNG decoder accounts for interlaced growth, conversion buffers and possible overlap when replacing an allocation. The [workspace measurements and limits](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#png-growth-and-simultaneous-allocations) describe the tested cases. Per-job and engine-wide limits remain open.

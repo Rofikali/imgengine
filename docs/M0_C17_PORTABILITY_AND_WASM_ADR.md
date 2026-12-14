@@ -31,7 +31,7 @@ image algorithms, and frontend behavior.
 | --- | --- | --- | --- |
 | C17 strict | Production core, public ABI, optimized and portable builds | ISO C17, extensions off | CTest, regressions, ABI/export and installed-consumer checks, Rust integration, ASan/UBSan, fuzz, Ubuntu verifier |
 | C11 compatibility | Regression only; not a shipping language target | ISO C11, extensions off | Whole-core CTest/regressions plus existing C11 installed-consumer test |
-| C23 experiment | Isolated reservation test only | Explicit compiler- and feature-gated profile | Independent design review, C17 isolation proof, portability/security/performance evidence; no public header exposure |
+| C23 experiment | Isolated arithmetic and output/queue tests | Explicit compiler- and feature-gated profile | Independent design review, C17 isolation proof, portability/security/performance evidence; no public header exposure |
 
 The C11 profile demonstrates that today's core remains portable to that prior
 baseline. It does not authorize new C11-only policy, and it does not make C11
@@ -54,7 +54,7 @@ C23 may be considered only when all of these are true:
 
 ### Checked arithmetic experiment, 14 December 2026
 
-Only `test_c23_reservation.c` uses C23. It compares `ckd_add` and `ckd_sub` with the actual C17 atomic reservation and release functions, including rejection without mutation. It covers 169 boundary pairs and four checks around each of 10,000 generated starting values. It uses synthetic counters without allocating the requested byte totals. This single-thread check complements the separate concurrency tests.
+`test_c23_reservation.c` compares `ckd_add` and `ckd_sub` with the actual C17 atomic reservation and release functions, including rejection without mutation. It covers 169 boundary pairs and four checks around each of 10,000 generated starting values. It uses synthetic counters without allocating the requested byte totals. This single-thread check complements the separate concurrency tests.
 
 With Clang 18.1.3 in the Ubuntu C container, CMake compiled the test with `-std=c23` and the counter with `-std=c17`. One ASan/UBSan and coverage build ran the test in 0.03 s. This is a test cost measurement. No production performance change follows from it. GCC 13.3 in the cached image lacks the required checked arithmetic header. The default build remains C17. CMake rejects explicit requests without the required language level, header and operations, or with the C11 regression profile.
 
@@ -68,7 +68,15 @@ cmake --build /work/oracle --target test_c23_reservation --parallel 2
 ctest --test-dir /work/oracle -R '^c23_reservation$' --no-tests=error --output-on-failure
 ```
 
-The Docker CI verifier opts in through `IMGENGINE_VERIFY_C23=ON` in the Clang build only. The C17 implementation and installed headers have no dependency on the test. Roll back the test target and verifier opt-in together if necessary, retaining C11, C17 and all other gates.
+### Output and queue checks, 14 December 2026
+
+The [Linux verifier](../imgengine/scripts/verify_linux.sh) enables both tests with `IMGENGINE_VERIFY_C23=ON`. In addition to the Clang target, GCC compiles only [the output and queue test](../imgengine/src/tests/test_c23_output_queue.c) in strict C2x mode and links the existing ASan/UBSan C17 archive. Compiling the actual test with diagnostics treated as errors probes the required subset. A missing feature fails the opted-in run. Docker CI opts in. Ordinary builds and the default verifier require neither experiment.
+
+GCC 13.3 on Ubuntu 24.04 supports this subset. Clang 18.1.3 and strict GCC C17 rejected the test at `constexpr`. This is partial compiler support. No public types, symbols or installed headers change. The C17 queue rounding, pointer checks, ledger and `allocator_queue_ownership` tests remain available independently. To remove this experiment, revert the GCC block and test together and keep the Clang and baseline checks.
+
+For each request from 1 through 1,025, `<stdbit.h>` supplies an independent power-of-two ceiling and single-bit check with a two-cell minimum. `constexpr` and `static_assert` constrain alignment and the sweep before rounding or multiplying. `typeof` follows the queue size type and `typeof_unqual` gives a mutable total from the const storage count. `nullptr` and `nullptr_t` check rejected inputs, empty pops and cleanup. The test fills each queue, rejects one more push and drains it with a registered output last while both charges are live. Each case must return to zero.
+
+Twenty standalone ASan/UBSan runs with leak detection took 1.906 seconds elapsed in the cached C container, including process startup. This measures test cost only. [Output registration measurements](P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#record-accounting-on-14-december-2026) cover the production path.
 
 ## WebAssembly feasibility options
 

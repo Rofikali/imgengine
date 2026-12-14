@@ -92,6 +92,8 @@ The [SPSC queue](../imgengine/src/runtime/queue_create.c) requires 64-byte align
 
 The [MPMC initializer](../imgengine/src/runtime/queue_mpmc_init.c) charges the cell array rounded up to 64 bytes after capacity rounding. Its caller supplies the descriptor. Both queue types reserve before allocation, roll back on failure and release the recorded bytes after freeing storage. Push and pop never change the count. Stop producers and consumers and resolve queued pointers before destruction. The queue owns its storage. Payload ownership still follows the task lifecycle.
 
+A nonzero request rounds up to a power of two with a minimum of two cells. For one cell the sequence published by a producer (`pos + 1`) equals the free sequence for its next turn (`pos + capacity`). A reproducer on the parent accepted two pushes into one cell without a pop. The C17 regression now requires two cells, rejection of a third push, FIFO reuse after one pop and zero charge after teardown. Both one and two cells round to 64 bytes on the tested build. The scheduler and API still request 1,024 cells. Counter wrap and broader synchronization remain CORE-02 work.
+
 With 8-byte pointers and 16-byte cells, one worker ring costs 8,384 bytes at power 10. Each 1,024-cell MPMC array costs 16,384 bytes. The API engine has one shared and one scheduler array, so its queue storage totals `32,768 + 8,384 * workers` bytes. A scheduler with no attached queue owns only one MPMC array. The worker array, stacks and payloads require separate accounting.
 
 ### Queue checks on 13 December 2026
@@ -173,13 +175,26 @@ Across five paired processes, median time per four rejections went from 435.0703
 
 ## CORE-01 public JPEG ownership
 
-The [private output records](../imgengine/src/api/api_encoded.c) track the original JPEG payload length from successful public handoff until release. V1 JPEG, V2 layout and both sheet entry points use the same accounting. The public descriptor stays unchanged. Internal raw buffers still use their existing free path.
+The [private output records](../imgengine/src/api/api_encoded.c) track the original JPEG payload length plus `sizeof(img_output_record_t)` from successful public handoff until release. V1 JPEG, V2 layout and both sheet entry points use the same accounting. The public descriptor stays unchanged. Internal raw buffers still use their existing free path.
 
-The producer validates the JPEG and result metadata first. Before publishing the pointer, it reserves the payload length and allocates a record. Overflow or allocation failure preserves earlier charges. The producer frees the unpublished result, returns `IMGENGINE_STATUS_OUT_OF_MEMORY` and leaves an empty output. The encoder's earlier destination reservation ends when it transfers to private code. Private intermediate ownership before public registration remains outside the payload count.
+The producer validates the JPEG and result metadata first. Before publishing the pointer, it checks the addition against `SIZE_MAX`, reserves the sum and allocates the [private record](../imgengine/include/api/output_internal.h). Duplicate registration frees the new record and reverses only its own reservation. Overflow or allocation failure preserves earlier charges. The producer frees the unpublished result, returns `IMGENGINE_STATUS_OUT_OF_MEMORY` and leaves an empty output. The encoder's earlier destination reservation ends when it transfers to private code. Private intermediate ownership before public registration remains outside the payload count.
 
-A mutex protects a table of 257 pointer buckets. Each bucket is a linked list, so collisions and large outstanding sets increase lookup cost. The bucket count does not limit the number of outputs. Allocation and freeing happen outside the lock. Records belong to the loaded library instance and survive engine shutdown. The release function removes the matching record before freeing its JPEG and subtracts the recorded length, independent of the mutable public size. A zeroed output has nothing to release.
+A mutex protects a table of 257 pointer buckets. Each bucket is a linked list, so collisions and large outstanding sets increase lookup cost. The bucket count does not limit the number of outputs. Allocation and freeing happen outside the lock. Records belong to the loaded library instance and survive engine shutdown. The release function removes the matching record before freeing its JPEG and the record, then subtracts the saved charge, independent of the mutable public size. A zeroed output has nothing to release.
 
 Callers must preserve the returned pointer, release the result exactly once through the matching API in the same library and synchronize any handoff between threads. A copied stale pointer cannot be distinguished from a new result at the same address. A forgotten release retains both the JPEG and the record. Tests check outstanding bytes explicitly because reachable records can keep allocations visible to the leak detector as live objects.
+
+### Record accounting on 14 December 2026
+
+The C17 test rejects a synthetic `SIZE_MAX` payload before addition, rejects one byte short of the combined reservation and accepts an exact fit. It also checks injected allocation failure and duplicate registration. A separate Clang TSan run repeated the four-thread release of 512 outputs 100 times, with zero outstanding bytes after every batch. The [isolated C23 test](M0_C17_PORTABILITY_AND_WASM_ADR.md#output-and-queue-checks-14-december-2026) holds both a queue and a registered output.
+
+On Ubuntu 24.04 x86-64 with GCC 13.3 and `-O2`, a temporary benchmark alternated the order of ten paired runs against `26eecea`. Each run timed 1,000 batches of 512 allocations, registrations and FIFO releases with `CLOCK_THREAD_CPUTIME_ID`. For zero-based index i the payload was `1 + i / 4 + i % 4` bytes. Each batch had to return to zero.
+
+| Revision | Bytes counted with 512 outputs | Median ns per output | Range in ns |
+| --- | ---: | ---: | ---: |
+| #199 | 33,792 | 104.5 | 94.43–111.27 |
+| With records | 46,080 | 105.6 | 98.16–136.72 |
+
+The 12,288 extra bytes represent 512 existing records of 24 bytes on this build. The code uses the actual type size. The timings overlap and exclude encoding and contention. The counter excludes the fixed bucket table, allocator overhead and unused payload capacity. These measurements do not establish an RSS limit.
 
 ### Output lifetime checks on 13 December 2026
 
@@ -195,7 +210,7 @@ A temporary single-threaded Ubuntu x86-64 microbenchmark used GCC with `-O2`, th
 | 4 | 19.7 | 59.4 |
 | 512 | 42.7 | 103.2 |
 
-This measures bookkeeping on one thread. It excludes encoding and contention. The payload count excludes allocator slack, the tracking records themselves, codec scratch, thread stacks and any Rust copy. It cannot establish a process budget.
+This measures bookkeeping on one thread. It excludes encoding and contention. That earlier payload-only count excluded allocator slack, the tracking records themselves, codec scratch, thread stacks and any Rust copy. It cannot establish a process budget.
 
 ## CORE-01 bounded JPEG destination capacity
 
@@ -241,14 +256,14 @@ On 13 December the exhaustion case failed before the fix. A temporary linker pro
 
 ## CORE-01 combined backing reservations
 
-The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, private layout state, temporary stb RGB, initial PNG workspace, in-flight JPEG and published payload reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
+The [internal counter](../imgengine/include/memory/reservation_internal.h) tracks slab, arena, queue backing, worker stack and guard, private layout state, temporary stb RGB, PNG workspace including growth, in-flight JPEG, published payload and ownership record reservations in one linked library instance. A caller thread can keep its pool alive across engine shutdown. Resetting the count on engine creation or destruction would lose those charges.
 
 - Charge a slab for the rounded block size times the complete block count. Charge an arena for the requested size rounded up to 64 bytes.
 - Reserve before requesting backing storage. Keep the charge during construction, including bitmap and mutex setup. Roll back after freeing any backing on failure. Release the same amount after freeing storage during destruction.
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes separately allocated metadata, allocation overhead, remaining codec scratch, unused output capacity, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
+The counter includes reservations in progress. It excludes remaining slab and arena metadata, allocation overhead, remaining codec scratch, unused output capacity, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
 
 ### Reservation checks on 13 December 2026
 

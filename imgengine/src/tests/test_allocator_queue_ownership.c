@@ -217,6 +217,7 @@ static int expect_backing(const char *stage, size_t expected) {
 }
 
 static int test_public_output_reservations(void) {
+    const size_t charge = 31 + sizeof(img_output_record_t);
     uint8_t *data = malloc(31);
     if (!data)
         return 1;
@@ -228,15 +229,29 @@ static int test_public_output_reservations(void) {
     if (img_public_output_track(data, 31) || expect_backing("record allocation failure", 0))
         goto fail;
 #endif
-    if (!img_backing_reserve(SIZE_MAX - 30))
+    if (img_public_output_track(data, SIZE_MAX)) {
+        img_public_output_release(data);
+        return 1;
+    }
+    if (expect_backing("record size overflow", 0))
         goto fail;
-    if (img_public_output_track(data, 31) || expect_backing("output overflow", SIZE_MAX - 30) ||
-        !img_backing_release(SIZE_MAX - 30))
+    const size_t filler = SIZE_MAX - charge + 1;
+    if (!img_backing_reserve(filler))
         goto fail;
-
+    if (img_public_output_track(data, 31)) {
+        img_public_output_release(data);
+        img_backing_release(filler);
+        return 1;
+    }
+    if (expect_backing("one byte short for record", filler) || !img_backing_release(1))
+        goto fail;
     if (!img_public_output_track(data, 31))
         goto fail;
-    int failed = img_public_output_track(data, 31) || expect_backing("single registration", 31);
+    int failed = expect_backing("exact output and record", SIZE_MAX);
+    if (!img_backing_release(filler - 1))
+        failed = 1;
+
+    failed |= img_public_output_track(data, 31) || expect_backing("single registration", charge);
     img_public_output_release(data);
     img_public_output_release(NULL);
     return failed || expect_backing("output release", 0);
@@ -274,7 +289,7 @@ static int test_concurrent_output_release(void) {
                 goto fail;
             }
             groups[j].items[i] = data;
-            total += bytes;
+            total += bytes + sizeof(img_output_record_t);
         }
     }
     if (expect_backing("held outputs", total))
@@ -563,11 +578,21 @@ static int test_queue_boundaries_and_spsc_reuse(void) {
         return 1;
     }
     img_mpmc_destroy(&mpmc);
+    int values[3] = {1, 2, 3};
+    if (img_mpmc_init(&mpmc, 1) != 0)
+        return 1;
+    int failed = mpmc.size != 2 || img_mpmc_push(&mpmc, &values[0]) != 0 ||
+                 img_mpmc_push(&mpmc, &values[1]) != 0 || img_mpmc_push(&mpmc, &values[2]) == 0 ||
+                 img_mpmc_pop(&mpmc) != &values[0] || img_mpmc_push(&mpmc, &values[2]) != 0 ||
+                 img_mpmc_pop(&mpmc) != &values[1] || img_mpmc_pop(&mpmc) != &values[2] ||
+                 img_mpmc_pop(&mpmc) != NULL;
+    img_mpmc_destroy(&mpmc);
+    if (failed || expect_backing("minimum MPMC teardown", 0))
+        return 1;
     if (img_queue_create(31) != NULL)
         return 1;
 
     img_queue_t *queue = img_queue_create(2);
-    int values[3] = {1, 2, 3};
     if (!queue || !img_queue_push(queue, &values[0]) || !img_queue_push(queue, &values[1]) ||
         !img_queue_push(queue, &values[2]) || img_queue_push(queue, &values[0]) ||
         img_queue_pop(queue) != &values[0] || !img_queue_push(queue, &values[0]) ||

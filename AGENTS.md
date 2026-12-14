@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+**CORE-01 public JPEG records, 14 December 2026.** Reserve the validated payload and private record together before registration. Check exact fit, rollback and cross-thread release. Keep both [C23 checks](docs/M0_C17_PORTABILITY_AND_WASM_ADR.md#output-and-queue-checks-14-december-2026) isolated from production objects and installed headers. Explicit opt-in must fail if either compiler lacks a required feature.
+
 **CORE-01 placement storage, 14 December 2026.** Keep caller rectangles borrowed through the synchronous call. Validate the owned snapshot before submitting a worker task. [Placement ownership and measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#public-placement-storage) cover all four entry points. Changes to public API implementations require C and Rust verification even with unchanged installed headers.
 
 **CORE-01 PNG growth, 14 December 2026.** Preserve [the preflight and growth contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#png-growth-and-simultaneous-allocations). Review the four simultaneous PNG allocations and same-thread cleanup on any stb change. Keep C-only tests for the private bridge, exercise allocation rejection and successful reuse, and distinguish requested bytes from RSS.

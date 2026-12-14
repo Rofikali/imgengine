@@ -34,7 +34,7 @@ typedef struct __attribute__((aligned(64))) {
 } img_mpmc_queue_t;
 
 /*
- * Lifecycle
+ * Nonzero size requests round up to a power of two with at least two cells.
  */
 int img_mpmc_init(img_mpmc_queue_t *q, size_t size);
 void img_mpmc_destroy(img_mpmc_queue_t *q);

@@ -3,6 +3,7 @@
 #define IMGENGINE_API_INTERNAL_H
 
 #include "api/v1/img_error.h"
+#include "api/output_internal.h"
 #include "core/context_internal.h"
 #include "pipeline/job.h"
 #include "runtime/worker.h"
@@ -23,11 +24,6 @@ extern img_engine_t g_engine;
 extern img_worker_t g_workers[64];
 extern img_ctx_t g_worker_ctxs[64];
 extern img_mpmc_queue_t g_task_queue;
-
-// Register a validated JPEG immediately before public handoff. Failure leaves
-// ownership with the producer. Raw internal buffers still use img_encoded_free.
-bool img_public_output_track(uint8_t *data, size_t bytes);
-void img_public_output_release(uint8_t *data);
 
 void img_api_make_ctx(const img_engine_t *engine, img_ctx_t *ctx);
 void img_api_release_thread_ctx(void);
