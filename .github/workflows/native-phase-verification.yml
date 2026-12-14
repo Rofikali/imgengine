@@ -7,6 +7,7 @@ on:
       - 'infra/docker-compose.native-*.yml'
       - 'infra/scripts/run-native-phase.sh'
       - 'infra/scripts/check-native-handoff.sh'
+      - 'infra/scripts/check-rust-sdk.sh'
       - '.github/workflows/native-phase-verification.yml'
   workflow_dispatch:
     inputs:
@@ -32,6 +33,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Validate all phase configurations
         run: |
           set -euo pipefail
@@ -40,10 +42,17 @@ jobs:
             docker compose -f "$file" config --quiet
           done
       - name: C-only test and optional Rust artifact consumer
-        if: github.event_name == 'pull_request' || inputs.phase == 'c-only' || inputs.phase == 'c-then-rust'
+        if: inputs.phase == 'c-only' || inputs.phase == 'c-then-rust'
         env:
           PHASE: ${{ inputs.phase || 'c-then-rust' }}
         run: bash infra/scripts/check-native-handoff.sh "$PHASE"
+      - name: Verify SDK to API image handoff when its implementation changes
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet HEAD^ HEAD -- infra/scripts/check-rust-sdk.sh .github/workflows/native-phase-verification.yml; then
+            IMGENGINE_TEST_SDK_API=1 bash infra/scripts/check-native-handoff.sh c-then-rust
+          fi
       - name: Full C and Rust integration
         if: github.event_name == 'workflow_dispatch' && inputs.phase == 'integrated'
         run: |

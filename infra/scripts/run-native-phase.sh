@@ -57,6 +57,8 @@ case "${1:-}" in
         test "$(cat "$stage/source-revision.txt")" = "$IMGENGINE_NATIVE_SOURCE_SHA"
         test -f "$stage/include/imgengine/api/v1/imgengine.h"
         test -f "$stage/lib/libimgengine.so"
+        grep -Eq '^#define IMGENGINE_ABI_VERSION 1u[[:space:]]*$' "$stage/include/imgengine/api/v1/imgengine.h"
+        readelf -d "$stage/lib/libimgengine.so" | grep -F '(SONAME)' | grep -F '[libimgengine.so.1]'
         export LD_LIBRARY_PATH="$stage/lib"
         export RUSTFLAGS="-L native=$stage/lib"
         ldd "$stage/lib/libimgengine.so"
@@ -69,6 +71,10 @@ case "${1:-}" in
         done
         cargo run --locked --offline --manifest-path /src/backend/imgengine-ffi-smoke/Cargo.toml -- "$fixture" /work/rust-smoke.jpg 1
         test -s /work/rust-smoke.jpg
+        if [[ "${IMGENGINE_BUILD_API:-}" == 1 ]]; then
+            cargo build --locked --offline --release --manifest-path /src/backend/imgengine-api/Cargo.toml \
+                --bin imgengine-api-server
+        fi
         echo "Rust-only consumer verification complete against supplied C artifact."
         ;;
     integrated)

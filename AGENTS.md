@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+**CI-NATIVE-SCOPE, 14 December 2026.** #195 merged at `7288584`. Verify [the selection contract](docs/CI_SCOPE_02_SELECTION_GATE.md) against the trusted base before accepting the follow-up. Rust-only verification requires a successful protected-main SDK and consumer evidence. Never substitute an arbitrary archive or skip a required job on a cache miss.
+
 Resume from the [native handoff](docs/ASTRA_NATIVE_FIRST_HANDOFF.md#resume-the-native-program-after-14-december-2026) and live board. Keep production C17 and C11 compatibility. Isolate C23 experiments from public headers. Apply [trusted diff selection](docs/CI_SCOPE_02_SELECTION_GATE.md#native-verification-by-language) to the entire change, including policy and dependency paths.
 
 For [PNG workspace](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-png-workspace), verify the planner against the bundled codec and preserve empty IDAT handling. A vendored fix requires full GitHub CI even when local checks are C-only.

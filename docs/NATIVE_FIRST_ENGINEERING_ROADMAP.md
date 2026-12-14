@@ -10,7 +10,7 @@ Normative scope: [ADR-NATIVE-FIRST](ADR_NATIVE_FIRST_2026-12-11.md). All rows be
 | --- | --- | --- |
 | CORE-00 | Source inventory, HLD/LLD authority, scope and license register | Exact main, reachable call paths, open PRs, approved boundaries, existing CI evidence classified |
 | INFRA-NATIVE-PHASE-01 | Independent development environments | Exact-head C-only, artifact handoff verification and combined lane at integration gate; preserve existing required CI |
-| CI-NATIVE-SCOPE-01 | Focused native CI | Dedicated trusted-base policy review, regression/negative tests, full fallback, no required gate removal |
+| CI-NATIVE-SCOPE-01 | #195 merged. [Rust isolation and impact selection](CI_SCOPE_02_SELECTION_GATE.md) in review | Require trusted-base policy and gate success, protected main SDK production, matching Rust consumption, actual scoped PR and main job evidence and conservative fallback before acceptance. |
 | CORE-01 | Allocator and ownership hardening | Overflow, zero/large size, alignment, exhaustion, invalid/double-free contracts, allocation failure cleanup; per-job and engine aggregate resource ledger including codecs, caches, worker stacks |
 | CORE-02 | Queue and synchronization correctness | SPSC true single-consumer ownership or safe replacement; MPMC wrap/full/empty and stress; no lost/duplicate tasks, race-free metric snapshots and bounds; deterministic repro + TSan where supported |
 | CORE-03 | Scheduler and worker lifecycle | Bounded admission, terminal outcome exactly once, wake/sleep, cancellation, teardown, failed thread startup, idle CPU and deadline semantics; no freeing running native requests |

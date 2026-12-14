@@ -19,6 +19,9 @@ export function full(reason = 'fail-closed') { return result(ALL, reason) }
 const select = (...names) => new Set(names)
 const FRONTEND = select('frontend-verification', 'frontend-browser-quality')
 const HTTP = select(...FRONTEND, 'rust-api-container')
+const POLICY = new Set()
+const P8 = select('infra-p8-parser')
+const SAAS = select('saas-integration')
 
 // Exact planning/agent Markdown paths only: executable policy and release/security docs remain full.
 const PLANNING_DOCS = new Set([
@@ -79,21 +82,28 @@ const STB_READER = new Set([
   'imgengine/src/third_party/stb/stb_image.h',
   'imgengine/src/third_party/stb/stb_image_impl.c',
 ])
-const C_INTERNAL = /^imgengine\/(?:src|include)\/(?:arch|cmd|cold|core|hot|io|memory|observability|pipeline|plugins|runtime|startup|tests)\/(?:[\w-]+\/)*[\w-]+\.[ch]$/
+const C_INTERNAL = /^imgengine\/(?:src|include)\/(?:arch|cmd|cold|core|hot|io|memory|observability|pipeline|plugins|runtime|startup|tests|tools)\/(?:[\w-]+\/)*[\w-]+\.[ch]$/
 const C_TEST = /^imgengine\/tests\/(?:benchmark|fuzz)\/[\w-]+\.[ch]$/
 const C_API = /^imgengine\/(?:(?:src|include)\/api|include\/imgengine\/api|tests\/abi)\/(?:[\w-]+\/)*[\w-]+\.[ch]$/
 const RUST_SOURCE = /^backend\/imgengine(?:-ffi-smoke|-supervisor|-api)?\/src\/(?:[\w-]+\/)*[\w-]+\.rs$/
 const NATIVE_DOCS = new Set([
   'docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md', 'infra/NATIVE_PHASES.md',
   'imgengine/README.md', 'imgengine/AGENTS.md', 'backend/AGENTS.md',
+  'backend/README.md', 'imgengine/tests/fixtures/README.md',
+  'docs/ASTRA_NATIVE_FIRST_HANDOFF.md', 'docs/ADR_NATIVE_FIRST_2026-12-11.md',
+  'docs/M0_C17_PORTABILITY_AND_WASM_ADR.md', 'infra/README.md', 'infra/AGENTS.md',
+  'docs/CI_SCOPE_02_SELECTION_GATE.md', 'docs/ABI.md', 'docs/RUST_FFI.md',
+  'docs/RUST_SUPERVISOR.md', 'docs/ENGINE_SPEC.md', 'docs/NATIVE_BENCHMARKING.md',
 ])
 
 const cJobs = ['native-build-test', 'native-sanitizers', 'native-fuzz', 'docker-linux-verification']
 export const NATIVE_PHASE_JOBS = Object.freeze({
   'c-only': cJobs,
+  'rust-only': ['rust-api-container'],
   'c-then-rust': [...cJobs, 'rust-api-container'],
 })
 const C = select(...NATIVE_PHASE_JOBS['c-only'])
+const RUST = select(...NATIVE_PHASE_JOBS['rust-only'])
 const C_AND_RUST = select(...NATIVE_PHASE_JOBS['c-then-rust'])
 
 function impact(path, status) {
@@ -101,13 +111,28 @@ function impact(path, status) {
   if (/^(?:imgengine|backend)\//.test(path) &&
       /(?:^|[\/_-])(?:security|secure|sandbox|seccomp|auth|secrets?)(?:[\/_.-]|$)/i.test(path)) return null
   if (C_INTERNAL.test(path) || C_TEST.test(path)) return C
-  if (C_API.test(path) || RUST_SOURCE.test(path)) return C_AND_RUST
-  if (NATIVE_DOCS.has(path)) return new Set()
-  if (PLANNING_DOCS.has(path)) return new Set()
+  if (C_API.test(path) || ['imgengine/abi/exported_symbols.json', 'imgengine/cmake/libimgengine.map'].includes(path)) return C_AND_RUST
+  if (RUST_SOURCE.test(path)) return RUST
+  if (/^docs\/NATIVE_FIRST_(ENGINEERING_ROADMAP|PRODUCT_CONTRACTS|FRONTEND_INTEGRATION)\.md$/.test(path)) return POLICY
+  if (/^scripts\/(ci-scope(-select|-gate)?|docs-sync-check)\.test\.mjs$/.test(path)) return POLICY
+  if (status === 'M') {
+    if (/^imgengine\/tests\/regression\/(geometry_regression|output_format_regression|progressive_regression|scalar_equivalence)\.sh$/.test(path) ||
+        path === 'imgengine/scripts/run_native_fuzz.sh') return C
+    if (path === 'imgengine/scripts/verify_linux.sh' || path === 'imgengine/tests/abi/real_image_verification.sh') return C_AND_RUST
+    if (/^infra\/scripts\/(test-run-p8-vps-sim-parser|run-p8-vps-sim)\.ps1$/.test(path)) return P8
+    if (path === 'imgengine-saas/scripts/integration_smoke.sh') return SAAS
+    if (/^imgengine-saas\/scripts\/(rust_api|frontend_proxy)_smoke\.sh$/.test(path)) return HTTP
+    if (path === 'infra/docker-compose.native-c.yml') return C
+    if (/^infra\/docker-compose\.native-(rust|integration)\.yml$/.test(path) ||
+        ['infra/Dockerfile.native-phases', 'infra/scripts/run-native-phase.sh',
+          'infra/scripts/check-native-handoff.sh'].includes(path)) return C_AND_RUST
+    if (path === '.github/workflows/native-coverage.yml') return POLICY
+  }
+  if (NATIVE_DOCS.has(path) || PLANNING_DOCS.has(path)) return POLICY
   if (FREE_ONLY.has(path) || REVIEWED_LOCAL_FRONTEND.has(path)) return FRONTEND
   if (['README.md', 'next.md', 'next-history.md', 'docs/README.md'].includes(path) || /^docs\/notes\/[^/]+\.md$/.test(path)) return new Set()
-  if (/^docs\/(FRONTEND_[A-Z0-9_]+|IMGENGINE_FRONTEND_[A-Z0-9_]+)\.md$/.test(path)) return FRONTEND
-  if (path === 'docs/api.md' || /^docs\/P1[23]_[A-Z0-9_]+\.md$/.test(path)) return HTTP
+  if (/^docs\/(FRONTEND_[A-Z0-9_]+|IMGENGINE_FRONTEND_[A-Z0-9_]+)\.md$/.test(path)) return POLICY
+  if (path === 'docs/api.md' || /^docs\/P1[23]_[A-Z0-9_]+\.md$/.test(path)) return POLICY
   if (path.startsWith('docs/')) return null
   if (path.startsWith('imgengine/')) return null
   if (path.startsWith('backend/imgengine/')) return null
@@ -143,8 +168,10 @@ export function classifyDiff(raw) {
     if (!path || path.length > 1024 || /[\\\x00-\x1f\x7f]/.test(path) || path.startsWith('/') || path.split('/').some(p => !p || p === '.' || p === '..')) return full('unsafe-git-path')
     const required = impact(path, status)
     if (required === null) return full('shared-policy-unknown-or-high-risk')
-    if (required === C_AND_RUST) nativePhase = 'c-then-rust'
+    if (required === C_AND_RUST || (required === C && nativePhase === 'rust-only') ||
+        (required === RUST && nativePhase === 'c-only')) nativePhase = 'c-then-rust'
     else if (required === C) nativePhase ||= 'c-only'
+    else if (required === RUST) nativePhase ||= 'rust-only'
     else if (required.size) otherRuntime = true
     if (nativePhase && otherRuntime) return full('mixed-native-boundaries')
     if (status === 'M' && FREE_ONLY.has(path)) hasFree = true
@@ -173,17 +200,7 @@ export function selectFromEvent(eventName, event, git) {
       // The always-on diff guard covers HEAD^..HEAD. Require the same range.
       if (git(['rev-parse', head + '^']).trim() !== base) return full('main-multi-commit-or-unexpected-parent')
       const raw = git(['diff', '--name-status', '-z', '--find-renames', base, head, '--'])
-      const decision = classifyDiff(raw)
-      if (decision.full || Object.hasOwn(NATIVE_PHASE_JOBS, decision.reason)) return decision
-      // Keep the narrower main allowlist for frontend and documentation changes.
-      const fields = raw.slice(0, -1).split('\0')
-      for (let i = 0; i < fields.length; i += 2) {
-        const [status, path] = fields.slice(i, i + 2)
-        const required = impact(path, status)
-        if (status !== 'M' || !(NATIVE_DOCS.has(path) || PLANNING_DOCS.has(path) || ['README.md', 'next.md', 'docs/README.md'].includes(path) || FREE_ONLY.has(path) || REVIEWED_LOCAL_FRONTEND.has(path))) return full('main-path-not-reviewed')
-        if (required === null || [...required].some(job => !FRONTEND.has(job))) return full('main-non-frontend')
-      }
-      return decision
+      return classifyDiff(raw)
     } catch { return full('push-git-or-history-failure') }
   }
   if (eventName !== 'pull_request') return full('unsupported-event')

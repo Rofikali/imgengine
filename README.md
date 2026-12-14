@@ -1,5 +1,7 @@
 # imgengine
 
+[Selective CI](docs/CI_SCOPE_02_SELECTION_GATE.md) separates C implementation, Rust consumers, public ABI integration, frontend, infrastructure and documentation checks. The [Rust-only path](infra/NATIVE_PHASES.md#rust-only-ci-artifact) uses a verified C SDK from main. Full CI still applies to shared policy and unsafe changes. This policy update awaits protected-main verification.
+
 [Resume native engineering](docs/ASTRA_NATIVE_FIRST_HANDOFF.md#resume-the-native-program-after-14-december-2026) from the live board. C17 remains the production standard with C11 compatibility checks. An isolated C23 test checks memory reservation arithmetic. The [native verifier](infra/NATIVE_PHASES.md#native-verification-budgets) now runs 10,000 validator and 50,000 decoder fuzz iterations by default.
 
 The C decoder now accounts for compressed PNG storage and the initial decompression buffer before expanding pixels. It also accepts a leading empty data chunk without attempting a null copy. See [measurements and exclusions](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-png-workspace) for what remains outside the estimate.

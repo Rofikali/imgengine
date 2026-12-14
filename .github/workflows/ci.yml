@@ -68,7 +68,18 @@ jobs:
       - name: Validate selector and fail-closed gate truth table
         run: |
           set -euo pipefail
-          node --test scripts/ci-scope-select.test.mjs scripts/ci-scope-gate.test.mjs scripts/ci-scope.test.mjs scripts/docs-sync-check.test.mjs
+          node --test scripts/ci-scope-select.test.mjs scripts/ci-scope-gate.test.mjs scripts/ci-scope.test.mjs scripts/docs-sync-check.test.mjs scripts/ci-native-sdk.test.mjs
+          for script in infra/scripts/{check-native-handoff,check-rust-sdk,run-native-phase}.sh; do bash -n "$script"; done
+          if ! git diff --quiet HEAD^ HEAD -- .github/workflows/native-coverage.yml; then
+            ruby -ryaml -e '
+              workflow = YAML.safe_load_file(ARGV.fetch(0))
+              abort unless (workflow[true] || workflow["on"]).keys == ["workflow_dispatch"]
+              abort unless workflow["permissions"] == {"contents" => "read"}
+              steps = workflow.fetch("jobs").fetch("coverage").fetch("steps")
+              abort unless steps.any? { |s| s["run"]&.include?("ctest") }
+              steps.each { |s| abort unless !s["run"] || system("bash", "-n", "-c", s["run"]) }
+            ' .github/workflows/native-coverage.yml
+          fi
           # Read-only guard: docs must already have been authored by the engineer, never by a PR bot.
           node scripts/docs-sync-check.mjs HEAD^ HEAD
           git diff --check HEAD^ HEAD
@@ -85,10 +96,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Parse P8 simulation harness without Docker execution
-        run: >-
-          docker run --rm --volume "$GITHUB_WORKSPACE:/workspace:ro"
-          --workdir /workspace mcr.microsoft.com/powershell:lts-ubuntu-22.04
-          pwsh -NoLogo -NonInteractive -File infra/scripts/test-run-p8-vps-sim-parser.ps1
+        run: pwsh -NoLogo -NonInteractive -File infra/scripts/test-run-p8-vps-sim-parser.ps1
 
   native-build-test:
     needs: ci-scope
@@ -145,7 +153,7 @@ jobs:
       - name: Configure portable scalar reference build
         run: |
           cmake -S imgengine -B imgengine/build/portable-ci -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DIMGENGINE_LTO=OFF \
+            -DCMAKE_BUILD_TYPE=Release -DIMGENGINE_LTO=OFF -DCMAKE_INSTALL_LIBDIR=lib \
             -DIMGENGINE_BENCH=OFF -DIMGENGINE_PORTABLE_BASELINE=ON \
             -DIMGENGINE_ENABLE_DSL_CODEGEN=OFF
       - name: Build portable scalar reference targets
@@ -172,6 +180,26 @@ jobs:
         env:
           IMGENGINE_BUILD_DIR: ${{ github.workspace }}/imgengine/build/ci
         run: python3 imgengine/scripts/check_exported_symbols.py
+      - name: Stage tested portable library for Rust consumers
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: sdk
+        run: |
+          set -euo pipefail
+          cmake --install imgengine/build/portable-ci --prefix "$RUNNER_TEMP/sdk"
+          printf '%s\n' "$(git rev-parse HEAD)" > "$RUNNER_TEMP/sdk/source-revision.txt"
+          tar -czf "$RUNNER_TEMP/native-sdk.tar.gz" -C "$RUNNER_TEMP/sdk" ./lib ./include ./source-revision.txt
+          sha256sum "$RUNNER_TEMP/native-sdk.tar.gz"
+          key=$(node scripts/ci-native-sdk.mjs --key)
+          echo "tree=$key" >> "$GITHUB_OUTPUT"
+      - name: Retain main SDK for matching C tree
+        if: steps.sdk.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-sdk-v1-${{ steps.sdk.outputs.tree }}
+          path: ${{ runner.temp }}/native-sdk.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
 
   native-sanitizers:
     needs: ci-scope
@@ -496,6 +524,11 @@ jobs:
     needs: ci-scope
     if: ${{ needs.ci-scope.outputs.rust_api_container == 'true' }}
     name: Rust API container verification
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      native_phase: ${{ steps.consumer.outputs.completed }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -503,7 +536,26 @@ jobs:
       WEB_API_KEY: integration-test-key
       INTERNAL_API_TOKEN: integration-internal-token
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify protected main C artifact
+        if: needs.ci-scope.outputs.reason == 'rust-only'
+        id: sdk
+        env:
+          SDK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-native-sdk.mjs
+      - name: Test offline Rust crates and build API from the verified SDK
+        if: needs.ci-scope.outputs.reason == 'rust-only'
+        id: consumer
+        env:
+          IMGENGINE_NATIVE_SOURCE_SHA: ${{ steps.sdk.outputs.source }}
+          IMGENGINE_NATIVE_SHA256: ${{ steps.sdk.outputs.hash }}
+        run: |
+          bash infra/scripts/check-rust-sdk.sh
+          echo "completed=rust-only" >> "$GITHUB_OUTPUT"
       - name: Validate complete Compose configuration
         working-directory: imgengine-saas/infra
         run: docker compose config > /tmp/imgengine-compose.rendered.yaml
@@ -534,9 +586,10 @@ jobs:
       - name: Create isolated integration network
         run: docker network create imgengine-ci
       - name: Build production Rust API image
+        if: needs.ci-scope.outputs.reason != 'rust-only'
         run: docker build --file backend/Dockerfile --tag imgengine-rust-api:ci .
       - name: Build production Nuxt image
-        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' }}
+        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' && needs.ci-scope.outputs.reason != 'rust-only' }}
         run: docker build --file imgengine-saas/frontend/Dockerfile --tag imgengine-web:ci imgengine-saas/frontend
       - name: Start isolated Rust API container
         run: |
@@ -548,7 +601,7 @@ jobs:
             --mount type=bind,src=/tmp/imgengine-production-secrets/api-keys,dst=/run/secrets/imgengine_api_keys,readonly \
             imgengine-rust-api:ci
       - name: Start Nuxt server with private Rust API credentials
-        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' }}
+        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' && needs.ci-scope.outputs.reason != 'rust-only' }}
         run: |
           docker run --detach --name imgengine-web-ci \
             --network imgengine-ci --network-alias web \
@@ -563,7 +616,7 @@ jobs:
           API_KEY: integration-test-key
         run: bash imgengine-saas/scripts/rust_api_smoke.sh imgengine/photo.jpg
       - name: Exercise browser-facing P12 Nuxt proxy without an API key
-        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' }}
+        if: ${{ needs.ci-scope.outputs.reason != 'c-then-rust' && needs.ci-scope.outputs.reason != 'rust-only' }}
         env:
           FRONTEND_URL: http://127.0.0.1:3000
         run: bash imgengine-saas/scripts/frontend_proxy_smoke.sh imgengine/photo.jpg
@@ -586,7 +639,7 @@ jobs:
     name: Ubuntu 24.04 Docker verification
     outputs:
       native_phase: ${{ steps.phase.outputs.completed }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
