@@ -1,5 +1,7 @@
 # Scheduler Characterization and Benchmark Contract
 
+The C baseline emits only the fixed fixture and mode combinations from `run_scheduler_characterization.sh`, `camera` or `unnamed`. Unknown values become `unnamed`. Do not put paths or identifiers in fixture labels. Check that known labels still match the paired workload and that a synthetic unknown label with a slash and quote appears in neither stream. The usage string omits the executable path. This change covers the C diagnostic only.
+
 **Status:** Decision gate. This document defines evidence required before any
 C scheduler responsibility may move to Rust.
 

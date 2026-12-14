@@ -67,6 +67,8 @@ Potential vulnerabilities listed here are **audit hypotheses**, not proof of an 
 
 ## Native C vs Rust observability contract proposal
 
+The [CORE-01 audit](OBSERVABILITY.md#native-instrumentation-audit-14-december-2026) identifies the private current and peak reservation bytes and rejected aggregate additions. No getter crosses the public ABI. These counts exclude some codec and runtime allocations. Keep the existing Rust surface unchanged through C-EXIT. Correlation, exporters and optional external integrations remain separate later work.
+
 | Signal | Responsible layer | Unit / capture boundary | Do not log |
 | --- | --- | --- | --- |
 | Decoder, resampler, composition and JPEG encoder durations | C | ns or CPU cycles for small kernels; us/ms for complete stages; calibrated at boundaries | pixels, filenames, image metadata, decoded content |

@@ -54,7 +54,7 @@ C23 may be considered only when all of these are true:
 
 ### Checked arithmetic experiment, 14 December 2026
 
-`test_c23_reservation.c` compares `ckd_add` and `ckd_sub` with the actual C17 atomic reservation and release functions, including rejection without mutation. It covers 169 boundary pairs and four checks around each of 10,000 generated starting values. It uses synthetic counters without allocating the requested byte totals. This single-thread check complements the separate concurrency tests.
+`test_c23_reservation.c` compares `ckd_add` and `ckd_sub` with the actual C17 atomic reservation and release functions, including rejection without mutation. It covers 169 boundary pairs and four checks around each of 10,000 generated starting values. It uses synthetic counters without allocating the requested byte totals. This single-thread check complements the separate concurrency tests. Each pair also checks that peak bytes retain the highest successful sum and the overflow count advances only on a rejected addition. These independent reads are compared without concurrent writers.
 
 With Clang 18.1.3 in the Ubuntu C container, CMake compiled the test with `-std=c23` and the counter with `-std=c17`. One ASan/UBSan and coverage build ran the test in 0.03 s. This is a test cost measurement. No production performance change follows from it. GCC 13.3 in the cached image lacks the required checked arithmetic header. The default build remains C17. CMake rejects explicit requests without the required language level, header and operations, or with the C11 regression profile.
 

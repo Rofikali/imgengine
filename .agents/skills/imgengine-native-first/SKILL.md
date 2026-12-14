@@ -5,6 +5,8 @@ description: Execute IMGENGINE native C17, CLI, C SDK, Rust FFI/SDK/supervisor/A
 
 # IMGENGINE native-first skill
 
+For instrumentation work, follow the [native audit](../../../docs/OBSERVABILITY.md#native-instrumentation-audit-14-december-2026) in roadmap order. Trace actual producers, consumers and lifecycle before enabling or retiring logging. Test current and peak reservation bytes and overflow totals after quiescence. Measure overhead against the verified parent with the same driver. Exercise failure, recovery, TSan, ASan/UBSan and both output streams with synthetic private markers. Keep raw ABI requests silent, instrument only bounded numeric data in C and defer application exporters to Rust after C-EXIT. Update this skill, the five engineering records and affected design and security contracts together.
+
 Read root AGENTS.md and applicable imgengine/AGENTS.md, backend/AGENTS.md or infra/AGENTS.md. Read [Astra handoff](../../../docs/ASTRA_NATIVE_FIRST_HANDOFF.md), [roadmap](../../../docs/NATIVE_FIRST_ENGINEERING_ROADMAP.md), [product contracts](../../../docs/NATIVE_FIRST_PRODUCT_CONTRACTS.md), [Docker runbook](../../../infra/NATIVE_PHASES.md), [frontend gate](../../../docs/NATIVE_FIRST_FRONTEND_INTEGRATION.md) and current next.md/live-status.md.
 
 1. Inspect actual worktree, main, open PRs and exact-head CI. Never assume a previous snapshot is current. Reconcile PR #178 if still open. Preserve Free history and deployment.

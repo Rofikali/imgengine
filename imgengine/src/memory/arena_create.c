@@ -13,13 +13,15 @@ img_arena_t *img_arena_create(size_t size) {
     if (size == 0 || size > SIZE_MAX - 63u)
         return NULL;
 
-    img_arena_t *arena = malloc(sizeof(img_arena_t));
-    if (!arena)
-        return NULL;
-
     size = img_align64(size);
-    if (!img_backing_reserve(size)) {
-        free(arena);
+    if (size > SIZE_MAX - sizeof(img_arena_t))
+        return NULL;
+    const size_t charge = size + sizeof(img_arena_t);
+    if (!img_backing_reserve(charge))
+        return NULL;
+    img_arena_t *arena = malloc(sizeof(*arena));
+    if (!arena) {
+        img_backing_release(charge);
         return NULL;
     }
 
@@ -29,8 +31,8 @@ img_arena_t *img_arena_create(size_t size) {
     arena->base = aligned_alloc(64, size);
 #endif
     if (!arena->base) {
-        img_backing_release(size);
         free(arena);
+        img_backing_release(charge);
         return NULL;
     }
 

@@ -195,6 +195,7 @@ static int test_stb_decode_reservations(uint8_t *png, size_t size) {
     img_slab_pool_t *pool = img_slab_create(64, 64);
     if (!pool)
         return 1;
+    const size_t baseline = img_backing_reserved_bytes();
     img_ctx_t ctx = {.local_pool = pool};
     img_buffer_t output = {0};
     int failed = 1;
@@ -208,13 +209,13 @@ static int test_stb_decode_reservations(uint8_t *png, size_t size) {
     png[41] = 0;
     img_result_t status = img_decode_stb(&ctx, png, size, &output);
     img_slab_free(pool, block);
-    if (status != IMG_ERR_NOMEM || output.data || img_backing_reserved_bytes() != 64) {
+    if (status != IMG_ERR_NOMEM || output.data || img_backing_reserved_bytes() != baseline) {
         fprintf(stderr, "exhausted destination did not stop before pixel decode\n");
         goto done;
     }
     status = img_decode_stb(&ctx, png, size, &output);
     png[41] = saved;
-    if (status != IMG_ERR_FORMAT || output.data || img_backing_reserved_bytes() != 64) {
+    if (status != IMG_ERR_FORMAT || output.data || img_backing_reserved_bytes() != baseline) {
         fprintf(stderr, "invalid stream did not release the destination and RGB charge\n");
         goto done;
     }
@@ -231,11 +232,12 @@ static int test_stb_decode_reservations(uint8_t *png, size_t size) {
     // The 1x1 RGBA source needs a 4096-byte IDAT allocation, five bytes
     // for the filtered row and three for the requested RGB result.
     const size_t workspace = 4096 + 5 + 3;
-    const size_t filler = SIZE_MAX - 64 - workspace + 1;
+    const size_t filler = SIZE_MAX - baseline - workspace + 1;
     if (!img_backing_reserve(filler))
         goto done;
     status = img_decode_stb(&ctx, png, size, &output);
-    if (status != IMG_ERR_NOMEM || output.data || img_backing_reserved_bytes() != filler + 64) {
+    if (status != IMG_ERR_NOMEM || output.data ||
+        img_backing_reserved_bytes() != filler + baseline) {
         fprintf(stderr, "PNG workspace overflow was not rejected atomically\n");
         img_backing_release(filler);
         goto done;
@@ -248,7 +250,7 @@ static int test_stb_decode_reservations(uint8_t *png, size_t size) {
     if (status != IMG_SUCCESS || output.data != block || output.owner_pool != pool ||
         output.width != 1 || output.height != 1 || output.channels != 3 || output.stride != 3 ||
         output.data[0] != 255 || output.data[1] != 0 || output.data[2] != 0 ||
-        img_backing_reserved_bytes() != 64) {
+        img_backing_reserved_bytes() != baseline) {
         fprintf(stderr, "exact-fit RGB decode or destination recovery failed\n");
         goto done;
     }
@@ -425,6 +427,7 @@ static int test_caller_key_exhaustion(void) {
         return 1;
     }
 
+    const size_t baseline = img_backing_reserved_bytes();
     size_t used = 0;
     int rc = 0;
     while (used < capacity && (rc = pthread_key_create(&keys[used], NULL)) == 0)
@@ -435,7 +438,7 @@ static int test_caller_key_exhaustion(void) {
         img_ctx_t ctx = {0};
         img_api_make_ctx(&engine, &ctx);
         failed = ctx.local_pool != engine.global_pool || ctx.scratch_arena != NULL ||
-                 img_backing_reserved_bytes() != 256;
+                 img_backing_reserved_bytes() != baseline;
         img_api_release_thread_ctx();
     }
 
@@ -446,7 +449,7 @@ static int test_caller_key_exhaustion(void) {
     img_ctx_t retry = {0};
     img_api_make_ctx(&engine, &retry);
     failed |= retry.local_pool != engine.global_pool || retry.scratch_arena != NULL ||
-              img_backing_reserved_bytes() != 256;
+              img_backing_reserved_bytes() != baseline;
     img_api_release_thread_ctx();
     img_slab_destroy(engine.global_pool);
     if (failed || img_backing_reserved_bytes() != 0) {
