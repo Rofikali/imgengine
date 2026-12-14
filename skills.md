@@ -1,5 +1,7 @@
 # IMGENGINE — Engineering Skills and Workflow Recipes
 
+For public JPEG accounting, run `allocator_queue_ownership` with allocation failure injection and four-thread release. In the [Ubuntu verifier](infra/NATIVE_PHASES.md), set `IMGENGINE_VERIFY_C23=ON` and check both the GCC queue and output sweep and Clang `c23_reservation`. Confirm the C11 and C17 builds still pass without C23 language flags.
+
 For layout and sheet changes, run `abi_borrowed_input_ownership` and `layout_render_private` in the combined Ubuntu verifier. Check maximum read-only placements, over-limit rejection, geometry rejection before decode, allocation rollback and output release. Separate [wrapper-only measurements](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#public-placement-storage) from real render timings.
 
 For PNG workspace changes, run the [allocation diagnostic](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#reproduce-the-allocation-check) with `--faults` on indexed, RGB, RGBA and 16-bit inputs with and without interlacing. Check the charge at entry and the largest charge during decoding. Require byte-identical recovery and a balanced counter, with separate leak and thread sanitizer runs.

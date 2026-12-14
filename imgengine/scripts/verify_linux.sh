@@ -110,6 +110,20 @@ CC=clang configure "$build_root/fuzz" \
     -DIMGENGINE_COVERAGE=ON
 cmake --build "$build_root/fuzz" --target fuzz_input_validator fuzz_decoder --parallel "$jobs"
 if [[ "$c23" == ON ]]; then
+    # Probe the exact C23 subset by compiling just this test. Ubuntu's GCC
+    # spells the mode c2x and supports constexpr, while Clang supplies the
+    # separate checked-arithmetic oracle below. Keep the core in C17.
+    if ! gcc -std=c2x -pedantic-errors -Wall -Wextra -Werror -O2 -g \
+        -fsanitize=address,undefined -fno-sanitize-recover=all -I"$source_dir/include" \
+        -c "$source_dir/src/tests/test_c23_output_queue.c" -o "$build_root/output-queue.o"; then
+        echo "C23 output test requires nullptr, nullptr_t, constexpr, typeof, typeof_unqual and stdbit.h" >&2
+        exit 1
+    fi
+    gcc -fsanitize=address,undefined "$build_root/output-queue.o" \
+        "$build_root/asan/libimgengine_internal.a" -pthread -lm -o "$build_root/output-queue"
+    ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
+        "$build_root/output-queue"
+
     cmake --build "$build_root/fuzz" --target test_c23_reservation --parallel "$jobs"
     LLVM_PROFILE_FILE="$build_root/fuzz/c23-%p.profraw" UBSAN_OPTIONS=halt_on_error=1 \
         ctest --test-dir "$build_root/fuzz" -R '^c23_reservation$' --no-tests=error --output-on-failure

@@ -10,7 +10,9 @@ int img_mpmc_init(img_mpmc_queue_t *q, size_t size) {
     if (!q || size == 0)
         return -1;
 
-    size_t capacity = 1;
+    // With one cell, the published sequence (pos + 1) also signals a free
+    // cell to the next producer (pos + capacity), allowing an overwrite.
+    size_t capacity = 2;
     while (capacity < size) {
         if (capacity > SIZE_MAX / 2u)
             return -1;
