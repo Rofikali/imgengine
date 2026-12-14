@@ -4,9 +4,9 @@
 
 The [registered JPEG encoder](../imgengine/src/io/encoder/encoder_entry.c) uses one destination allocator for ordinary, quality-selectable and bounded requests. It checks RGB geometry, stride, quality and subsampling. Zero stride means packed rows. A nonzero stride must cover the RGB row. The caller still owns the input and must provide sufficient readable storage.
 
-Reserve the TurboJPEG worst-case destination for the selected sampling mode before allocating. Keep the reservation through compression with `TJFLAG_NOREALLOC`. On success shrink to the actual length if possible. A failed shrink preserves the valid original JPEG. Release the charge after freeing a failed allocation or handing off the completed result. With both output arguments present, errors leave a null pointer and zero length.
+Reserve the full TurboJPEG bound before allocation and retain it through compression with `TJFLAG_NOREALLOC`. Before shrinking, reserve the encoded length as well because realloc can move the data. Success replaces the original charge with the smaller one. If either the additional reservation or realloc fails, keep the original valid JPEG and its full charge. With both output arguments present, encoding errors leave a null pointer and zero length.
 
-Ordinary callers retain their 0 or -1 convention and have no caller-specified ceiling. Only the bounded entry point enforces the existing positive budget up to `INT_MAX`. Public registration still accounts for payload length separately. The encoder reservation excludes codec-internal scratch and allocator overhead. A full destination can now fail to allocate under address-space pressure even if a growing destination would have fit.
+Ordinary callers retain their 0 or -1 convention and have no caller-specified ceiling. Only the bounded entry point enforces the existing positive budget up to `INT_MAX`. Raw callers receive an uncharged allocation and free it as before. Public paths retain the charge across the private handoff. The encoder reservation excludes codec-internal scratch and allocator overhead. A full destination can now fail to allocate under address-space pressure even if a growing destination would have fit.
 
 ### Ordinary encoder checks on 13 December 2026
 
@@ -265,13 +265,37 @@ Across five paired processes, median time per four rejections went from 435.0703
 
 ## CORE-01 public JPEG ownership
 
-The [private output records](../imgengine/src/api/api_encoded.c) track the original JPEG payload length plus `sizeof(img_output_record_t)` from successful public handoff until release. V1 JPEG, V2 layout and both sheet entry points use the same accounting. The public descriptor stays unchanged. Internal raw buffers still use their existing free path.
+For the built-in encoder, the [private output records](../imgengine/src/api/api_encoded.c) own the outstanding allocation capacity plus `sizeof(img_output_record_t)`. V1 JPEG, V2 layout and sheet results retain the reservation continuously from encoding through release. A private layout result carries the capacity until registration or private disposal. The public length describes readable bytes only.
 
-The producer validates the JPEG and result metadata first. Before publishing the pointer, it checks the addition against `SIZE_MAX`, reserves the sum and allocates the [private record](../imgengine/include/api/output_internal.h). Duplicate registration frees the new record and reverses only its own reservation. Overflow or allocation failure preserves earlier charges. The producer frees the unpublished result, returns `IMGENGINE_STATUS_OUT_OF_MEMORY` and leaves an empty output. The encoder's earlier destination reservation ends when it transfers to private code. Private intermediate ownership before public registration remains outside the payload count.
+The producer validates the JPEG and result metadata before publication. Registration checks capacity against length and addition against `SIZE_MAX`. It reserves only the [record](../imgengine/include/api/output_internal.h) when the producer already holds capacity. An unbounded custom encoder can return a plain allocation with zero reserved capacity. In that case registration reserves the reported payload and record together. Any additional custom storage remains unmeasured.
+
+Failed insertion returns only the extra reservation. The producer still owns the unpublished allocation and frees it with its original charge. Registration failure leaves an empty public output and returns `IMGENGINE_STATUS_OUT_OF_MEMORY`.
 
 A mutex protects a table of 257 pointer buckets. Each bucket is a linked list, so collisions and large outstanding sets increase lookup cost. The bucket count does not limit the number of outputs. Allocation and freeing happen outside the lock. Records belong to the loaded library instance and survive engine shutdown. The release function removes the matching record before freeing its JPEG and the record, then subtracts the saved charge, independent of the mutable public size. A zeroed output has nothing to release.
 
 Callers must preserve the returned pointer, release the result exactly once through the matching API in the same library and synchronize any handoff between threads. A copied stale pointer cannot be distinguished from a new result at the same address. A forgotten release retains both the JPEG and the record. Tests check outstanding bytes explicitly because reachable records can keep allocations visible to the leak detector as live objects.
+
+### JPEG handoff cost
+
+On 14 December 2026 the Ubuntu 24.04.5 C service used GCC 13.3.0 on x86-64. The [handoff benchmark](../imgengine/tests/benchmark/jpeg_handoff_bench.c) warms one synthetic 32 × 32 frame, then measures thread CPU over 10,000 encode, register and release cycles. Each JPEG was 2,034 bytes. Eleven process pairs alternated order during local verification.
+
+| Revision | Peak requested bytes | Median ns/cycle | Range ns/cycle | Outstanding |
+| --- | ---: | ---: | ---: | ---: |
+| #203 | 8,192 | 25,531.8 | 23,600.3–31,200.8 | 0 |
+| Retained handoff | 10,226 | 26,010.2 | 24,501.0–27,216.2 | 0 |
+
+The 1.9% median increase falls inside overlapping ranges. The peak includes the possible second allocation even when realloc can shrink in place. Neither figure establishes a throughput or RSS bound. The [camera check](#reproduce-the-retained-capacity-measurement) matched direct TurboJPEG on both revisions in ordinary and bounded modes. Each set of four results held 2,266,124 encoded bytes and 2,277,312 usable allocator bytes.
+
+From the C source directory of each revision, point `BENCH` at the candidate benchmark source. Set `BASELINE=-DBENCH_BEFORE_HANDOFF` only for #203 (`a67807b`). Use separate processes for the library-lifetime peak.
+
+```sh
+gcc -std=c17 -O2 -Wall -Wextra -Werror -ffunction-sections -Iinclude -I. \
+  ${BASELINE:-} "$BENCH" src/api/api_encoded.c src/io/encoder/encoder_entry.c \
+  src/memory/slab_lifecycle.c -Wl,--gc-sections -lturbojpeg -pthread -o /work/handoff
+/work/handoff
+```
+
+The [sanitized verifier probe](../imgengine/src/tests/test_engine_reservations.c) checks the charge inside realloc, refuses compaction, fails record allocation, retries and releases compact and full outputs after engine destruction with altered descriptor lengths. A temporary four-thread probe alternated bounded and ordinary encodes, refused half the shrink requests and checked the exact total before releasing each result on a neighboring thread. Clang TSan and GCC ASan/UBSan with leak detection each passed 4,000 transfers with zero outstanding after each group.
 
 ### Record accounting on 14 December 2026
 
@@ -284,7 +308,7 @@ On Ubuntu 24.04 x86-64 with GCC 13.3 and `-O2`, a temporary benchmark alternated
 | #199 | 33,792 | 104.5 | 94.43–111.27 |
 | With records | 46,080 | 105.6 | 98.16–136.72 |
 
-The 12,288 extra bytes represent 512 existing records of 24 bytes on this build. The code uses the actual type size. The timings overlap and exclude encoding and contention. The counter excludes the fixed bucket table, allocator overhead and unused payload capacity. These measurements do not establish an RSS limit.
+The 12,288 extra bytes represent 512 existing records of 24 bytes on this build. The code uses the actual type size. The timings overlap and exclude encoding and contention. That earlier counter excluded the fixed bucket table, allocator overhead and unused payload capacity. These measurements do not establish an RSS limit.
 
 ### Output lifetime checks on 13 December 2026
 
@@ -306,9 +330,9 @@ This measures bookkeeping on one thread. It excludes encoding and contention. Th
 
 The [bounded encoder](../imgengine/src/io/encoder/encoder_entry.c) still applies the [P9.3 preflight](P9_3_BOUNDED_OUTPUT_API_DESIGN.md) before allocation. The full TurboJPEG destination bound must fit the caller's budget. It is also charged to the shared backing counter before malloc. Counter overflow returns `IMG_ERR_NOMEM` without changing the existing total. The codec must use the supplied buffer with `TJFLAG_NOREALLOC`.
 
-After validating the actual nonzero length, the encoder requests a smaller allocation with `realloc` if there is slack. Failure to shrink leaves the original allocation and successful JPEG intact. Errors before transfer free any destination and leave the caller's output empty. The full charge ends when the encoder frees the destination or transfers ownership. Callers retain the same release contract.
+After validating the nonzero encoded length, use the same [overlap and shrink rules](#core-01-ordinary-jpeg-destinations) as the ordinary encoder. Errors before transfer free any destination and leave the output empty. The existing caller limit bounds an individual destination. It does not cover allocator overlap or the ownership record.
 
-This encoder charge ends at transfer to private code. The public wrapper separately registers the final payload. Transient allocator overhead, codec internals and the Rust copy remain outside this encoder charge. Per-job attribution and an aggregate admission limit remain open.
+[Public registration](#core-01-public-jpeg-ownership) adopts the outstanding destination reservation. Allocator overhead, opaque codec internals and any Rust copy remain outside this charge. Per-job attribution and an aggregate admission limit remain open.
 
 ### Reproduce the retained capacity measurement
 
@@ -353,7 +377,7 @@ The [internal counter](../imgengine/include/memory/reservation_internal.h) track
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress and [engine and thread records](#core-01-engine-and-thread-records). It excludes allocator overhead, remaining codec scratch, unused output capacity, static and thread-local storage and non-worker thread stacks. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
+The counter includes reservations in progress and [engine and thread records](#core-01-engine-and-thread-records). It excludes allocator overhead, remaining codec scratch, storage beyond custom encoder lengths, static and thread-local storage and non-worker thread stacks. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
 
 ### Allocator observations on 14 December 2026
 

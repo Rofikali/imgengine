@@ -176,6 +176,20 @@ int main(void) {
         free(output);
         return 1;
     }
+    // Leave exactly enough space for the original allocation. Optional
+    // compaction must be skipped without losing the charge or changing bytes.
+    const size_t filler = SIZE_MAX - (size_t)bound;
+    size_t capacity = 0, retained_size = 0;
+    uint8_t *retained = NULL;
+    if (!img_backing_reserve(filler) ||
+        img_encode_from_buffer_retained(&context, &buffer, &retained, &retained_size, (size_t)bound,
+                                        &capacity) != IMG_SUCCESS ||
+        capacity != bound || retained_size != output_size ||
+        memcmp(output, retained, retained_size) || img_backing_reserved_bytes() != SIZE_MAX)
+        return 1;
+    img_backing_free(retained, capacity);
+    if (!img_backing_release(filler) || img_backing_reserved_bytes())
+        return 1;
     free(reference);
     free(output);
     if (test_ordinary_encoder(&context))

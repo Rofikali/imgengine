@@ -57,7 +57,7 @@ void img_encoder_release_thread(void) {
 
 static img_result_t img_encode_destination(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
                                            size_t *out_size, int quality, int subsamp,
-                                           size_t max_output_bytes) {
+                                           size_t max_output_bytes, size_t *retained) {
     if (!out_data || !out_size)
         return IMG_ERR_SECURITY;
     *out_data = NULL;
@@ -74,6 +74,7 @@ static img_result_t img_encode_destination(img_ctx_t *ctx, img_buffer_t *buf, ui
     if (!img_backing_reserve((size_t)bound))
         return IMG_ERR_NOMEM;
 
+    size_t capacity = (size_t)bound;
     img_result_t status = IMG_ERR_NOMEM;
     unsigned char *jpeg = malloc((size_t)bound);
     if (!jpeg)
@@ -89,11 +90,17 @@ static img_result_t img_encode_destination(img_ctx_t *ctx, img_buffer_t *buf, ui
         !actual || actual > bound)
         goto done;
 
-    // Compression is complete. A failed shrink leaves the original JPEG valid.
-    if (actual < bound) {
+    // realloc may move the JPEG. If either step fails, keep the original
+    // allocation and its full reservation.
+    if (actual < bound && img_backing_reserve((size_t)actual)) {
         unsigned char *compact = realloc(jpeg, (size_t)actual);
-        if (compact)
+        if (compact) {
             jpeg = compact;
+            img_backing_release(capacity);
+            capacity = (size_t)actual;
+        } else {
+            img_backing_release((size_t)actual);
+        }
     }
     *out_data = jpeg;
     *out_size = (size_t)actual;
@@ -102,14 +109,28 @@ static img_result_t img_encode_destination(img_ctx_t *ctx, img_buffer_t *buf, ui
 done:
     if (status != IMG_SUCCESS)
         free(jpeg);
-    // Caller-owned bytes outlive this operation and are released via free().
-    img_backing_release((size_t)bound);
+    if (status == IMG_SUCCESS && retained)
+        *retained = capacity;
+    else
+        img_backing_release(capacity);
     return status;
+}
+
+img_result_t img_encode_from_buffer_retained(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **data,
+                                             size_t *bytes, size_t limit, size_t *capacity) {
+    if (!capacity)
+        return IMG_ERR_SECURITY;
+    *capacity = 0;
+    const size_t maximum = limit == 0 ? SIZE_MAX : (limit <= INT_MAX ? limit : 0);
+    img_result_t status =
+        img_encode_destination(ctx, buf, data, bytes, 85, TJSAMP_444, maximum, capacity);
+    // Preserve the ordinary encoder's historical failure mapping through the vtable.
+    return !limit && status != IMG_SUCCESS ? (img_result_t)-1 : status;
 }
 
 int img_encode_from_buffer_ex(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **out_data,
                               size_t *out_size, int quality, int subsamp) {
-    return img_encode_destination(ctx, buf, out_data, out_size, quality, subsamp, SIZE_MAX) ==
+    return img_encode_destination(ctx, buf, out_data, out_size, quality, subsamp, SIZE_MAX, NULL) ==
                    IMG_SUCCESS
                ? 0
                : -1;
@@ -124,5 +145,5 @@ img_result_t img_encode_from_buffer_bounded(img_ctx_t *ctx, img_buffer_t *buf, u
                                             size_t *out_size, size_t max_output_bytes) {
     // Keep the bounded API's INT_MAX policy and clear outputs on invalid limits.
     return img_encode_destination(ctx, buf, out_data, out_size, 85, TJSAMP_444,
-                                  max_output_bytes <= INT_MAX ? max_output_bytes : 0);
+                                  max_output_bytes <= INT_MAX ? max_output_bytes : 0, NULL);
 }

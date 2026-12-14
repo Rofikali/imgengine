@@ -19,6 +19,21 @@
 
 img_io_vtable_t g_io_vtable = {0};
 
+static img_result_t encode_default(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **data,
+                                   size_t *bytes) {
+    return (img_result_t)img_encode_from_buffer(ctx, buf, data, bytes);
+}
+
+img_result_t img_io_encode_retained(img_ctx_t *ctx, img_buffer_t *buf, uint8_t **data,
+                                    size_t *bytes, size_t limit, size_t *capacity) {
+    if (!capacity || !g_io_vtable.encode)
+        return IMG_ERR_INTERNAL;
+    if (limit || g_io_vtable.encode == encode_default)
+        return img_encode_from_buffer_retained(ctx, buf, data, bytes, limit, capacity);
+    *capacity = 0;
+    return g_io_vtable.encode(ctx, buf, data, bytes);
+}
+
 void img_io_register(img_decode_fn decode, img_encode_fn encode, img_encode_pdf_fn encode_pdf) {
     g_io_vtable.decode = decode;
     g_io_vtable.encode = encode;
@@ -44,6 +59,5 @@ void img_io_register_defaults(void) {
             img_io_set_decode_strategy(IMG_DECODE_STRATEGY_AUTO);
     }
 
-    img_io_register((img_decode_fn)img_decode_dispatch, (img_encode_fn)img_encode_from_buffer,
-                    img_encode_pdf);
+    img_io_register((img_decode_fn)img_decode_dispatch, encode_default, img_encode_pdf);
 }

@@ -85,7 +85,7 @@ imgengine_layout_render_v2_impl(imgengine_engine_t *engine,
         return IMGENGINE_STATUS_INTERNAL_ERROR;
     }
 
-    if (!img_public_output_track(result.jpeg_data, result.jpeg_size)) {
+    if (!img_public_output_track(result.jpeg_data, result.jpeg_size, result.jpeg_capacity)) {
         img_layout_render_v1_result_release(&result);
         return IMGENGINE_STATUS_OUT_OF_MEMORY;
     }
@@ -98,6 +98,7 @@ imgengine_layout_render_v2_impl(imgengine_engine_t *engine,
     output->executed_count = result.executed_count;
     result.jpeg_data = NULL;
     result.jpeg_size = 0;
+    result.jpeg_capacity = 0;
     return IMGENGINE_STATUS_OK;
 }
 

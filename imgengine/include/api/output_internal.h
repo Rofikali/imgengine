@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Private registry storage. The charge covers both the JPEG payload and
+// Private registry storage. The charge covers both the JPEG capacity and
 // this allocation, independent of the caller's mutable output descriptor.
 typedef struct img_output_record {
     uint8_t *data;
@@ -13,9 +13,9 @@ typedef struct img_output_record {
     struct img_output_record *next;
 } img_output_record_t;
 
-// Register a validated JPEG immediately before public handoff. Failure leaves
-// ownership with the producer. Raw internal buffers still use img_encoded_free.
-bool img_public_output_track(uint8_t *data, size_t bytes);
+// Adopt a validated JPEG and its existing reservation. Zero capacity means
+// an uncharged allocation. Failure leaves both obligations with the producer.
+bool img_public_output_track(uint8_t *data, size_t bytes, size_t capacity);
 void img_public_output_release(uint8_t *data);
 
 #endif

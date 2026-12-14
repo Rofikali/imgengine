@@ -57,6 +57,7 @@ typedef struct {
     uint32_t executed_count;
     uint8_t *jpeg_data;
     size_t jpeg_size;
+    size_t jpeg_capacity; // Outstanding reservation, separate from the encoded length.
     // Private per-job diagnostics. Borrowed slab capacity is already reserved.
     size_t state_bytes;
     size_t peak_slab_bytes;

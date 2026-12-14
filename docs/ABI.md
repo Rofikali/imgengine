@@ -56,6 +56,7 @@ For the additive layout and sheet entry points, keep the input and placement arr
   `imgengine_output_release`. The release operation resets the output and is
   idempotent for a zeroed/released value.
 - On any error, the output is reset to `{ NULL, 0 }`.
+- The returned length bounds the readable JPEG. The library privately tracks [allocation capacity](P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-public-jpeg-ownership) through release, including when shrinking fails. This adds no field to v1 or v2 outputs.
 
 ## Status Model
 

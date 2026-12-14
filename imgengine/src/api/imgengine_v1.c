@@ -5,6 +5,7 @@
 #include "imgengine/api/v1/imgengine.h"
 
 #include "api/api_internal.h"
+#include "api/api_process_raw_internal.h"
 #include "api/imgengine_engine_private.h"
 #include "memory/reservation_internal.h"
 
@@ -134,19 +135,20 @@ imgengine_status_t imgengine_process_encoded_image_to_jpeg(imgengine_engine_t *e
     pthread_mutex_lock(&engine->operation_lock);
     uint8_t *encoded = NULL;
     size_t encoded_size = 0;
-    const img_result_t result = img_api_process_raw(engine->native_engine, (uint8_t *)input,
-                                                    input_size, &encoded, &encoded_size);
+    size_t capacity = 0;
+    const img_result_t result = img_api_process_raw_internal(
+        engine->native_engine, input, input_size, &encoded, &encoded_size, &capacity);
     pthread_mutex_unlock(&engine->operation_lock);
     if (result != IMG_SUCCESS) {
-        img_encoded_free(encoded);
+        img_backing_free(encoded, capacity);
         return imgengine_map_result(result);
     }
     if (!encoded || encoded_size == 0) {
-        img_encoded_free(encoded);
+        img_backing_free(encoded, capacity);
         return IMGENGINE_STATUS_INTERNAL_ERROR;
     }
-    if (!img_public_output_track(encoded, encoded_size)) {
-        img_encoded_free(encoded);
+    if (!img_public_output_track(encoded, encoded_size, capacity)) {
+        img_backing_free(encoded, capacity);
         return IMGENGINE_STATUS_OUT_OF_MEMORY;
     }
     output->data = encoded;

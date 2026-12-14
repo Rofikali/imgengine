@@ -31,16 +31,19 @@ static img_output_record_t **output_slot(uint8_t *data) {
     return slot;
 }
 
-bool img_public_output_track(uint8_t *data, size_t bytes) {
-    if (!data || !bytes || bytes > SIZE_MAX - sizeof(img_output_record_t))
+bool img_public_output_track(uint8_t *data, size_t bytes, size_t capacity) {
+    const size_t allocation = capacity ? capacity : bytes;
+    if (!data || !bytes || allocation < bytes ||
+        allocation > SIZE_MAX - sizeof(img_output_record_t))
         return false;
-    const size_t charge = bytes + sizeof(img_output_record_t);
-    if (!img_backing_reserve(charge))
+    const size_t charge = allocation + sizeof(img_output_record_t);
+    const size_t additional = charge - capacity;
+    if (!img_backing_reserve(additional))
         return false;
 
     img_output_record_t *record = malloc(sizeof(*record));
     if (!record) {
-        img_backing_release(charge);
+        img_backing_release(additional);
         return false;
     }
     *record = (img_output_record_t){.data = data, .charge = charge};
@@ -54,7 +57,7 @@ bool img_public_output_track(uint8_t *data, size_t bytes) {
 
     if (!inserted) {
         free(record);
-        img_backing_release(charge);
+        img_backing_release(additional);
     }
     return inserted;
 }

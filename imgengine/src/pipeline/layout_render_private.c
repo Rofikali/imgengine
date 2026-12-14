@@ -5,7 +5,6 @@
 #include "api/api_internal.h"
 #include "api/v1/img_api.h"
 #include "io/io_vtable.h"
-#include "io/encoder/encoder_entry.h"
 #include "memory/reservation_internal.h"
 #include "memory/slab.h"
 #include "pipeline/canvas_internal.h"
@@ -207,7 +206,7 @@ static void img_layout_render_state_destroy(img_layout_render_v1_state_t *state)
     if (!state)
         return;
     img_runtime_release_raw_buffer(state->engine, &state->source);
-    img_encoded_free(state->result.jpeg_data);
+    img_layout_render_v1_result_release(&state->result);
     const size_t bytes = state->result.state_bytes;
     free(state);
     img_backing_release(bytes);
@@ -300,30 +299,16 @@ img_result_t img_layout_render_v1_execute(img_layout_render_v1_state_t *state, i
                                        state->request.canvas_observer_context);
     }
 
-    if (!g_io_vtable.encode) {
-        result = IMG_ERR_INTERNAL;
-        goto cleanup;
-    }
-    result = state->request.max_output_bytes
-                 ? img_encode_from_buffer_bounded(ctx, &canvas.buf, &state->result.jpeg_data,
-                                                  &state->result.jpeg_size,
-                                                  state->request.max_output_bytes)
-                 : (img_result_t)g_io_vtable.encode(ctx, &canvas.buf, &state->result.jpeg_data,
-                                                    &state->result.jpeg_size);
-    if (result != IMG_SUCCESS || !state->result.jpeg_data || state->result.jpeg_size == 0) {
-        img_encoded_free(state->result.jpeg_data);
-        state->result.jpeg_data = NULL;
-        state->result.jpeg_size = 0;
-        result = result == IMG_SUCCESS ? IMG_ERR_IO : result;
-    }
+    result =
+        img_io_encode_retained(ctx, &canvas.buf, &state->result.jpeg_data, &state->result.jpeg_size,
+                               state->request.max_output_bytes, &state->result.jpeg_capacity);
+    if (result == IMG_SUCCESS && (!state->result.jpeg_data || !state->result.jpeg_size))
+        result = IMG_ERR_IO;
 
 cleanup:
     img_canvas_release(&canvas, ctx->local_pool);
-    if (result != IMG_SUCCESS) {
-        img_encoded_free(state->result.jpeg_data);
-        state->result.jpeg_data = NULL;
-        state->result.jpeg_size = 0;
-    }
+    if (result != IMG_SUCCESS)
+        img_layout_render_v1_result_release(&state->result);
     return result;
 }
 
@@ -381,6 +366,7 @@ done:
         *result = state->result;
         state->result.jpeg_data = NULL;
         state->result.jpeg_size = 0;
+        state->result.jpeg_capacity = 0;
     } else {
         result->status = status;
         result->expected_count = state->result.expected_count;
@@ -396,7 +382,8 @@ done:
 void img_layout_render_v1_result_release(img_layout_render_v1_result_t *result) {
     if (!result)
         return;
-    img_encoded_free(result->jpeg_data);
+    img_backing_free(result->jpeg_data, result->jpeg_capacity);
     result->jpeg_data = NULL;
     result->jpeg_size = 0;
+    result->jpeg_capacity = 0;
 }

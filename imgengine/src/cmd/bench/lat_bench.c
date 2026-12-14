@@ -508,7 +508,7 @@ static int benchmark_encode_only(img_engine_t *engine, const uint8_t *input, siz
     for (int i = 0; i < BENCH_WARMUP; i++) {
         uint8_t *out = NULL;
         size_t out_size = 0;
-        r = img_api_process_raw_encode(&ctx, &decoded, &out, &out_size);
+        r = img_api_process_raw_encode(&ctx, &decoded, &out, &out_size, NULL);
         if (r != IMG_SUCCESS) {
             fprintf(stderr, "bench_lat: encode warmup failed: %s\n", img_result_name(r));
             free(samples);
@@ -523,7 +523,7 @@ static int benchmark_encode_only(img_engine_t *engine, const uint8_t *input, siz
         uint8_t *out = NULL;
         size_t out_size = 0;
         const uint64_t start_ns = monotonic_ns();
-        r = img_api_process_raw_encode(&ctx, &decoded, &out, &out_size);
+        r = img_api_process_raw_encode(&ctx, &decoded, &out, &out_size, NULL);
         const uint64_t end_ns = monotonic_ns();
         if (r != IMG_SUCCESS) {
             fprintf(stderr, "bench_lat: encode iteration %d failed: %s\n", i, img_result_name(r));
