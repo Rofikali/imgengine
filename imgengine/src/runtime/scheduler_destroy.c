@@ -2,8 +2,8 @@
 #include "runtime/scheduler.h"
 #include "runtime/worker.h"
 #include "pipeline/render_cache.h"
+#include "memory/reservation_internal.h"
 
-#include <stdlib.h>
 #include <string.h>
 
 static void img_scheduler_reject_task(img_task_t *task) {
@@ -63,7 +63,7 @@ void img_scheduler_destroy(img_scheduler_t *sched) {
     }
 
     img_mpmc_destroy(&sched->global_queue);
-    free(sched->workers);
+    img_backing_free(sched->workers, sched->worker_count * sizeof(*sched->workers));
     pthread_mutex_destroy(&sched->admission_lock);
     memset(sched, 0, sizeof(*sched));
 }

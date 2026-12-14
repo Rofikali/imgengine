@@ -15,6 +15,12 @@
 typedef struct img_buffer img_buffer_t;
 typedef struct img_pipeline_desc img_pipeline_desc_t;
 
+// Owned by the caller's pthread key until explicit release or thread exit.
+typedef struct {
+    img_slab_pool_t *pool;
+    img_arena_t *arena;
+} img_api_thread_ctx_t;
+
 typedef struct {
     img_engine_t *engine;
     img_ctx_t ctx;

@@ -2,6 +2,7 @@
 
 #include <stdatomic.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 // Caller contexts can outlive their engine. Keep one count across all
 // slab and arena lifetimes, independent of engine resets and thread IDs.
@@ -59,4 +60,23 @@ bool img_backing_release(size_t bytes) {
     } while (!atomic_compare_exchange_weak_explicit(&reserved_bytes, &current, current - bytes,
                                                     memory_order_relaxed, memory_order_relaxed));
     return true;
+}
+
+void *img_backing_calloc(size_t count, size_t size) {
+    if (!size || !count || count > SIZE_MAX / size)
+        return NULL;
+    const size_t bytes = count * size;
+    if (!img_backing_reserve(bytes))
+        return NULL;
+    void *ptr = calloc(count, size);
+    if (!ptr)
+        img_backing_release(bytes);
+    return ptr;
+}
+
+void img_backing_free(void *ptr, size_t bytes) {
+    if (!ptr)
+        return;
+    free(ptr);
+    img_backing_release(bytes);
 }

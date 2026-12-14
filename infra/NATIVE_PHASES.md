@@ -28,6 +28,8 @@ docker compose -f infra/docker-compose.native-c.yml run --rm --no-deps --pull ne
 
 For focused C CI, the C-only Compose service runs the archive producer and the Linux verifier with `c-only` and a writable build root under `/work`. For C plus Rust CI, the producer hands the verified archive to the Rust consumer and combined verification exercises both languages.
 
+Both Linux verification modes run a separate sanitized [engine reservation test](../imgengine/src/tests/test_engine_reservations.c) after the ASan CTests. Require the rollback and recovery success message. Only that test links the allocator and pthread failure wrappers. The installed ABI checks still run independently.
+
 ## CORE-01 archive check on 12 December 2026
 
 For allocator commit `7d742d81300d08fcfbf987225fab32193478b088`, the C-only build from a clean checkout reused its cached toolchain and passed format, 16 CTests, all four regression targets, installed ABI checks and real-image verification. The exported archive SHA-256 was `c3c054df0fbb49e05ebe7d9f1f6d0fc3aa8354ce66f54300047aa12cb0fd4e4e`. A second container confirmed the checksum. The cached Rust consumer verified the embedded source revision and passed all 48 tests plus the JPEG smoke invocation offline. Both revisions use backend tree `09daeb9316e3bc62e695c5a247c46dfc1c035105` and identical Rust-only Docker inputs.

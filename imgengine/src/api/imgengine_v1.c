@@ -1,12 +1,12 @@
 #include <pthread.h>
 #include <stdbool.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "imgengine/api/v1/imgengine.h"
 
 #include "api/api_internal.h"
 #include "api/imgengine_engine_private.h"
+#include "memory/reservation_internal.h"
 
 static pthread_mutex_t g_engine_scope_lock = PTHREAD_MUTEX_INITIALIZER;
 static bool g_engine_active = false;
@@ -73,13 +73,13 @@ imgengine_status_t imgengine_engine_create(const imgengine_engine_options_t *opt
         return IMGENGINE_STATUS_UNAVAILABLE;
     }
 
-    imgengine_engine_t *engine = calloc(1, sizeof(*engine));
+    imgengine_engine_t *engine = img_backing_calloc(1, sizeof(*engine));
     if (!engine) {
         pthread_mutex_unlock(&g_engine_scope_lock);
         return IMGENGINE_STATUS_OUT_OF_MEMORY;
     }
     if (pthread_mutex_init(&engine->operation_lock, NULL) != 0) {
-        free(engine);
+        img_backing_free(engine, sizeof(*engine));
         pthread_mutex_unlock(&g_engine_scope_lock);
         return IMGENGINE_STATUS_INTERNAL_ERROR;
     }
@@ -87,7 +87,7 @@ imgengine_status_t imgengine_engine_create(const imgengine_engine_options_t *opt
     engine->native_engine = img_api_init(options->worker_count);
     if (!engine->native_engine) {
         pthread_mutex_destroy(&engine->operation_lock);
-        free(engine);
+        img_backing_free(engine, sizeof(*engine));
         pthread_mutex_unlock(&g_engine_scope_lock);
         return IMGENGINE_STATUS_UNAVAILABLE;
     }
@@ -111,7 +111,7 @@ void imgengine_engine_destroy(imgengine_engine_t *engine) {
     pthread_mutex_lock(&g_engine_scope_lock);
     g_engine_active = false;
     pthread_mutex_unlock(&g_engine_scope_lock);
-    free(engine);
+    img_backing_free(engine, sizeof(*engine));
 }
 
 imgengine_status_t imgengine_capability_supported(const char *identifier, uint32_t *out_supported) {

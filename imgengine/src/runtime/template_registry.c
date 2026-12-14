@@ -2,8 +2,7 @@
 #include "runtime/template_registry.h"
 
 #include "core/context_internal.h"
-
-#include <stdlib.h>
+#include "memory/reservation_internal.h"
 
 static void img_template_registry_seed_entry(img_template_registry_t *registry, uint32_t index,
                                              img_job_template_t template_id) {
@@ -15,7 +14,7 @@ static void img_template_registry_seed_entry(img_template_registry_t *registry, 
 }
 
 img_template_registry_t *img_template_registry_create(void) {
-    img_template_registry_t *registry = (img_template_registry_t *)calloc(1, sizeof(*registry));
+    img_template_registry_t *registry = img_backing_calloc(1, sizeof(*registry));
     if (!registry)
         return NULL;
 
@@ -27,7 +26,9 @@ img_template_registry_t *img_template_registry_create(void) {
     return registry;
 }
 
-void img_template_registry_destroy(img_template_registry_t *registry) { free(registry); }
+void img_template_registry_destroy(img_template_registry_t *registry) {
+    img_backing_free(registry, sizeof(*registry));
+}
 
 const img_template_entry_t *img_template_registry_lookup(const img_engine_t *engine,
                                                          img_job_template_t template_id) {

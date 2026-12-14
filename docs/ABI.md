@@ -45,6 +45,7 @@ For the additive layout and sheet entry points, keep the input and placement arr
 
 - `imgengine_engine_create` creates one opaque engine handle from a
   versioned options structure.
+- Private [engine record accounting](P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-engine-and-thread-records) preserves existing results. Handle allocation failure returns `OUT_OF_MEMORY`, mutex initialization failure returns `INTERNAL_ERROR` and failed native startup returns `UNAVAILABLE`. Failed creation leaves a valid output slot null. No diagnostic counter is exposed through the public headers.
 - v1 supports one active engine per process because the current C core owns
   process-global workers and execution state.
 - `imgengine_engine_destroy` releases that engine. Callers must not use a

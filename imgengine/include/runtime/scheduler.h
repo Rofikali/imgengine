@@ -37,6 +37,8 @@ typedef struct img_scheduler {
 } img_scheduler_t;
 
 /*
+ * Accept the engine's supported range of 1..64 workers. Keep worker_count
+ * fixed until destruction so the array charge follows its allocation.
  * Lifecycle: close linearizes admission before worker drain; destroy resolves
  * accepted queued task ownership before releasing queue storage.
  */
