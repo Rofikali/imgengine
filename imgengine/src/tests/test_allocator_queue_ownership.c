@@ -8,6 +8,7 @@
 #include "runtime/queue_mpmc.h"
 #include "runtime/queue_spsc.h"
 #include "runtime/scheduler.h"
+#include "runtime/template_registry.h"
 #include "runtime/worker.h"
 #include "runtime/worker_internal.h"
 
@@ -49,6 +50,7 @@ typedef struct {
 static atomic_int fail_malloc = 0;
 static atomic_size_t failed_malloc_charge;
 static atomic_int fail_calloc = 0;
+static atomic_size_t failed_calloc_charge;
 static atomic_int fail_calloc_after = -1;
 static atomic_int fail_aligned_after = -1;
 
@@ -73,10 +75,11 @@ static int should_fail(atomic_int *counter) {
 }
 
 void *__wrap_calloc(size_t count, size_t size) {
-    if (atomic_exchange_explicit(&fail_calloc, 0, memory_order_acq_rel))
+    if (atomic_exchange_explicit(&fail_calloc, 0, memory_order_acq_rel) ||
+        should_fail(&fail_calloc_after)) {
+        atomic_store(&failed_calloc_charge, img_backing_reserved_bytes());
         return NULL;
-    if (should_fail(&fail_calloc_after))
-        return NULL;
+    }
     return __real_calloc(count, size);
 }
 
@@ -427,7 +430,8 @@ static void *caller_reservations(void *opaque) {
     img_engine_t *engine = opaque;
     img_ctx_t ctx = {0};
     const size_t caller_bytes = slab_bytes(128u * 1024u * 1024u, 4) + 1024u * 1024u +
-                                sizeof(img_arena_t) + slab_bytes(256, 4);
+                                sizeof(img_arena_t) + sizeof(img_api_thread_ctx_t) +
+                                slab_bytes(256, 4);
     img_api_make_ctx(engine, &ctx);
     img_slab_pool_t *pool = ctx.local_pool;
     img_arena_t *arena = ctx.scratch_arena;
@@ -437,7 +441,7 @@ static void *caller_reservations(void *opaque) {
     if (ctx.local_pool != pool || ctx.scratch_arena != arena ||
         expect_backing("caller reuse", caller_bytes))
         return opaque;
-    // The pthread destructor owns both reservations after this return.
+    // The pthread destructor owns the record, pool and arena after this return.
     return NULL;
 }
 
@@ -447,13 +451,20 @@ static int test_caller_reservations(void) {
         return 1;
     int failed = 0;
 #if defined(IMGENGINE_ALLOCATOR_FAILURE_TEST)
-    // Fail the caller slab bitmap after the context record was allocated.
     img_ctx_t ctx = {0};
+    fail_next(&fail_calloc);
+    img_api_make_ctx(&engine, &ctx);
+    failed =
+        ctx.local_pool != engine.global_pool || ctx.scratch_arena ||
+        atomic_load(&failed_calloc_charge) != slab_bytes(256, 4) + sizeof(img_api_thread_ctx_t) ||
+        expect_backing("caller record rollback", slab_bytes(256, 4));
+    img_api_release_thread_ctx();
+    // Fail the caller slab bitmap after the context record was allocated.
     fail_calloc_on_call(1);
     img_api_make_ctx(&engine, &ctx);
     atomic_store_explicit(&fail_calloc_after, -1, memory_order_release);
-    failed = ctx.local_pool != engine.global_pool || ctx.scratch_arena != NULL ||
-             expect_backing("caller setup rollback", slab_bytes(256, 4));
+    failed |= ctx.local_pool != engine.global_pool || ctx.scratch_arena != NULL ||
+              expect_backing("caller setup rollback", slab_bytes(256, 4));
     img_api_release_thread_ctx();
 #endif
     pthread_t thread;
@@ -738,6 +749,10 @@ static int test_allocation_failure_rollback(void) {
         img_scheduler_destroy(&scheduler);
         return 1;
     }
+    if (atomic_load(&failed_calloc_charge) != 2 * sizeof(img_worker_t) ||
+        scheduler.lifecycle_initialized || scheduler.worker_count || scheduler.workers ||
+        expect_backing("worker record rollback", 0))
+        return 1;
     // Fail global storage, then each worker queue, including partial startup.
     for (int index = 0; index < 3; index++) {
         atomic_store(&fail_aligned_after, index);
@@ -745,12 +760,84 @@ static int test_allocation_failure_rollback(void) {
             img_scheduler_destroy(&scheduler);
             return 1;
         }
-        if (atomic_load(&fail_aligned_after) != -1 || scheduler.workers ||
+        if (atomic_load(&fail_aligned_after) != -1 || scheduler.workers || scheduler.worker_count ||
             scheduler.lifecycle_initialized || expect_backing("scheduler rollback", 0))
             return 1;
     }
     return 0;
 #endif
+}
+
+static size_t scheduler_bytes(size_t workers) {
+    const size_t local = sizeof(img_queue_t) + 1024 * sizeof(void *);
+    return 1024 * sizeof(cell_t) + workers * (sizeof(img_worker_t) + local);
+}
+
+static int test_record_limits(void) {
+    img_scheduler_t scheduler = {0};
+    if (img_backing_calloc(0, 1) || img_backing_calloc(1, 0) || img_backing_calloc(SIZE_MAX, 2) ||
+        img_scheduler_init(&scheduler, 0) == 0 || img_scheduler_init(&scheduler, 65) == 0 ||
+        expect_backing("invalid records", 0))
+        return 1;
+    const size_t filler = SIZE_MAX - sizeof(img_template_registry_t);
+    if (!img_backing_reserve(filler + 1) || img_template_registry_create() ||
+        expect_backing("registry short by one", filler + 1) || !img_backing_release(1))
+        return 1;
+    img_template_registry_t *registry = img_template_registry_create();
+    int failed = !registry || expect_backing("registry exact fit", SIZE_MAX);
+    img_template_registry_destroy(registry);
+    if (!img_backing_release(filler) || failed || expect_backing("registry teardown", 0))
+        return 1;
+
+    // The final local queue cannot fit. Roll back the array and every earlier
+    // queue, then retry at exact fit with the same scheduler.
+    for (uint32_t n = 1; n <= 64; ++n) {
+        const size_t held = SIZE_MAX - scheduler_bytes(n);
+        if (!img_backing_reserve(held + 1))
+            return 1;
+        if (img_scheduler_init(&scheduler, n) == 0 || scheduler.workers || scheduler.worker_count ||
+            scheduler.lifecycle_initialized || expect_backing("partial queues", held + 1) ||
+            !img_backing_release(1))
+            return 1;
+        if (img_scheduler_init(&scheduler, n) != 0)
+            return 1;
+        failed = expect_backing("scheduler exact fit", SIZE_MAX);
+        img_scheduler_destroy(&scheduler);
+        img_scheduler_destroy(&scheduler);
+        if (!img_backing_release(held) || failed || expect_backing("scheduler teardown", 0))
+            return 1;
+    }
+    return 0;
+}
+
+static int test_worker_cache_teardown(void) {
+    img_slab_pool_t *pool = img_slab_create(128, 64);
+    img_scheduler_t scheduler = {0};
+    int failed = 1;
+    if (!pool || img_scheduler_init(&scheduler, 1) != 0)
+        goto done;
+    img_render_cache_t *cache = &scheduler.workers[0].render_cache;
+    cache->pool = pool;
+    cache->scaled.data = img_slab_alloc(pool);
+    cache->valid = cache->scaled.data != NULL;
+    cache->canvas.buf.data = img_slab_alloc(pool);
+    cache->final_valid = cache->canvas.buf.data != NULL;
+    cache->layout_arena = img_arena_create(65);
+    const size_t live = slab_bytes(128, 2) + scheduler_bytes(1) + 128 + sizeof(img_arena_t);
+    if (!cache->valid || !cache->final_valid || !cache->layout_arena ||
+        expect_backing("cached slab borrows and layout arena", live))
+        goto done;
+    img_scheduler_destroy(&scheduler);
+    uint8_t *first = img_slab_alloc(pool);
+    uint8_t *second = img_slab_alloc(pool);
+    failed = !first || !second || first == second ||
+             expect_backing("recycled cache blocks", slab_bytes(128, 2));
+    img_slab_free(pool, first);
+    img_slab_free(pool, second);
+done:
+    img_scheduler_destroy(&scheduler);
+    img_slab_destroy(pool);
+    return failed || expect_backing("cache teardown", 0);
 }
 
 static int test_repeated_lifecycle(void) {
@@ -765,10 +852,8 @@ static int test_repeated_lifecycle(void) {
             return 1;
         }
         uint8_t *block = img_slab_alloc(pool);
-        const size_t queues = 1024 * sizeof(cell_t) + sizeof(img_queue_t) + 1024 * sizeof(void *);
-        if (!block || !img_arena_alloc(arena, 32) ||
-            expect_backing("scheduler live",
-                           slab_bytes(256, 4) + 128 + sizeof(img_arena_t) + queues)) {
+        const size_t live = slab_bytes(256, 4) + 128 + sizeof(img_arena_t) + scheduler_bytes(1);
+        if (!block || !img_arena_alloc(arena, 32) || expect_backing("scheduler live", live)) {
             img_scheduler_destroy(&scheduler);
             img_arena_destroy(arena);
             img_slab_destroy(pool);
@@ -787,7 +872,7 @@ static int test_worker_stack_reservations(void) {
     img_ctx_t contexts[2] = {0};
     if (img_scheduler_init(&scheduler, 2) != 0)
         return 1;
-    const size_t queues = img_backing_reserved_bytes();
+    const size_t scheduler_charge = img_backing_reserved_bytes();
     img_worker_t *first = &scheduler.workers[0];
     img_worker_t *second = &scheduler.workers[1];
     first->ctx = &contexts[0];
@@ -797,12 +882,12 @@ static int test_worker_stack_reservations(void) {
     if (img_worker_start(first) != 0)
         goto done;
     const size_t charge = first->stack_reservation;
-    if (!charge || expect_backing("first worker", queues + charge) ||
-        img_worker_start(first) == 0 || charge > (SIZE_MAX - queues) / 2)
+    if (!charge || expect_backing("first worker", scheduler_charge + charge) ||
+        img_worker_start(first) == 0 || charge > (SIZE_MAX - scheduler_charge) / 2)
         goto done;
 
     // Both workers inherit the same defaults. Leave the second one byte short.
-    const size_t held = SIZE_MAX - queues - 2 * charge + 1;
+    const size_t held = SIZE_MAX - scheduler_charge - 2 * charge + 1;
     if (!img_backing_reserve(held))
         goto done;
     filler = held;
@@ -827,8 +912,9 @@ done:
 }
 
 static int test_engine_boot_rollback(void) {
-    // Leave just enough for the global pool. The first queue cannot reserve.
-    const size_t filler = SIZE_MAX - slab_bytes(512u * 1024u * 1024u, 16);
+    // Leave room for the global pool and registry but not the first queue.
+    const size_t filler =
+        SIZE_MAX - slab_bytes(512u * 1024u * 1024u, 16) - sizeof(img_template_registry_t);
     if (!img_backing_reserve(filler))
         return 1;
     img_engine_t *engine = img_api_init(1);
@@ -897,6 +983,7 @@ int main(void) {
                    test_arena_reset_and_reuse() || test_queue_reservations() ||
                    test_queue_boundaries_and_spsc_reuse() || test_mpmc_permitted_concurrency() ||
                    test_allocation_failure_rollback() || expect_backing("allocation rollback", 0) ||
+                   test_record_limits() || test_worker_cache_teardown() ||
                    test_repeated_lifecycle() ||
                    test_worker_teardown_preserves_caller_slab_ownership() ||
                    test_worker_stack_reservations() || test_engine_boot_rollback() ||

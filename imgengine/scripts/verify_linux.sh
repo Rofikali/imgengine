@@ -95,6 +95,18 @@ configure "$build_root/asan" -DIMGENGINE_SANITIZE=ON
 ASAN_OPTIONS="detect_leaks=1:halt_on_error=1" \
 UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1" \
     run_ctest "$build_root/asan"
+
+# Exercise the public handle with the same private ledger as the sanitized
+# core. Keep linker fault injection out of the shipped shared library.
+cc -std=c17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+    -I"$source_dir/include" -I"$source_dir" \
+    "$source_dir/src/tests/test_engine_reservations.c" "$source_dir/src/api/imgengine_v1.c" \
+    "$build_root/asan/libimgengine_internal.a" -Wl,--wrap=calloc \
+    -Wl,--wrap=pthread_setspecific -Wl,--wrap=pthread_mutex_init \
+    -lturbojpeg -lnuma -lm -pthread -o "$build_root/test_engine_reservations"
+ASAN_OPTIONS="detect_leaks=1:halt_on_error=1" UBSAN_OPTIONS="halt_on_error=1" \
+    "$build_root/test_engine_reservations"
+
 ASAN_OPTIONS="detect_leaks=1:halt_on_error=1" \
 UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1" \
     bash "$source_dir/tests/abi/real_image_verification.sh" "$build_root/asan" "$source_dir" c-only

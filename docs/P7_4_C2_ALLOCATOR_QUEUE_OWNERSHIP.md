@@ -68,17 +68,61 @@ After warm-up, an injected first allocation failure returned out of memory and p
 
 Both final JPEGs contained 487,943 bytes with SHA-256 `ff0ba99e675197bd5f75a4d6e5cbd5b9abacbe145d42b62b26063fa03d3cbf9c`. Timings are local observations for these identical-size placements. They do not predict performance when scaling is necessary.
 
+## CORE-01 engine and thread records
+
+The [private allocation helpers](../imgengine/src/memory/slab_lifecycle.c) reject zero dimensions and multiplication overflow before reserving the checked product. A failed `calloc` reverses that reservation. Owners retain the original element count and release the product after freeing storage. No separate ledger node is allocated. Do not use these helpers for over-aligned storage or resizable arrays.
+
+| Allocation | Charge on the Ubuntu x86-64 build | Release boundary |
+| --- | ---: | --- |
+| Opaque v1 handle | 48 bytes | Failed mutex or native startup, or destruction after shutdown |
+| Template registry | 292 bytes | Failed boot or global teardown |
+| Caller record | 16 bytes | Failed setup, successful key clear or thread-exit destructor |
+| Scheduler worker array | 216 bytes per worker | After joined workers, queued tasks, caches and queue storage are resolved |
+
+Use the actual type sizes in code. The static engine and worker context arrays have no heap charge. A worker already contains its render-cache descriptor. Its cached canvas and scaled image borrow existing slab blocks. A separate layout arena owns a distinct reservation through discard. The [scheduler](../imgengine/src/runtime/scheduler_init.c) accepts the engine's 1–64 worker range before allocating. Worker count remains zero until array allocation succeeds. Normal destruction also unwinds a partially initialized array with no started threads.
+
+### Record verification on 14 December 2026
+
+Against `306b7f9`, two workers previously reported only 33,152 queue bytes. The corrected total is 33,584. The caller pool and scratch arena with their record now total 135,266,444 bytes. The registry previously reported zero. A one-worker engine in the local Docker run held 545,305,436 bytes including the configured pthread stack and guard. This last figure depends on thread defaults. No process RSS, job limit or throughput claim follows.
+
+- Run `allocator_queue_ownership`. Check all 64 worker counts with one byte missing at the last queue, exact fit, repeated destruction and a balanced total. Inject failed caller and worker records, bitmap failure and partial queue setup. Cache teardown must return two distinct borrowed blocks and release its layout arena.
+- The [Linux verifier](../imgengine/scripts/verify_linux.sh) links [the engine test](../imgengine/src/tests/test_engine_reservations.c) with the real v1 implementation and sanitized internal archive. Link wrappers fail handle allocation, mutex initialization, key binding and key clearing on the calling thread only. Check error mapping, second-engine refusal, retry after failed clear, exact live storage and zero after destruction. These wrappers are absent from the public library.
+- A separate four-thread run completed 1,000 scheduler and registry lifetimes per caller, alternating 1–8 worker slots. Each caller reused its own pool. Two callers explicitly released twice and two relied on thread exit. Both Clang TSan and GCC ASan/UBSan with leak detection finished with zero outstanding bytes.
+
+### Scheduler setup cost
+
+Use the [same driver](../imgengine/tests/benchmark/scheduler_setup_bench.c) on parent and candidate. From each native tree inside Ubuntu Docker, compile the driver from the candidate mounted at `/src/imgengine`. Use distinct output names for the two builds.
+
+```bash
+gcc -O2 -ffunction-sections -std=c17 -Iinclude -I. \
+  /src/imgengine/tests/benchmark/scheduler_setup_bench.c \
+  src/memory/{slab_lifecycle,slab_create,slab_destroy,slab_hot,numa,arena_create,arena_destroy,arena_reset}.c \
+  src/runtime/{template_registry,scheduler_init,scheduler_destroy,worker_control,queue_create,queue_destroy,queue_pop,queue_mpmc_init,queue_mpmc_destroy,queue_mpmc_pop}.c \
+  src/core/context.c src/api/api_process_common.c -Wl,--gc-sections -pthread -lnuma -o /work/setup
+/work/setup
+```
+
+Thirteen paired runs alternated order. Each process warmed up once per size. Median thread CPU nanoseconds per scheduler initialization, live-count check, destruction and zero-count check were as follows.
+
+| Worker slots | Cycles per run | Parent ns | With records ns | Live bytes with records |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 100,000 | 1,089.07 | 1,146.70 | 24,984 |
+| 8 | 50,000 | 1,960.58 | 1,942.41 | 85,184 |
+| 64 | 2,000 | 96,518.05 | 98,761.70 | 566,784 |
+
+All timing ranges overlapped on the shared Docker host. An earlier short run showed substantial variance at one worker. The driver does not start worker threads or execute image jobs.
+
 ## CORE-01 worker stacks
 
 The [worker start routine](../imgengine/src/runtime/worker_init.c) takes a prepared, exclusively owned worker slot. On glibc it reads a snapshot of the process defaults, including custom stack and guard sizes. Other libc builds use initialized pthread attributes. Workers must be joinable for scheduler teardown. The routine checks the stack and guard sum for overflow and reserves the requested bytes before passing the same attributes to `pthread_create`.
 
 A failed attribute lookup or reservation starts no thread. A failed create releases the reservation. A started worker keeps its charge through exit until the owner [joins it](../imgengine/src/runtime/worker_control.c). Repeated joins through the helper leave the count unchanged. Closing the scheduler prevents new submissions and lets workers finish accepted tasks. During failed [API startup](../imgengine/src/api/api_init_workers.c), normal scheduler teardown joins the started workers and frees their queues. The API then releases the external queue and resets the engine, including its template registry and shared pool. Earlier caller-owned reservations survive.
 
-Count the configured stack plus guard once per started worker. The charge excludes page rounding, thread-local storage, cached mappings after join, non-worker threads and the worker descriptor array. It cannot predict resident pages. Teardown requires a single external owner that can join each worker. An unexpected pthread join error leaves the charge in place. The existing void teardown API cannot report or recover from a broken ownership contract.
+Count the configured stack plus guard once per started worker. The stack charge excludes page rounding, thread-local storage, cached mappings after join and non-worker threads. The worker descriptor array is charged separately. It cannot predict resident pages. Teardown requires a single external owner that can join each worker. An unexpected pthread join error leaves the charge in place. The existing void teardown API cannot report or recover from a broken ownership contract.
 
 ### Worker checks on 13 December 2026
 
-Run `allocator_queue_ownership` and `scheduler_shutdown` together. Exercise a second start on a live slot, a second worker one byte short, exact fit on retry, double join, scheduler teardown, queued task drain and failed engine boot with only enough space for the 512 MiB slab. The synthetic counter filler makes no corresponding allocation. Both tests passed three repetitions under ThreadSanitizer.
+Run `allocator_queue_ownership` and `scheduler_shutdown` together. Exercise a second start on a live slot, a second worker one byte short, exact fit on retry, double join, scheduler teardown, queued task drain and failed engine boot with only enough space for the 512 MiB slab, its metadata and the template registry. The synthetic counter filler makes no corresponding allocation. Both tests passed three repetitions under ThreadSanitizer.
 
 For a separate x86-64 Ubuntu Docker probe, build the portable Release internal library. Set the test process pthread defaults to a 4 MiB stack and 8 KiB guard. Wrap `pthread_create` and `pthread_join` at link time and inject `EAGAIN` at each of three worker positions. Count successful starts and joins, inspect the pool and registry after failure, then retry without injection. Query the live workers with `pthread_getattr_np`.
 
@@ -94,7 +138,7 @@ The [MPMC initializer](../imgengine/src/runtime/queue_mpmc_init.c) charges the c
 
 A nonzero request rounds up to a power of two with a minimum of two cells. For one cell the sequence published by a producer (`pos + 1`) equals the free sequence for its next turn (`pos + capacity`). A reproducer on the parent accepted two pushes into one cell without a pop. The C17 regression now requires two cells, rejection of a third push, FIFO reuse after one pop and zero charge after teardown. Both one and two cells round to 64 bytes on the tested build. The scheduler and API still request 1,024 cells. Counter wrap and broader synchronization remain CORE-02 work.
 
-With 8-byte pointers and 16-byte cells, one worker ring costs 8,384 bytes at power 10. Each 1,024-cell MPMC array costs 16,384 bytes. The API engine has one shared and one scheduler array, so its queue storage totals `32,768 + 8,384 * workers` bytes. A scheduler with no attached queue owns only one MPMC array. The worker array, stacks and payloads require separate accounting.
+With 8-byte pointers and 16-byte cells, one worker ring costs 8,384 bytes at power 10. Each 1,024-cell MPMC array costs 16,384 bytes. The API engine has one shared and one scheduler array, so its queue storage totals `32,768 + 8,384 * workers` bytes. A scheduler with no attached queue owns only one MPMC array. The ledger separately counts the worker array and started stacks. Queue insertion transfers a reference without charging the payload again.
 
 ### Queue checks on 13 December 2026
 
@@ -309,7 +353,7 @@ The [internal counter](../imgengine/include/memory/reservation_internal.h) track
 - Slab borrowing, recycling, arena allocation and reset leave the backing count unchanged. The counter adds no operations to those paths.
 - Relaxed atomic compare-and-exchange protects this single number. Each retry checks for overflow or underflow against the updated value. A rejected update preserves the prior count. Callers must still synchronize ownership and destruction independently.
 
-The counter includes reservations in progress. It excludes allocator overhead, remaining codec scratch, unused output capacity, caller context records, non-worker thread stacks and worker descriptors. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
+The counter includes reservations in progress and [engine and thread records](#core-01-engine-and-thread-records). It excludes allocator overhead, remaining codec scratch, unused output capacity, static and thread-local storage and non-worker thread stacks. A cached canvas borrowed from an existing slab is already covered by that slab. The global count alone cannot establish RSS or per-job usage. The layout measurements above track individual jobs separately. No new product limit or public symbol is introduced.
 
 ### Allocator observations on 14 December 2026
 

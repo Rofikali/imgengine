@@ -2,16 +2,11 @@
 #include "api/api_internal.h"
 
 #include "memory/arena.h"
+#include "memory/reservation_internal.h"
 #include "memory/slab.h"
 #include "runtime/template_registry.h"
 
 #include <pthread.h>
-#include <stdlib.h>
-
-typedef struct {
-    img_slab_pool_t *pool;
-    img_arena_t *arena;
-} img_api_thread_ctx_t;
 
 static pthread_key_t g_api_thread_ctx_key;
 static pthread_once_t g_api_thread_ctx_once = PTHREAD_ONCE_INIT;
@@ -27,7 +22,7 @@ static void img_api_thread_ctx_destroy(void *ptr) {
     if (thread_ctx->pool)
         img_slab_destroy(thread_ctx->pool);
 
-    free(thread_ctx);
+    img_backing_free(thread_ctx, sizeof(*thread_ctx));
 }
 
 static void img_api_thread_ctx_init_key(void) {
@@ -50,7 +45,7 @@ static img_api_thread_ctx_t *img_api_get_thread_ctx(void) {
     if (thread_ctx)
         return thread_ctx;
 
-    thread_ctx = (img_api_thread_ctx_t *)calloc(1, sizeof(*thread_ctx));
+    thread_ctx = img_backing_calloc(1, sizeof(*thread_ctx));
     if (!thread_ctx)
         return NULL;
 

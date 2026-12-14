@@ -1,5 +1,7 @@
 # AGENTS.md — IMGENGINE Engineering Constitution
 
+**CORE-01 engine and thread records, 14 December 2026.** Charge the handle, registry, caller record and worker array before allocation. Keep worker count fixed and reclaim partial scheduler startup through normal teardown. Check [cache and record ownership](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#core-01-engine-and-thread-records) across failed key binding, failed clear, worker shutdown and thread exit.
+
 **CORE-01 JPEG fallback, 14 December 2026.** Follow the [stb workspace contract](docs/P7_4_C2_ALLOCATOR_QUEUE_OWNERSHIP.md#jpeg-fallback-workspace). Recheck the four PNG and fourteen JPEG allocation slots on reader changes. Keep header and full decode accounting separate, release on the same thread and test a progressive four-component input. Direct TurboJPEG scratch remains a separate question.
 
 **Native observability, 14 December 2026.** Follow the [source audit and migration gates](docs/OBSERVABILITY.md#native-instrumentation-audit-14-december-2026) in existing CORE order. Keep descriptor and bitmap charges live through teardown. Compare exact diagnostic totals after joining writers. Protect the silent ABI, fixed labels and bounded storage. No raw paths, customer data, credentials or images in diagnostics. Require concurrency and lifecycle evidence before enabling or retiring either C logging path. Application telemetry belongs to Rust after C-EXIT.
